@@ -13,7 +13,7 @@ use crate::hand::Hand;
 use crate::tile::Tile;
 use crate::variant::Variant;
 
-/// 副露机会向听分析选项。对齐 Kotlin `MeldEfficiencyArgs`。
+/// 副露机会向听分析选项。对齐 冻结基线 `MeldEfficiencyArgs`。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct MeldEfficiencyOptions {
     /// 是否允许吃。规则本身不允许吃时仍然不会产生吃的结果。
@@ -34,7 +34,7 @@ impl Default for MeldEfficiencyOptions {
     }
 }
 
-/// 副露机会向听分析结果。对齐 Kotlin `ShantenWithFuroChance`。
+/// 副露机会向听分析结果。对齐 冻结基线 `ShantenWithFuroChance`。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct MeldEfficiency {
     /// 有效向听数。
@@ -295,7 +295,7 @@ pub fn meld_efficiency(
     })
 }
 
-/// 机会牌所有可行的吃法。对齐 Kotlin `furoChanceShanten` 的搭子枚举。
+/// 机会牌所有可行的吃法。对齐 冻结基线 `furoChanceShanten` 的搭子枚举。
 fn chi_materials(
     pos: &Position,
     catalog: &crate::catalog::Catalog,
@@ -359,7 +359,7 @@ mod tests {
     use crate::tile::parse_tiles;
 
     #[test]
-    fn chi_materials_follow_kotlin_rules() {
+    fn chow_materials_follow_frozen_rules() {
         let variant = Variant::riichi();
         let catalog = &variant.catalog;
         // 3467m119p 手牌、机会牌 5m：可得 34m 两面、67m 两面、46m 坎张。

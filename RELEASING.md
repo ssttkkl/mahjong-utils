@@ -1,43 +1,24 @@
 # Releasing
 
-Run `python3 update-version.py X.Y.Z` and commit the synchronized Gradle,
-Python and JavaScript versions. Validate the final commit's Actions and external
-checks before merging. Publishing a GitHub Release triggers the existing Maven,
-npm, PyPI, CLI and WebApi release workflows; pushing a tag alone does not.
-Never reuse an existing published version.
+当前只有 Rust 工作区，版本号在 `rust/Cargo.toml` 的 `[workspace.package]` 中。
 
-## Maven Central Portal migration
+## 发布前
 
-The Maven workflow uses Sonatype's supported OSSRH Staging API compatibility
-service at `https://ossrh-staging-api.central.sonatype.com/service/local/`.
-It explicitly creates a staging repository, passes its ID to every OS job,
-and closes/releases that same repository after the matrix succeeds. This keeps
-all platforms together rather than relying on IP-specific implicit repositories.
-The staging profile is the namespace `io.github.ssttkkl`; confirm this namespace
-is visible to the token owner before publishing.
+```shell
+cd rust
+~/.cargo/bin/cargo test
+~/.cargo/bin/cargo fmt --all -- --check
+~/.cargo/bin/cargo clippy --all-targets --all-features -- -D warnings
+```
 
-Generate a Portal user token at https://central.sonatype.com/usertoken and enter
-its two generated fields directly into GitHub Actions repository secrets:
+同步更新 `rust/Cargo.lock`，并记录实际命令与结果。版本号一旦发布不得复用。
 
-- `CENTRAL_PORTAL_USERNAME`: token username (not the account login).
-- `CENTRAL_PORTAL_PASSWORD`: token password (not the account password).
+## 产物
 
-Repository secret settings:
-https://github.com/ssttkkl/mahjong-utils/settings/secrets/actions
+`.github/workflows/rust.yml` 在 `rust/**` 变更时运行测试、格式与 Clippy。
+当前没有 crates.io、容器或其他包管理器发布配置；如需新增渠道，另开 change 记录版本策略、
+产物、凭据与回滚方式。
 
-Do not paste tokens into chat, commits, logs or command arguments. The previous
-OSSRH token and profile ID are no longer used by this workflow. Existing signing
-secrets remain required: `SIGNING_KEYID`, `SIGNING_PASSWORD`, and
-`SIGNING_SECRET_KEY_RING_BASE64`. Existing npm, PyPI trusted publishing and
-container publishing configuration must also remain valid. A PR build cannot
-prove those release-only credentials work.
+## 禁止
 
-Do not publish a GitHub Release until credentials and all channels are ready:
-release workflows run independently, so one failure can leave a partial release.
-After publication, inspect every release workflow and verify actual GitHub
-assets, Maven Central coordinates, npm packages and PyPI version availability.
-
-Official references:
-- https://central.sonatype.org/pages/ossrh-eol
-- https://central.sonatype.org/publish/publish-portal-ossrh-staging-api/
-- https://central.sonatype.org/publish/generate-portal-token/
+未获明确授权时，不得创建 tag、GitHub Release、推送发布分支或触发任何外部发布工作流。

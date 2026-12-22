@@ -1,17 +1,17 @@
-//! 冻结实现参照：Kotlin `mahjong-utils/src/commonMain/kotlin/mahjongutils/models/Furo.kt`。
+//! 冻结实现参照：冻结基线 `冻结基线源码/models/Furo.kt`。
 //!
-//! Kotlin 的 `commonTest` 没有 `TestFuro`，本文件的期望值取自：
+//! 冻结基线的 `commonTest` 没有 `TestFuro`，本文件的期望值取自：
 //!
 //! - `Furo.parse(text, ankan)` 的判定顺序（三张同种为碰、三张同花色连续为吃、
 //!   四张同种为明杠或暗杠、`0dd0t` 恒为暗杠）；
 //! - `Furo.toString()` 的文本形式（吃为最小牌、碰与明杠重复数字、暗杠为 `0dd0t`）；
 //! - `openspec/specs/tile-model/spec.md` 的「暗杠文本」场景：`0550m` 展开为 4 张 `5m`；
-//! - Kotlin 测试中实际出现的 `Furo("...")` 语料（`TestYaku`、`TestYakuman`、
+//! - 冻结基线 测试中实际出现的 `Furo("...")` 语料（`TestYaku`、`TestYakuman`、
 //!   `TestArgsValidation`、`TestWinningHand` 等）。
 //!
-//! Kotlin 侧的映射：
+//! 冻结基线侧的映射：
 //!
-//! | Kotlin | Rust | 文本 |
+//! | 冻结基线 | Rust | 文本 |
 //! |--------|------|------|
 //! | `Chi(Tile["1m"])` | `Meld::chow(tile("1m"))` | `123m` |
 //! | `Pon(Tile["1z"])` | `Meld::pung(tile("1z"))` | `111z` |
@@ -19,7 +19,7 @@
 //! | `Ankan(Tile["1z"])` | `Meld::concealed_kong(tile("1z"))` | `0110z` |
 //!
 //! 赤五的数字位在文本里写作 `0`：碰为 `000m`，暗杠为 `0000m`；吃的首位用 `Tile.num`、
-//! 后两位用 `realNum`，因此 `0m` 起头的吃写作 `067m`。这与 Kotlin 的 `Furo.toString()`
+//! 后两位用 `realNum`，因此 `0m` 起头的吃写作 `067m`。这与冻结基线的 `Furo.toString()`
 //! 逐字符一致。
 
 use mahjong_core::{parse_tiles, Error, Meld, MeldKind, Suit, Tile};
@@ -31,7 +31,7 @@ fn tile(text: &str) -> Tile {
     tiles[0]
 }
 
-/// Kotlin `Tile.allExcludeAkaDora` 的 34 个牌种。
+/// 冻结基线 `Tile.allExcludeAkaDora` 的 34 个牌种。
 fn kinds() -> Vec<(Suit, u8)> {
     let mut out = Vec::new();
     for suit in Suit::SUITED {
@@ -45,7 +45,7 @@ fn kinds() -> Vec<(Suit, u8)> {
     out
 }
 
-/// Kotlin `Furo.parse(text)`：非法组合必须返回 `Error::InvalidMeld`。
+/// 冻结基线 `Furo.parse(text)`：非法组合必须返回 `Error::InvalidMeld`。
 fn assert_invalid_meld(text: &str) {
     match Meld::parse(text) {
         Ok(meld) => panic!("{text} 不应解析为副露，实际得到 {meld:?}"),
@@ -139,9 +139,9 @@ fn ankan_text_round_trip() {
     }
 }
 
-/// Kotlin `Furo("nnnnt", true)`：显式暗杠标记把四张同种解释为暗杠。
+/// 冻结基线 `Furo("nnnnt", true)`：显式暗杠标记把四张同种解释为暗杠。
 #[test]
-fn ankan_flag_matches_kotlin_fixtures() {
+fn ankan_flag_matches_baseline_fixtures() {
     for (text, expected_text, tile_text) in [
         ("1111m", "0110m", "1m"),
         ("1111s", "0110s", "1s"),
@@ -158,7 +158,7 @@ fn ankan_flag_matches_kotlin_fixtures() {
         assert_eq!(expected_text, meld.to_string(), "{text}");
     }
 
-    // Kotlin `Furo("1111p", false)` 与不传标记等价，都是明杠。
+    // 冻结基线 `Furo("1111p", false)` 与不传标记等价，都是明杠。
     let plain = Meld::parse("1111p").expect("可解析");
     assert_eq!(MeldKind::Kong, plain.kind());
     assert_eq!(
@@ -172,9 +172,9 @@ fn ankan_flag_matches_kotlin_fixtures() {
     assert_eq!("0990s", ankan.to_string());
 }
 
-/// 赤五的文本形式与 Kotlin `Furo.toString()` 一致。
+/// 赤五的文本形式与冻结基线 `Furo.toString()` 一致。
 #[test]
-fn red_five_texts_follow_kotlin() {
+fn red_five_texts_follow_baseline() {
     // 吃：首位为 `Tile.num`（赤五为 0），后两位为 `realNum + 1` 与 `realNum + 2`。
     let chows = Meld::parse("067m").expect("可解析");
     assert_eq!(MeldKind::Chow, chows.kind());
@@ -192,7 +192,7 @@ fn red_five_texts_follow_kotlin() {
     assert_eq!("000m", pungs.to_string());
     assert_eq!(vec![tile("0m"); 3], pungs.tiles().expect("可展开"));
 
-    // 四张赤五：明杠与暗杠文本同为 `0000m`，`0dd0t` 判定优先，与 Kotlin 相同的歧义；
+    // 四张赤五：明杠与暗杠文本同为 `0000m`，`0dd0t` 判定优先，与冻结基线 相同的歧义；
     // 牌集中不可能出现四张赤五，因此无法构成实际牌型。
     assert_eq!("0000m", Meld::kong(tile("0m")).to_string());
     let ankan = Meld::parse("0000m").expect("可解析");
@@ -201,9 +201,9 @@ fn red_five_texts_follow_kotlin() {
     assert_eq!("0000m", ankan.to_string());
 }
 
-/// Kotlin 测试实际使用的 `Furo("...")` 语料必须全部可解析并原样输出。
+/// 冻结基线 测试实际使用的 `Furo("...")` 语料必须全部可解析并原样输出。
 #[test]
-fn kotlin_fixture_corpus_round_trips() {
+fn baseline_fixture_corpus_round_trips() {
     for text in [
         // 吃
         "123m", "234m", "456m", "789m", "123s", "234s", "345s", "456s", "567s", "789p",
@@ -223,7 +223,7 @@ fn kotlin_fixture_corpus_round_trips() {
         );
     }
 
-    // Kotlin `Tile.parseTiles` 接受大写花色字母，`Furo.toString()` 输出小写。
+    // 冻结基线 `Tile.parseTiles` 接受大写花色字母，`Furo.toString()` 输出小写。
     assert_eq!(
         Meld::parse("123m").expect("可解析"),
         Meld::parse("123M").expect("可解析")
@@ -232,7 +232,7 @@ fn kotlin_fixture_corpus_round_trips() {
     assert_eq!("0110m", Meld::parse("0110M").expect("可解析").to_string());
 }
 
-/// 非法组合：与 Kotlin `Furo.parse` 抛 `IllegalArgumentException` 的输入一一对应。
+/// 非法组合：与冻结基线 `Furo.parse` 抛 `IllegalArgumentException` 的输入一一对应。
 #[test]
 fn illegal_combinations_return_invalid_meld() {
     for text in [

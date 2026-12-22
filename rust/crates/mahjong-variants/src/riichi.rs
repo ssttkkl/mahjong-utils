@@ -1,6 +1,6 @@
 //! 日麻计分：役种、符与点数。
 //!
-//! 语义对齐 Kotlin 冻结实现：
+//! 语义对齐 冻结基线实现：
 //! `hora/HoraOptions.kt`（规则选项）、`hanhu/HanHuOptions.kt`（计值选项）、
 //! `patterns/Yakus.kt`（役种表与额外役种）、
 //! `hora/helpers/{CalcYaku,CalcHan,CalcHu,CalcPoint}.kt`（判定与计值）、
@@ -10,7 +10,7 @@ use mahjong_core::decompose::{Decomposition, Wait, WinningShape};
 use mahjong_core::tile::Suit;
 use mahjong_core::{Error, PatternHit, Points, ScoreContext, ScoreResult, ScoringEngine};
 
-/// 日麻规则选项，对应 Kotlin `WinningHandOptions`。
+/// 日麻规则选项，对应 冻结基线 `WinningHandOptions`。
 ///
 /// 每个开关只影响其声明的环节：`unlimited_points` 影响役种复合与点数封顶，
 /// `allow_open_all_simples` 影响断幺，`double_wind_pair_four_fu` 只影响符数，
@@ -36,7 +36,7 @@ pub struct WinningHandOptions {
 }
 
 impl WinningHandOptions {
-    /// Kotlin `WinningHandOptions.Default`。
+    /// 冻结基线 `WinningHandOptions.Default`。
     pub const DEFAULT: WinningHandOptions = WinningHandOptions {
         unlimited_points: false,
         allow_open_all_simples: true,
@@ -47,7 +47,7 @@ impl WinningHandOptions {
         compound_limits: true,
     };
 
-    /// Kotlin `WinningHandOptions.hanHuOptions`：计值只取这三个开关。
+    /// 冻结基线 `WinningHandOptions.hanHuOptions`：计值只取这三个开关。
     pub fn point_options(self) -> PointOptions {
         PointOptions {
             unlimited_points: self.unlimited_points,
@@ -63,7 +63,7 @@ impl Default for WinningHandOptions {
     }
 }
 
-/// 计值选项，对应 Kotlin `PointOptions`。
+/// 计值选项，对应 冻结基线 `PointOptions`。
 ///
 /// 只包含影响点数档位的开关；`WinningHandOptions::point_options` 负责投影。
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -77,7 +77,7 @@ pub struct PointOptions {
 }
 
 impl PointOptions {
-    /// Kotlin `PointOptions.Default`。
+    /// 冻结基线 `PointOptions.Default`。
     pub const DEFAULT: PointOptions = PointOptions {
         unlimited_points: false,
         round_up_mangan: false,
@@ -91,11 +91,11 @@ impl Default for PointOptions {
     }
 }
 
-/// 额外役种，对应 Kotlin `Yakus.allExtraYaku` 的 9 个与手牌无关的役种。
+/// 额外役种，对应 冻结基线 `Yakus.allExtraYaku` 的 9 个与手牌无关的役种。
 ///
-/// Kotlin 不校验这些役种的合法性，`hora()` 只按开关并入役种集合：
+/// 冻结基线 不校验这些役种的合法性，`hora()` 只按开关并入役种集合：
 /// 役满（天和、地和）无论门清与否都进入役满集合，其余进入普通役种集合。
-/// 副露降低的番数按 Kotlin `Yaku.furoLoss` 在命中时扣除：
+/// 副露降低的番数按 冻结基线 `Yaku.furoLoss` 在命中时扣除：
 /// 立直 / 一发 / 两立直 / 天和 / 地和的降低值等于番数（副露时为 0 番），
 /// 岭上 / 抢杠 / 海底 / 河底不降低。
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
@@ -134,7 +134,7 @@ impl ExtraPatterns {
         earthly_hand: true,
     };
 
-    /// 命中的额外役满（Kotlin `Yakus.allExtraYakuman`：天和、地和）。
+    /// 命中的额外役满（冻结基线 `Yakus.allExtraYakuman`：天和、地和）。
     pub fn limit_hits(self, is_concealed: bool) -> Vec<PatternHit> {
         self.hits(is_concealed)
             .into_iter()
@@ -150,7 +150,7 @@ impl ExtraPatterns {
             .collect()
     }
 
-    /// 命中的全部额外役种。`is_concealed` 为 false 时按 Kotlin `furoLoss` 降低番值。
+    /// 命中的全部额外役种。`is_concealed` 为 false 时按 冻结基线 `furoLoss` 降低番值。
     pub fn hits(self, is_concealed: bool) -> Vec<PatternHit> {
         let table: [(bool, &'static str, &'static str, u16, u16); 9] = [
             (self.ready, "Richi", "立直", 1, 1),
@@ -180,7 +180,7 @@ impl ExtraPatterns {
     }
 }
 
-/// 全部役满役种的稳定 id，对应 Kotlin `Yakus.allYakuman`（含额外役满天和、地和）。
+/// 全部役满役种的稳定 id，对应 冻结基线 `Yakus.allYakuman`（含额外役满天和、地和）。
 pub const LIMIT_IDS: [&str; 15] = [
     "Tenhou",
     "Chihou",
@@ -199,7 +199,7 @@ pub const LIMIT_IDS: [&str; 15] = [
     "KokushiThirteenWaiting",
 ];
 
-/// 该 id 是否为役满役种（Kotlin `Yaku.isYakuman`）。
+/// 该 id 是否为役满役种（冻结基线 `Yaku.isYakuman`）。
 pub fn is_limit_id(id: &str) -> bool {
     LIMIT_IDS.contains(&id)
 }
@@ -242,7 +242,7 @@ impl ScoringEngine for RiichiEngine {
         let options = self.options;
         let is_concealed = shape.is_concealed();
 
-        // 役种判定：Kotlin `calcYaku`。役满优先；青天井才保留普通役种。
+        // 役种判定：冻结基线 `calcYaku`。役满优先；青天井才保留普通役种。
         let mut patterns = detect_yakuman(shape, &options);
         patterns.extend(self.extra_patterns.limit_hits(is_concealed));
         if options.unlimited_points || patterns.is_empty() {
@@ -250,7 +250,7 @@ impl ScoringEngine for RiichiEngine {
             patterns.extend(self.extra_patterns.common_hits(is_concealed));
         }
 
-        // 番数：Kotlin `calcHan`。宝牌只在青天井或“无役满且已有番数”时计入。
+        // 番数：冻结基线 `calcHan`。宝牌只在青天井或“无役满且已有番数”时计入。
         let has_limit = patterns.iter().any(|item| is_limit_id(item.id));
         let summed: u32 = patterns.iter().map(|item| u32::from(item.fan)).sum();
         let fan: u32 = if has_limit && !options.unlimited_points && !options.compound_limits {
@@ -276,7 +276,7 @@ impl ScoringEngine for RiichiEngine {
     }
 }
 
-/// 番数超出 `u16` 时饱和（Kotlin 侧为 `Int`；档位判定只看是否跨过阈值）。
+/// 番数超出 `u16` 时饱和（冻结基线侧为 `Int`；档位判定只看是否跨过阈值）。
 fn saturate_fan(fan: u32) -> u16 {
     u16::try_from(fan).unwrap_or(u16::MAX)
 }
@@ -429,7 +429,7 @@ fn detect_common(
         .count();
     let daisushi = wind_kotsu == 4;
 
-    // Kotlin `Toitoi` 排除四暗刻、四暗刻单骑、四杠子与大四喜。
+    // 冻结基线 `Toitoi` 排除四暗刻、四暗刻单骑、四杠子与大四喜。
     if shape.is_all_pungs()
         && !shape.is_seven_pairs()
         && !shape.is_thirteen_orphans()
@@ -450,7 +450,7 @@ fn detect_common(
         .iter()
         .all(|tile| tile.kind().is_terminal_or_honor());
     let all_honors = shape.all_tiles().iter().all(|tile| tile.kind().is_honor());
-    // Kotlin `Honroto`：全幺九且含字牌，并排除字一色；国士不参与。
+    // 冻结基线 `Honroto`：全幺九且含字牌，并排除字一色；国士不参与。
     if all_yaochu
         && shape.has_honor()
         && !all_honors
@@ -568,7 +568,7 @@ fn is_pinhu(shape: &WinningShape, ctx: &ScoreContext) -> bool {
 fn peikou_count(shape: &WinningShape) -> usize {
     let mut starts = shape.chow_starts();
     starts.sort();
-    // 与 Kotlin 一致：按“相同顺子的对数”计数。四张同顺子得 C(4,2)=6，
+    // 与冻结基线 一致：按“相同顺子的对数”计数。四张同顺子得 C(4,2)=6，
     // 既不算一杯口也不算二杯口。
     let mut pairs = 0;
     let mut index = 0;
@@ -597,7 +597,7 @@ fn is_chanta(shape: &WinningShape) -> bool {
         return false;
     }
     // 全幺九由混老头计，不再重复计混全带幺九。
-    // Kotlin `Chanta` 要求至少一组顺子，而全幺九手牌不可能含顺子（顺子必含中张）。
+    // 冻结基线 `Chanta` 要求至少一组顺子，而全幺九手牌不可能含顺子（顺子必含中张）。
     if shape
         .all_tiles()
         .iter()
@@ -693,7 +693,7 @@ fn ceil100(value: u64) -> u64 {
     }
 }
 
-/// 基础点：Kotlin `PointByHanHu.kt` 的 `hu × 2^(fan + 2)`。
+/// 基础点：冻结基线 `PointByHanHu.kt` 的 `hu × 2^(fan + 2)`。
 /// 青天井不封顶；超出 `u64` 表示范围时返回 [`Error::InvalidHan`]。
 fn scaled_base(minipoints: u16, fan: u16) -> Result<u64, Error> {
     let shift = u32::from(fan) + 2;
@@ -704,7 +704,7 @@ fn scaled_base(minipoints: u16, fan: u16) -> Result<u64, Error> {
     u64::try_from(value).map_err(|_| Error::InvalidHan(fan))
 }
 
-/// 档位化后的基础点，语义与 Kotlin `getParentPointByHanHu` / `getChildPointByHanHu` 一致。
+/// 档位化后的基础点，语义与冻结基线 `getParentPointByHanHu` / `getChildPointByHanHu` 一致。
 fn base_point(fan: u16, minipoints: u16, options: PointOptions) -> Result<u64, Error> {
     if options.unlimited_points {
         return scaled_base(minipoints, fan);
@@ -739,7 +739,7 @@ fn payout(base: u64) -> Points {
     }
 }
 
-/// 和牌点数：Kotlin `CalcPoint.kt`。
+/// 和牌点数：冻结基线 `CalcPoint.kt`。
 ///
 /// `has_limit` 且非青天井时，先按单倍役满取点再乘以 `fan / 13`；
 /// 其余情况直接按番符表。五个支付档位一次性给出，由调用方按庄闲与和牌方式选取。
@@ -766,7 +766,7 @@ fn calc_points(
     Ok(payout(base_point(fan, u16::from(minipoints), options)?))
 }
 
-/// 校验符数档位，语义与 Kotlin `validateHanHu` 一致：必须是 20、25 或 10 的倍数。
+/// 校验符数档位，语义与冻结基线 `validateHanHu` 一致：必须是 20、25 或 10 的倍数。
 fn validate_minipoints(minipoints: u8) -> Result<(), Error> {
     if minipoints < 20 || (minipoints != 25 && minipoints % 10 != 0) {
         return Err(Error::InvalidFu(minipoints));
@@ -774,12 +774,12 @@ fn validate_minipoints(minipoints: u8) -> Result<(), Error> {
     Ok(())
 }
 
-/// 按番符计算点数，等价于 Kotlin `getParentPointByHanHu` 与 `getChildPointByHanHu`
+/// 按番符计算点数，等价于 冻结基线 `getParentPointByHanHu` 与 `getChildPointByHanHu`
 /// 的合并结果：一次给出庄家荣和、庄家自摸每家、闲家荣和、闲家自摸庄家支付、
 /// 闲家自摸闲家支付五个档位。
 ///
 /// 符数必须是 20、25 或 10 的倍数，否则返回 [`Error::InvalidFu`]。
-/// Kotlin 侧 `fan < 0` 同样非法；Rust 以 `u16` 表达番数，负数在类型层面已被排除。
+/// 冻结基线侧 `fan < 0` 同样非法；Rust 以 `u16` 表达番数，负数在类型层面已被排除。
 pub fn points_by_fan_minipoints(fan: u16, minipoints: u8) -> Result<Points, Error> {
     points_by_fan_minipoints_with(fan, minipoints, PointOptions::default())
 }

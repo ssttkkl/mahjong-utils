@@ -1,6 +1,6 @@
 //! 面子与副露。
 //!
-//! 副露文本记法与 Kotlin `Furo` 一致：吃为最小牌的 `123m`、碰为 `111z`、明杠为 `1111z`、
+//! 副露文本记法与冻结基线 `Furo` 一致：吃为最小牌的 `123m`、碰为 `111z`、明杠为 `1111z`、
 //! 暗杠为 `0dd0t`（例如 `0550m`）。文本与 [`Meld`] 的互转见 [`Meld::parse`] 与 [`Meld`] 的
 //! `Display` 实现。
 
@@ -104,7 +104,7 @@ impl Meld {
 
     /// 解析副露文本：`123m`（吃）、`111z`（碰）、`1111z`（明杠）、`0110z`（暗杠）。
     ///
-    /// 记法与 Kotlin `Furo.toString()` 一致。组合非法时返回 [`Error::InvalidMeld`]；
+    /// 记法与冻结基线 `Furo.toString()` 一致。组合非法时返回 [`Error::InvalidMeld`]；
     /// 文本本身不是合法牌张时返回既有的 [`Error::InvalidTileText`]。两种情形都不 panic。
     pub fn parse(text: &str) -> Result<Meld, Error> {
         Meld::parse_with_concealed_kong(text, false)
@@ -112,7 +112,7 @@ impl Meld {
 
     /// 解析副露文本，并显式指定四张同种的 `nnnnt` 记号是否按暗杠处理。
     ///
-    /// `0dd0t` 形式恒为暗杠，与 `concealed_kong` 取值无关；该判定与 Kotlin `Furo.parse(text, ankan)` 一致。
+    /// `0dd0t` 形式恒为暗杠，与 `concealed_kong` 取值无关；该判定与冻结基线 `Furo.parse(text, ankan)` 一致。
     pub fn parse_with_concealed_kong(text: &str, concealed_kong: bool) -> Result<Meld, Error> {
         let chars: Vec<char> = text.chars().collect();
         // 暗杠记号 `0dd0t`：长度 5、首尾数字位为 0、中间两位相同。
@@ -130,7 +130,7 @@ impl Meld {
     /// 由牌构造副露：三张同种为碰，三张同花色连续为吃，四张同种为杠。
     ///
     /// `concealed_kong` 只影响四张同种的结果（暗杠或明杠）。顺子以排序后的最小牌表示，
-    /// 与 Kotlin `Furo.parse(tiles, ankan)` 一致；无法构成副露时返回 [`Error::InvalidMeld`]。
+    /// 与冻结基线 `Furo.parse(tiles, ankan)` 一致；无法构成副露时返回 [`Error::InvalidMeld`]。
     /// 花牌不参与面子构造，含花牌的输入一律非法。
     pub fn from_tiles(tiles: &[Tile], concealed_kong: bool) -> Result<Meld, Error> {
         let invalid =
@@ -215,18 +215,18 @@ impl Meld {
 
 /// 顺子连续性判定用的绝对编号：花色序号乘 10 加结构数字，赤五按 5 计。
 ///
-/// 与 Kotlin `Tile.distance` 的口径一致：先按花色偏移编码再作差，跨花色的数字连续
+/// 与冻结基线 `Tile.distance` 的口径一致：先按花色偏移编码再作差，跨花色的数字连续
 /// （例如 `8m`、`9m`、`1p`）因此不会被误判为顺子。
 fn sequence_code(tile: Tile) -> i32 {
     i32::from(tile.kind().suit().index()) * 10 + i32::from(tile.real_rank())
 }
 
 impl fmt::Display for Meld {
-    /// Kotlin `Furo.toString()`：吃为最小牌的 `123m`、碰为 `111z`、明杠为 `1111z`、
+    /// 冻结基线 `Furo.toString()`：吃为最小牌的 `123m`、碰为 `111z`、明杠为 `1111z`、
     /// 暗杠为 `0dd0t`（例如 `0550m`）。
     ///
     /// 赤五的数字位写作 `0`，与 [`crate::tile::Tile`] 的文本一致；因此赤五的明杠与
-    /// 赤五的暗杠都写作 `0000t`，与 Kotlin 相同的歧义，仅在牌集不可能出现时发生。
+    /// 赤五的暗杠都写作 `0000t`，与冻结基线 相同的歧义，仅在牌集不可能出现时发生。
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let suit = self.tile.kind().suit().to_char();
         let num = self.tile.num();

@@ -21,23 +21,21 @@
 
 - `mahjong-core` MUST 保持零第三方依赖；`mahjong-variants` 只允许依赖同工作区的核心 crate。
 - 核心 MUST NOT 引入文件系统、时钟、随机数、线程、网络或平台 IO；分析入口是纯函数，错误通过 `Result` 返回。
-- 核心 MUST 能在已声明目标编译；跨平台分发由绑定 crate 承担，未安装的目标记录补跑条件，不得声称已通过。
-- Kotlin 源集已冻结为行为基线：MUST NOT 新增能力或改变语义，改动限于编译修复与注释。
+- 核心 MUST 能在已声明目标编译；跨平台分发由 Rust 工作区自身承担，未安装的目标记录补跑条件，不得声称已通过。
 
-### 跨绑定契约等价
+### 公共 API 与 CLI 契约
 
-- Rust 库是语义事实源与唯一公共 API；Kotlin 实现只作行为基线，用于对照与回归，不参与发布。
-- `mahjong-utils-entry` 的 JSON 协议、`python-lib`、`js-lib`、CLI 和 web API 都是投影，MUST NOT 自行推断、补齐或修复核心语义；
-  迁移进度与切换顺序由 `binding-contract` change 管理。
-- 同一牌例在全部可用绑定上 MUST 产生等价结果，包括字段名、字段类型、空值语义和错误码。
-- 错误语义 MUST 稳定：错误类别与消息字段不得在绑定间漂移，也不得在迁移期退化为空结果。
+- Rust 库是语义事实源与唯一公共 API；`mahjong-cli` 是唯一可执行入口。
+- CLI 只做参数解析、调用与渲染，MUST NOT 自行实现、补齐或修补核心规则。
+- 同一牌例在库测试与 CLI 输出中 MUST 给出等价数值；CLI JSON 字段 MUST 与库字段同名，或保留明确的映射测试。
+- 错误语义 MUST 稳定：CLI 退出码、`error.kind` 与消息不得随入口漂移，也不得退化为空结果。
 
 ### 序列化与 API 兼容
 
 - 牌张记法 `1m`、`0p`、`5z`、`0m`（赤五）、`1f`（花牌）是公开契约；Rust `Tile` 的文本往返 MUST 保持既有形态。
-- entry 的 `{code,msg,data}` 协议、`POST /{method}` 路由和 JSON 判别字段是公开契约，MUST 保持稳定。
-- 破坏性变更 MUST 在 `proposal.md` 写明迁移路径和版本策略，并在 `design.md` 说明各渠道（Maven、PyPI、npm、CLI、容器）的影响。
-- Rust 公共类型改名、字段增删或错误类型变化按破坏性处理，必须在 change 中显式声明。
+- CLI 的 `{"command","variant","ok","data"}` 与失败对象 `{"command","variant","ok","error"}` 是公开契约，MUST 保持稳定。
+- 破坏性变更 MUST 在 `proposal.md` 写明迁移路径和版本策略，并在 `design.md` 说明受影响入口与回滚方式。
+- Rust 公共类型改名、字段增删、CLI 参数改名或错误类型变化按破坏性处理，必须在 change 中显式声明。
 
 ### 测试基准与验证证据
 
@@ -48,8 +46,7 @@
 
 ### 文档与生成物
 
-- `docs/` 是 `./gradlew dokkaGfm` 的生成物，MUST NOT 手工编辑；API 文档变更通过 KDoc 和重新生成完成。
-- `README.md`、`README-zh.md`、`rust/README.md` 与 `skills/` 面向使用者与 Agent，属于公开说明，改动需要与实现同步；
+- `README.md`、`README-zh.md` 与 `rust/README.md` 面向使用者，属于公开说明，改动需要与实现同步；
   `rust/README.md` 的状态表必须反映当前实现与已知限制。
 - 注释与文档使用中文，牌张记法统一为 `1m`、`5p`、`1z`（东）、`0m`（赤五万）、`1f`（春）。
 
@@ -74,5 +71,4 @@
 - Rust 工具链：`~/.cargo/bin/cargo`（1.100.1），本地仅安装 `aarch64-apple-darwin` 目标。
 - 测试：`cd rust && ~/.cargo/bin/cargo test`；格式：`cargo fmt --all --check`；静态检查：`cargo clippy --all-targets -- -D warnings`。
 - 基准：`cargo run --release --example bench_efficiency -p mahjong-core`，只记录数值。
-- Kotlin（冻结）：`./gradlew :mahjong-utils:jvmTest` 仅用于行为对照，不参与交付，也不作为门禁。
-- 发布：`RELEASING.md`；Rust 版本线与渠道切换由 `binding-contract` change 决定，不得复用已发布版本。
+- 发布：`RELEASING.md`；Rust 工作区版本以 `rust/Cargo.toml` 为准，不得复用已发布版本。

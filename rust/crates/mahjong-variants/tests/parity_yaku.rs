@@ -1,11 +1,11 @@
-//! 迁移自 Kotlin：
-//! - `mahjong-utils/src/commonTest/kotlin/mahjongutils/patterns/TestYaku.kt`
-//! - `mahjong-utils/src/commonTest/kotlin/mahjongutils/patterns/TestYakuman.kt`
-//! - `mahjong-utils/src/commonTest/kotlin/mahjongutils/patterns/Tester.kt`（比较规则）
+//! 迁移自冻结基线：
+//! - `冻结基线测试/patterns/TestYaku.kt`
+//! - `冻结基线测试/patterns/TestYakuman.kt`
+//! - `冻结基线测试/patterns/Tester.kt`（比较规则）
 //!
-//! 期望值全部来自 Kotlin 原测试。Kotlin 手牌形 → Rust 形状的构造映射：
+//! 期望值全部来自冻结基线测试。冻结基线手牌形 → Rust 形状的构造映射：
 //!
-//! | Kotlin | Rust |
+//! | 冻结基线 | Rust |
 //! |--------|------|
 //! | `Mentsu("111s")`（门内刻子） | `MeldSlot { Pon, 1s, Concealed }` |
 //! | `Mentsu("123s")`（门内顺子，牌为最小牌） | `MeldSlot { Chi, 1s, Concealed }` |
@@ -24,7 +24,7 @@
 //! | `selfWind = Wind.East` | `ScoreContext::seat_wind = Some(1z)` |
 //! | `roundWind = Wind.East` | `ScoreContext::round_wind = Some(1z)` |
 //!
-//! 役种 id 与 Kotlin `Yaku.name` 完全一致（含绿一色 `Lyuiso`），可直接比较字符串。
+//! 役种 id 与冻结基线 `Yaku.name` 完全一致（含绿一色 `Lyuiso`），可直接比较字符串。
 //!
 //! 比较规则移植自 `Tester.kt`：取引擎返回的全部 `PatternHit.id` 作为实际集合，
 //! 有役满命中时只比较役满子集，否则比较全集。
@@ -41,7 +41,7 @@ use mahjong_core::{
 };
 use mahjong_variants::RiichiEngine;
 
-/// 役满 id 表，对应 Kotlin `Yakus.allYakuman`（`Tenhou` / `Chihou` 恒不命中，不在此列）。
+/// 役满 id 表，对应 冻结基线 `Yakus.allYakuman`（`Tenhou` / `Chihou` 恒不命中，不在此列）。
 const YAKUMAN_IDS: [&str; 13] = [
     "Kokushi",
     "Suanko",
@@ -66,7 +66,7 @@ fn default_ctx() -> ScoreContext {
     ScoreContext::default()
 }
 
-/// Kotlin `selfWind = Wind.East` / `roundWind = Wind.East`。
+/// 冻结基线 `selfWind = Wind.East` / `roundWind = Wind.East`。
 fn east_ctx() -> ScoreContext {
     let east = TileKind::parse("1z").expect("东风");
     ScoreContext {
@@ -76,7 +76,7 @@ fn east_ctx() -> ScoreContext {
     }
 }
 
-/// Kotlin `Mentsu("111s")`：门内刻子。
+/// 冻结基线 `Mentsu("111s")`：门内刻子。
 fn menzen_kotsu(text: &str) -> MeldSlot {
     MeldSlot {
         kind: MeldKind::Pung,
@@ -85,7 +85,7 @@ fn menzen_kotsu(text: &str) -> MeldSlot {
     }
 }
 
-/// Kotlin `Mentsu("123s")`：门内顺子，`text` 为最小牌。
+/// 冻结基线 `Mentsu("123s")`：门内顺子，`text` 为最小牌。
 fn menzen_shuntsu(text: &str) -> MeldSlot {
     MeldSlot {
         kind: MeldKind::Chow,
@@ -94,7 +94,7 @@ fn menzen_shuntsu(text: &str) -> MeldSlot {
     }
 }
 
-/// Kotlin `Furo("111z")`：碰。
+/// 冻结基线 `Furo("111z")`：碰。
 fn furo_kotsu(text: &str) -> MeldSlot {
     MeldSlot {
         kind: MeldKind::Pung,
@@ -103,7 +103,7 @@ fn furo_kotsu(text: &str) -> MeldSlot {
     }
 }
 
-/// Kotlin `Furo("789m")`：吃，`text` 为最小牌。
+/// 冻结基线 `Furo("789m")`：吃，`text` 为最小牌。
 fn furo_shuntsu(text: &str) -> MeldSlot {
     MeldSlot {
         kind: MeldKind::Chow,
@@ -112,7 +112,7 @@ fn furo_shuntsu(text: &str) -> MeldSlot {
     }
 }
 
-/// Kotlin `Furo("1111m", true)` / `Furo("0990s")`：暗杠。
+/// 冻结基线 `Furo("1111m", true)` / `Furo("0990s")`：暗杠。
 fn ankan(text: &str) -> MeldSlot {
     MeldSlot {
         kind: MeldKind::ConcealedKong,
@@ -121,7 +121,7 @@ fn ankan(text: &str) -> MeldSlot {
     }
 }
 
-/// Kotlin `Furo("1111p", false)`：明杠。
+/// 冻结基线 `Furo("1111p", false)`：明杠。
 fn open_kongs(text: &str) -> MeldSlot {
     MeldSlot {
         kind: MeldKind::Kong,
@@ -597,7 +597,7 @@ fn test_churen_nine_waiting() {
 }
 
 /// `testChurenShouldFails`：两手牌都含暗杠 9999s，均不得判九莲宝灯。
-/// Kotlin 用 `assertFails { tester(...) }` 表达。
+/// 冻结基线 用 `assertFails { tester(...) }` 表达。
 #[test]
 fn test_churen_should_fails() {
     let tanki = standard(
@@ -635,7 +635,7 @@ fn test_churen_should_fails() {
             !ids.contains("ChurenNineWaiting"),
             "不应判纯正九莲宝灯，实际 {ids:?}"
         );
-        // Kotlin 原断言：期望 {Churen} 时必须比较失败。
+        // 冻结基线 原断言：期望 {Churen} 时必须比较失败。
         assert!(tester(shape, &["Churen"], &ctx).is_err());
         assert!(tester(shape, &["ChurenNineWaiting"], &ctx).is_err());
     }

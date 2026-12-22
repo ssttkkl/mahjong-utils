@@ -1,3 +1,0 @@
-pydantic>=1.9.0,<2.0.0
-mini-racer>=0.12.4
-stringcase>=1.2.0

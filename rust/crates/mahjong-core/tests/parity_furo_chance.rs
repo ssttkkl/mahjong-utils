@@ -1,4 +1,4 @@
-//! 副露机会向听对拍测试：期望值全部取自 Kotlin `TestFuroChanceShanten.kt`（冻结实现）。
+//! 副露机会向听对拍测试：期望值全部取自冻结基线 `TestFuroChanceShanten.kt`（冻结实现）。
 //!
 //! 迁移口径：
 //! - `ShantenWithFuroChance.shantenNum` / `structuralShantenNum` → `distance` / `structural_distance`
@@ -50,7 +50,7 @@ fn expected_text(text: &str) -> Vec<String> {
 #[derive(Clone, Default)]
 struct Spec {
     distance: i8,
-    /// `None` 表示沿用 `distance`（Kotlin `structuralShantenNum` 的默认值）。
+    /// `None` 表示沿用 `distance`（冻结基线 `structuralShantenNum` 的默认值）。
     structural_distance: Option<i8>,
     advance: &'static str,
     advance_count: u32,
@@ -106,7 +106,7 @@ fn check(actual: &EfficiencyInfo, expected: &Spec, label: &str) {
         "{label} 的 advanceNum"
     );
 
-    // Kotlin 数据类的默认值：一向听默认空的好型进张，其余为 null。
+    // 冻结基线数据类的默认值：一向听默认空的好型进张，其余为 null。
     let default_good_shape = if expected.distance == 1 {
         Some("")
     } else {
@@ -175,7 +175,7 @@ fn check(actual: &EfficiencyInfo, expected: &Spec, label: &str) {
 }
 
 // ---------------------------------------------------------------------------
-// Kotlin `TestFuroChanceShanten.test1`
+// 冻结基线 `TestFuroChanceShanten.test1`
 // ---------------------------------------------------------------------------
 
 #[test]
@@ -242,7 +242,7 @@ fn test_furo_chance_8999m() {
 }
 
 // ---------------------------------------------------------------------------
-// Kotlin `TestFuroChanceShanten.test2`
+// 冻结基线 `TestFuroChanceShanten.test2`
 // ---------------------------------------------------------------------------
 
 #[test]
@@ -263,12 +263,12 @@ fn test_furo_chance_rejects_fifth_copy() {
             tile: tile("9m"),
             copies: 4,
         },
-        "应与 Kotlin MeldEfficiencyArgsErrorInfo.anyTileMoreThan4 对应"
+        "应与冻结基线 MeldEfficiencyArgsErrorInfo.anyTileMoreThan4 对应"
     );
 }
 
 // ---------------------------------------------------------------------------
-// Kotlin `TestFuroChanceShanten.test3`
+// 冻结基线 `TestFuroChanceShanten.test3`
 // ---------------------------------------------------------------------------
 
 #[test]
@@ -278,7 +278,7 @@ fn test_furo_chance_3456778m123457p() {
 }
 
 // ---------------------------------------------------------------------------
-// Kotlin `TestFuroChanceShanten.test4`
+// 冻结基线 `TestFuroChanceShanten.test4`
 // ---------------------------------------------------------------------------
 
 #[test]
@@ -298,7 +298,7 @@ fn test_furo_chance_3467m119p() {
 }
 
 // ---------------------------------------------------------------------------
-// Kotlin `TestFuroChanceShanten.test5`
+// 冻结基线 `TestFuroChanceShanten.test5`
 // ---------------------------------------------------------------------------
 
 #[test]

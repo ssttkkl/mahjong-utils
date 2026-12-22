@@ -1,6 +1,6 @@
 //! 牌张身份：与规则无关的全局稳定编码。
 //!
-//! 索引布局与既有 Kotlin 实现保持一致：万 `0..9`、筒 `9..18`、索 `18..27`、字 `27..34`、花 `34..42`。
+//! 索引布局与既有 冻结基线 实现保持一致：万 `0..9`、筒 `9..18`、索 `18..27`、字 `27..34`、花 `34..42`。
 //! 字牌顺序固定为东南西北中发白，花牌顺序固定为春夏秋冬梅兰竹菊。
 
 use std::fmt;
@@ -222,7 +222,7 @@ impl Tile {
 
     /// 书写数字：赤宝牌为 `0`，其余与 [`Tile::real_rank`] 相同。
     ///
-    /// 与 Kotlin `Tile.num` 一致：赤五记作 `0`，普通五记作 `5`。
+    /// 与冻结基线 `Tile.num` 一致：赤五记作 `0`，普通五记作 `5`。
     pub fn num(self) -> u8 {
         if self.red {
             0
@@ -231,10 +231,10 @@ impl Tile {
         }
     }
 
-    /// Kotlin `Tile.code`：花色序号乘 10 加数字，赤五的数字位为 `0`。
+    /// 冻结基线 `Tile.code`：花色序号乘 10 加数字，赤五的数字位为 `0`。
     ///
     /// 万 `0..=9`、筒 `10..=19`、索 `20..=29`、字 `31..=37`；`30` 为空档。
-    /// 花牌是本实现相对 Kotlin 的扩展，占 `41..=48`。
+    /// 花牌是本实现相对 冻结基线的扩展，占 `41..=48`。
     ///
     /// 该编号与稠密索引 [`TileKind::index`] 是两套互不影响的编码：稠密索引把赤五与普通 `5`
     /// 视为同一牌种，本编号把赤五单独占一位，因此 `5m` 的编号是 `5`、`0m` 的编号是 `0`。
@@ -242,7 +242,7 @@ impl Tile {
         i32::from(self.kind.suit().index()) * 10 + i32::from(self.num())
     }
 
-    /// Kotlin `Tile.getOrNull(code)`：按编号取牌，非法编号返回 `None`。
+    /// 冻结基线 `Tile.getOrNull(code)`：按编号取牌，非法编号返回 `None`。
     ///
     /// 合法编号为万 `0..=9`、筒 `10..=19`、索 `20..=29`、字 `31..=37`，以及花牌 `41..=48`；
     /// `30`（`0z`）、`38`、`39`、`40`（`0f`）与区间外编号一律返回 `None`，不 panic。
@@ -404,7 +404,7 @@ mod tests {
     }
 
     #[test]
-    fn ordering_matches_kotlin() {
+    fn ordering_matches_frozen_baseline() {
         let mut tiles = parse_tiles("9m0m1m6m").unwrap();
         tiles.sort();
         let text: Vec<String> = tiles.iter().map(|t| t.to_string()).collect();
@@ -422,7 +422,7 @@ mod tests {
     }
 
     #[test]
-    fn code_matches_kotlin_encoding() {
+    fn code_matches_frozen_encoding() {
         // 万 0..=9、筒 10..=19、索 20..=29、字 31..=37，赤五的数字位为 0。
         assert_eq!(0, Tile::parse("0m").unwrap().code());
         assert_eq!(5, Tile::parse("5m").unwrap().code());

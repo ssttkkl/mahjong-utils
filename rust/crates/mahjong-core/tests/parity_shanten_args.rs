@@ -1,9 +1,9 @@
-//! 参数校验对拍测试：期望值全部取自 Kotlin `hand_efficiency/TestArgsValidation.kt`（冻结实现）。
+//! 参数校验对拍测试：期望值全部取自冻结基线 `hand_efficiency/TestArgsValidation.kt`（冻结实现）。
 //!
-//! Kotlin 的 `validate()` 返回全部命中的错误项枚举，Rust 侧同样收集全部错误：
+//! 冻结基线的 `validate()` 返回全部命中的错误项枚举，Rust 侧同样收集全部错误：
 //! 单个错误直接返回该错误，多个错误包裹为 [`mahjong_core::Error::Validation`]。
 //!
-//! | Kotlin 错误项 | Rust 错误 |
+//! | 冻结基线 错误项 | Rust 错误 |
 //! | --- | --- |
 //! | `tilesIsEmpty` | `EmptyHand`（通常与 `InvalidTileCount(0)` 同时命中） |
 //! | `tooManyFuro` | `TooManyMelds { .. }` |
@@ -28,7 +28,7 @@ fn hand(text: &str, melds: Vec<Meld>) -> Hand {
         .with_melds(melds)
 }
 
-/// Kotlin `Furo("123m")` 等文本副露：参数是顺子的第一张牌（`Meld::chows` 的约定）。
+/// 冻结基线 `Furo("123m")` 等文本副露：参数是顺子的第一张牌（`Meld::chows` 的约定）。
 fn chows(first: &str) -> Meld {
     Meld::chow(tile(first))
 }
@@ -55,7 +55,7 @@ fn furo_chance_error(text: &str, chance: &str) -> Error {
 }
 
 // ---------------------------------------------------------------------------
-// Kotlin `TestArgsValidation.testCommonShantenArgsValidation`
+// 冻结基线 `TestArgsValidation.testCommonShantenArgsValidation`
 // ---------------------------------------------------------------------------
 
 #[test]
@@ -142,7 +142,7 @@ fn test_common_shanten_args_validation() {
 }
 
 // ---------------------------------------------------------------------------
-// Kotlin `TestArgsValidation.testMeldEfficiencyArgsValidation`
+// 冻结基线 `TestArgsValidation.testMeldEfficiencyArgsValidation`
 // ---------------------------------------------------------------------------
 
 #[test]

@@ -151,7 +151,7 @@ fn unlimited_points_keeps_common_yaku_and_uncaps_points() {
         unlimited_points: true,
         ..WinningHandOptions::default()
     });
-    // Kotlin `testAotenjou` 第 1 组：自风东、场风东，连风雀头 4 符。
+    // 冻结基线 `testAotenjou` 第 1 组：自风东、场风东，连风雀头 4 符。
     let ctx = ScoreContext {
         bonus_tiles: 7,
         seat_wind: Some(wind("1z")),
@@ -186,13 +186,13 @@ fn extra_patterns_adds_han_only_when_menzen_or_without_furo_loss() {
     assert_eq!(result.fan, 3);
 }
 
-/// Kotlin `Yakus.allExtraYaku` 的 9 个额外役种与 `Yakus.kt` 的番值 / 副露降低值。
+/// 冻结基线 `Yakus.allExtraYaku` 的 9 个额外役种与 `Yakus.kt` 的番值 / 副露降低值。
 ///
 /// 门清：立直 1、一发 1、岭上 1、抢杠 1、海底 1、河底 1、两立直 2、天和 13、地和 13。
 /// 副露：立直、一发、两立直、天和、地和降低值等于番数，结果为 0；
 /// 岭上、抢杠、海底、河底不降低，仍记 1 番。
 #[test]
-fn extra_patterns_table_matches_kotlin() {
+fn extra_patterns_table_matches_frozen_baseline() {
     let is_concealed: Vec<(&str, u16)> = ExtraPatterns::ALL
         .hits(true)
         .into_iter()
@@ -233,7 +233,7 @@ fn extra_patterns_table_matches_kotlin() {
         ]
     );
 
-    // Kotlin `Yakus.allExtraYakuman` 只有天和与地和。
+    // 冻结基线 `Yakus.allExtraYakuman` 只有天和与地和。
     let yakuman: Vec<&str> = ExtraPatterns::ALL
         .limit_hits(true)
         .into_iter()
@@ -242,7 +242,7 @@ fn extra_patterns_table_matches_kotlin() {
     assert_eq!(yakuman, vec!["Tenhou", "Chihou"]);
 }
 
-/// Kotlin `WinningHandOptions.Default` 与 `WinningHandOptions.hanHuOptions` 的投影。
+/// 冻结基线 `WinningHandOptions.Default` 与 `WinningHandOptions.hanHuOptions` 的投影。
 #[test]
 fn hora_options_default_and_projection() {
     assert_eq!(WinningHandOptions::DEFAULT, WinningHandOptions::default());

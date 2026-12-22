@@ -1,6 +1,6 @@
 //! 日麻和牌高层入口：参数校验、和牌形枚举与单一最优结果。
 //!
-//! 语义对齐 Kotlin 冻结实现 `hora/Hora.kt`、`hora/HoraArgs.kt` 与 `hora/HoraResult.kt`：
+//! 语义对齐 冻结基线实现 `hora/Hora.kt`、`hora/HoraArgs.kt` 与 `hora/HoraResult.kt`：
 //! 先按 `WinningHandArgs.validate` 的 `tiles` 分支校验参数，再枚举全部和牌形与分解，
 //! 按番数、符数取单一最优解，返回和牌形、役种集合、番、符与庄闲点数。
 
@@ -11,7 +11,7 @@ use mahjong_core::{
 
 use crate::riichi::{is_limit_id, ExtraPatterns, RiichiEngine, WinningHandOptions};
 
-/// 副露组数上限，对应 Kotlin `WinningHandArgs.validate` 的 `melds.size > 4` 判定。
+/// 副露组数上限，对应 冻结基线 `WinningHandArgs.validate` 的 `melds.size > 4` 判定。
 pub const MAX_MELDS: usize = 4;
 
 /// 满手规范化张数。
@@ -20,9 +20,9 @@ const HAND_SIZE: usize = 14;
 /// 自摸前的规范化张数。
 const READY_HAND_SIZE: usize = 13;
 
-/// 和牌分析参数，对应 Kotlin `WinningHandArgs` 的 `tiles` 形态。
+/// 和牌分析参数，对应 冻结基线 `WinningHandArgs` 的 `tiles` 形态。
 ///
-/// 字段默认值与 Kotlin `WinningHandArgs.Companion` 一致：`bonus_tiles = 0`、自风与场风为 `None`、
+/// 字段默认值与冻结基线 `WinningHandArgs.Companion` 一致：`bonus_tiles = 0`、自风与场风为 `None`、
 /// `extra_patterns` 与 `options` 取默认值。
 #[derive(Clone, Debug)]
 pub struct WinningHandArgs<'a> {
@@ -47,7 +47,7 @@ pub struct WinningHandArgs<'a> {
 }
 
 impl<'a> WinningHandArgs<'a> {
-    /// 构造参数，其余字段取 Kotlin 默认值。
+    /// 构造参数，其余字段取 冻结基线 默认值。
     pub fn new(
         tiles: &'a [Tile],
         melds: &'a [Meld],
@@ -101,11 +101,11 @@ impl<'a> WinningHandArgs<'a> {
         Hand::new(self.tiles.to_vec(), self.melds.to_vec(), Vec::new())
     }
 
-    /// 参数校验，顺序与 Kotlin `WinningHandArgs.validate` 的 `tiles` 分支一致。
+    /// 参数校验，顺序与冻结基线 `WinningHandArgs.validate` 的 `tiles` 分支一致。
     ///
-    /// 逐条对应（Kotlin 错误 → Rust 错误）：
+    /// 逐条对应（冻结基线 错误 → Rust 错误）：
     ///
-    /// | Kotlin `WinningHandArgsErrorInfo` | Rust `Error` |
+    /// | 冻结基线 `WinningHandArgsErrorInfo` | Rust `Error` |
     /// |---------------------------|--------------|
     /// | `tilesIsEmpty` | `InvalidTileCount(0)` |
     /// | `tooManyFuro` | `TooManyMelds { count, max: 4 }` |
@@ -115,7 +115,7 @@ impl<'a> WinningHandArgs<'a> {
     ///
     /// `TooManyCopies.copies` 是规则允许的张数（通常 4），不是实际张数；
     /// 与底层 [`mahjong_core::Variant::validate`] 的收集式校验不同，本入口只返回
-    /// 顺序上的第一条错误（Kotlin 的 `WinningHandArgs.validate` 会收集全部错误项）。
+    /// 顺序上的第一条错误（冻结基线的 `WinningHandArgs.validate` 会收集全部错误项）。
     pub fn validate(&self) -> Result<(), Error> {
         if self.tiles.is_empty() {
             return Err(Error::InvalidTileCount(0));
@@ -153,7 +153,7 @@ impl<'a> WinningHandArgs<'a> {
     }
 }
 
-/// 和牌分析结果，对应 Kotlin `Hora`。
+/// 和牌分析结果，对应 冻结基线 `Hora`。
 #[derive(Clone, Debug)]
 pub struct WinningHand {
     /// 和牌形（分解、和牌张、自摸、听牌形）。
@@ -162,7 +162,7 @@ pub struct WinningHand {
     pub patterns: Vec<PatternHit>,
     /// 是否含役满役种。
     pub has_limit: bool,
-    /// 番。超过 `u16` 时饱和到 `u16::MAX`（Kotlin 侧为 `Int`），青天井极端复合会触发。
+    /// 番。超过 `u16` 时饱和到 `u16::MAX`（冻结基线侧为 `Int`），青天井极端复合会触发。
     pub fan: u16,
     /// 符。
     pub minipoints: u8,
@@ -181,7 +181,7 @@ impl WinningHand {
         self.shape.self_draw
     }
 
-    /// 役种 id 集合，按 id 排序，便于与 Kotlin `Set<Yaku>` 比较。
+    /// 役种 id 集合，按 id 排序，便于与冻结基线 `Set<Yaku>` 比较。
     pub fn pattern_ids(&self) -> Vec<&'static str> {
         let mut ids: Vec<&'static str> = self.patterns.iter().map(|hit| hit.id).collect();
         ids.sort_unstable();
@@ -191,10 +191,10 @@ impl WinningHand {
 
 /// 和牌分析。
 ///
-/// 与 Kotlin `hora(tiles = …, …)` 一致：`13` 张规范化手牌自动补上和牌张，
+/// 与冻结基线 `hora(tiles = …, …)` 一致：`13` 张规范化手牌自动补上和牌张，
 /// 枚举全部和牌形与分解后按 (番, 符) 取单一最优解。
 ///
-/// 手牌不构成和牌形时返回 [`Error::Unsupported`]，对应 Kotlin 的 `shantenNotWinningHand`。
+/// 手牌不构成和牌形时返回 [`Error::Unsupported`]，对应 冻结基线的 `shantenNotWinningHand`。
 pub fn winning_hand(args: &WinningHandArgs) -> Result<WinningHand, Error> {
     args.validate()?;
 

@@ -1,16 +1,16 @@
-//! 迁移自 `mahjong-utils/src/commonTest/kotlin/mahjongutils/hora/TestHora.kt`
+//! 迁移自 `冻结基线测试/hora/TestHora.kt`
 //! 与同目录的 `TestArgsValidation.kt`（`tiles` 分支）。
 //!
-//! 所有期望值都来自 Kotlin 原测试，不按 Rust 当前输出反推。口径与 Kotlin `winning_hand()` 一致：
+//! 所有期望值都来自冻结基线测试，不按 Rust 当前输出反推。口径与冻结基线 `winning_hand()` 一致：
 //! 门清牌 + 副露 + 和牌张 → 全部和牌形 → 按 (番, 符) 取单一最优解
-//! （Kotlin `possibleWinningHand.maxBy { it.fan * 1000 + it.hu }`）。
+//! （冻结基线 `possibleWinningHand.maxBy { it.fan * 1000 + it.hu }`）。
 //!
-//! 点数只比较 Kotlin 实际填写的档位：`ParentPoint(ron, self_draw)` 在荣和用例只填 `ron`、
+//! 点数只比较 冻结基线 实际填写的档位：`ParentPoint(ron, self_draw)` 在荣和用例只填 `ron`、
 //! 自摸用例只填 `self_draw`（未发生的一档为 0）；`ChildPoint(ron, tsumoParent, tsumoChild)`
 //! 同理。Rust `Points` 一次给出五个档位，因此荣和用例比较 `dealer_discard_win` / `child_discard_win`，
 //! 自摸用例比较 `dealer_self_draw_each` / `child_self_draw_from_dealer` / `child_self_draw_from_child`。
 //!
-//! 副露记法与 Kotlin `Furo(text)` 一致：`789m` 为吃、`111z` 为碰、`1111s` 为明杠、
+//! 副露记法与冻结基线 `Furo(text)` 一致：`789m` 为吃、`111z` 为碰、`1111s` 为明杠、
 //! `0110s` 为暗杠，全部由 `Meld::parse` 解析。
 
 use mahjong_core::{
@@ -32,27 +32,27 @@ fn wind(text: &str) -> Option<TileKind> {
     Some(TileKind::parse(text).expect("风牌文本应可解析"))
 }
 
-/// Kotlin `Wind.East`。
+/// 冻结基线 `Wind.East`。
 fn east() -> Option<TileKind> {
     wind("1z")
 }
 
-/// Kotlin `Wind.South`。
+/// 冻结基线 `Wind.South`。
 fn south() -> Option<TileKind> {
     wind("2z")
 }
 
-/// Kotlin `Wind.West`。
+/// 冻结基线 `Wind.West`。
 fn west() -> Option<TileKind> {
     wind("3z")
 }
 
-/// Kotlin `Furo(text)`：吃 `789m`、碰 `111z`、明杠 `1111s`、暗杠 `0110s`。
+/// 冻结基线 `Furo(text)`：吃 `789m`、碰 `111z`、明杠 `1111s`、暗杠 `0110s`。
 fn melds(text: &str) -> Meld {
     Meld::parse(text).expect("副露文本应可解析")
 }
 
-/// Kotlin `setOf(Yakus.X, …)`：排序后比较，避开役种顺序差异。
+/// 冻结基线 `setOf(Yakus.X, …)`：排序后比较，避开役种顺序差异。
 fn yaku_set(ids: &[&'static str]) -> Vec<&'static str> {
     let mut ids = ids.to_vec();
     ids.sort_unstable();
@@ -60,14 +60,14 @@ fn yaku_set(ids: &[&'static str]) -> Vec<&'static str> {
 }
 
 fn run(args: &WinningHandArgs) -> WinningHand {
-    winning_hand(args).expect("应与 Kotlin 一样得到和牌结果")
+    winning_hand(args).expect("应与冻结基线 一样得到和牌结果")
 }
 
 // ==========================================================================
 // TestWinningHand：test1 ~ test14
 // ==========================================================================
 
-/// Kotlin `TestWinningHand.test1`：立直 + 一气通贯 + 清一色 + 一杯口 + 自摸 + 平和，宝牌 4。
+/// 冻结基线 `TestWinningHand.test1`：立直 + 一气通贯 + 清一色 + 一杯口 + 自摸 + 平和，宝牌 4。
 ///
 /// 番数 16 已跨过累计役满，`ParentPoint(0, 16000)` / `ChildPoint(0, 16000, 8000)`。
 #[test]
@@ -92,7 +92,7 @@ fn test1_ready_chinitsu_ittsu_ipe_pinhu_tsumo() {
     assert_eq!(winning_hand.points.child_self_draw_from_child, 8_000);
 }
 
-/// Kotlin `TestWinningHand.test2`：九莲宝灯。役满成立时不并入普通役种，也不计宝牌。
+/// 冻结基线 `TestWinningHand.test2`：九莲宝灯。役满成立时不并入普通役种，也不计宝牌。
 #[test]
 fn test2_churen_is_yakuman() {
     let tiles = parse("11123456789999p");
@@ -111,7 +111,7 @@ fn test2_churen_is_yakuman() {
     assert_eq!(winning_hand.points.child_self_draw_from_child, 8_000);
 }
 
-/// Kotlin `TestWinningHand.test3`：副露一气通贯 + 混一色，自摸 3 番 40 符。
+/// 冻结基线 `TestWinningHand.test3`：副露一气通贯 + 混一色，自摸 3 番 40 符。
 #[test]
 fn test3_ittsu_honitsu_with_chi() {
     let tiles = parse("1345556m111z2m");
@@ -127,7 +127,7 @@ fn test3_ittsu_honitsu_with_chi() {
     assert_eq!(winning_hand.points.child_self_draw_from_child, 1_300);
 }
 
-/// Kotlin `TestWinningHand.test4`：无役。番数与点数都为 0，符数照常计算（30）。
+/// 冻结基线 `TestWinningHand.test4`：无役。番数与点数都为 0，符数照常计算（30）。
 #[test]
 fn test4_yakunashi_scores_zero() {
     let tiles = parse("12323467m11z5m");
@@ -143,7 +143,7 @@ fn test4_yakunashi_scores_zero() {
     assert_eq!(winning_hand.points.child_self_draw_from_child, 0);
 }
 
-/// Kotlin `TestWinningHand.test5`：字一色 + 大四喜 + 四暗刻单骑 + 天和，6 倍役满。
+/// 冻结基线 `TestWinningHand.test5`：字一色 + 大四喜 + 四暗刻单骑 + 天和，6 倍役满。
 #[test]
 fn test5_extra_heavenly_hand_compounds() {
     let tiles = parse("11122233344455z");
@@ -164,7 +164,7 @@ fn test5_extra_heavenly_hand_compounds() {
     assert_eq!(winning_hand.points.child_self_draw_from_child, 8_000 * 6);
 }
 
-/// Kotlin `TestWinningHand.test6`：四暗杠 + 单骑，四暗刻单骑、四杠子、大四喜、字一色复合。
+/// 冻结基线 `TestWinningHand.test6`：四暗杠 + 单骑，四暗刻单骑、四杠子、大四喜、字一色复合。
 #[test]
 fn test6_four_ankans_sukantsu() {
     let tiles = parse("55z");
@@ -187,7 +187,7 @@ fn test6_four_ankans_sukantsu() {
     assert_eq!(winning_hand.points.child_self_draw_from_child, 8_000 * 6);
 }
 
-/// Kotlin `TestWinningHand.test7`：四暗杠 + 单骑绿一色，役种 id 与 Kotlin `Yakus.Lyuiso` 同名。
+/// 冻结基线 `TestWinningHand.test7`：四暗杠 + 单骑绿一色，役种 id 与冻结基线 `Yakus.Lyuiso` 同名。
 #[test]
 fn test7_lyuiso_with_four_ankans() {
     let tiles = parse("6z");
@@ -210,7 +210,7 @@ fn test7_lyuiso_with_four_ankans() {
     assert_eq!(winning_hand.points.child_self_draw_from_child, 8_000 * 4);
 }
 
-/// Kotlin `TestWinningHand.test8`：立直 + 一发 + 三暗刻 + 对对和 + 自风 + 场风 + 白，宝牌 4，
+/// 冻结基线 `TestWinningHand.test8`：立直 + 一发 + 三暗刻 + 对对和 + 自风 + 场风 + 白，宝牌 4，
 /// 荣和 13 番 60 符，按累计役满计庄 48000 / 闲 32000。
 #[test]
 fn test8_extra_ready_one_shot_counted_limit() {
@@ -243,7 +243,7 @@ fn test8_extra_ready_one_shot_counted_limit() {
     assert_eq!(winning_hand.points.child_discard_win, 32_000);
 }
 
-/// Kotlin `TestWinningHand.test9`：四张同顺子不算二杯口，只剩纯全带幺九 3 番 40 符。
+/// 冻结基线 `TestWinningHand.test9`：四张同顺子不算二杯口，只剩纯全带幺九 3 番 40 符。
 #[test]
 fn test9_four_identical_shuntsu_are_not_ryanpeikou() {
     let tiles = parse("111122223333m99s");
@@ -256,7 +256,7 @@ fn test9_four_identical_shuntsu_are_not_ryanpeikou() {
     assert_eq!(winning_hand.points.child_discard_win, 5_200);
 }
 
-/// Kotlin `TestWinningHand.test10`：三暗杠 + 双东雀头，三暗刻 + 三杠子，荣和 4 番 140 符。
+/// 冻结基线 `TestWinningHand.test10`：三暗杠 + 双东雀头，三暗刻 + 三杠子，荣和 4 番 140 符。
 #[test]
 fn test10_three_ankans_scores_four_han() {
     let tiles = parse("234p11z");
@@ -270,12 +270,12 @@ fn test10_three_ankans_scores_four_han() {
     assert_eq!(winning_hand.points.child_discard_win, 8_000);
 }
 
-/// Kotlin `TestWinningHand.test11`：六次 `assertFailsWith<WinningHandArgsValidationException>`。
+/// 冻结基线 `TestWinningHand.test11`：六次 `assertFailsWith<WinningHandArgsValidationException>`。
 ///
 /// 原测试的第 3 ~ 6 次断言走 `shantenResult` 入口，Rust 侧 `winning_hand()` 只有 `tiles` 形态，
 /// 因此用等价的 `tiles` + `melds` 复现同一个手牌：
 ///
-/// | Kotlin 入口 | 手牌 | 期望 |
+/// | 冻结基线 入口 | 手牌 | 期望 |
 /// |------------|------|------|
 /// | `tiles = 234p11z`, 2 副露 | 11 张 | `tilesNumIllegal` |
 /// | `hand_efficiency(234p11z, 2 副露)` | 11 张 | `tilesNumIllegal` |
@@ -339,7 +339,7 @@ fn test11_rejects_illegal_arguments() {
     );
 }
 
-/// Kotlin `TestWinningHand.test12`：七对 + 混一色，门清荣和 5 番 25 符满贯。
+/// 冻结基线 `TestWinningHand.test12`：七对 + 混一色，门清荣和 5 番 25 符满贯。
 #[test]
 fn test12_chitoi_honitsu_is_mangan() {
     let tiles = parse("1133557799m1122z");
@@ -353,7 +353,7 @@ fn test12_chitoi_honitsu_is_mangan() {
     assert_eq!(winning_hand.points.child_discard_win, 8_000);
 }
 
-/// Kotlin `TestWinningHand.test13`：国士无双荣和，13 番 30 符。
+/// 冻结基线 `TestWinningHand.test13`：国士无双荣和，13 番 30 符。
 #[test]
 fn test13_kokushi_is_yakuman() {
     let tiles = parse("19m19s19p12345677z");
@@ -367,7 +367,7 @@ fn test13_kokushi_is_yakuman() {
     assert_eq!(winning_hand.points.child_discard_win, 32_000);
 }
 
-/// Kotlin `TestWinningHand.test14`：平和自摸断幺，原测试只断言役种集合。
+/// 冻结基线 `TestWinningHand.test14`：平和自摸断幺，原测试只断言役种集合。
 #[test]
 fn test14_pinhu_tsumo_tanyao() {
     let tiles = parse("567m567p4455677s");
@@ -384,7 +384,7 @@ fn test14_pinhu_tsumo_tanyao() {
 // TestHoraWithCustomOptions
 // ==========================================================================
 
-/// Kotlin `TestHoraWithCustomOptions.testNotHaveComplexYakuman`。
+/// 冻结基线 `TestHoraWithCustomOptions.testNotHaveComplexYakuman`。
 ///
 /// `compound_limits = false` 时总番取单一时值最高的役满：字一色 13 与大四喜 26、
 /// 四暗刻单骑 26 取最大，期望 13 × 2。
@@ -401,7 +401,7 @@ fn option_without_compound_limits_takes_highest_single() {
     assert_eq!(winning_hand.fan, 13 * 2);
 }
 
-/// Kotlin `TestHoraWithCustomOptions.testNotHaveMultipleYakuman`。
+/// 冻结基线 `TestHoraWithCustomOptions.testNotHaveMultipleYakuman`。
 ///
 /// `multiple_limits = false` 时大四喜、四暗刻单骑只记单倍役满，但复合仍然成立：
 /// 字一色 + 大四喜 + 四暗刻单骑 = 13 × 3。
@@ -418,7 +418,7 @@ fn option_without_multiple_limits_still_compounds() {
     assert_eq!(winning_hand.fan, 13 * 3);
 }
 
-/// Kotlin `TestHoraWithCustomOptions.testNotHaveRenpuuJyantouHu`：连风雀头只记 2 符。
+/// 冻结基线 `TestHoraWithCustomOptions.testNotHaveRenpuuJyantouHu`：连风雀头只记 2 符。
 #[test]
 fn option_without_renpuu_jyantou_hu_scores_40_fu() {
     let tiles = parse("111456p123456s11z");
@@ -433,7 +433,7 @@ fn option_without_renpuu_jyantou_hu_scores_40_fu() {
     assert_eq!(winning_hand.minipoints, 40);
 }
 
-/// Kotlin `TestHoraWithCustomOptions.testNotAllowKuitan`：副露断幺不成立，番数为 0。
+/// 冻结基线 `TestHoraWithCustomOptions.testNotAllowKuitan`：副露断幺不成立，番数为 0。
 #[test]
 fn option_without_kuitan_has_zero_han() {
     let tiles = parse("2233p");
@@ -448,7 +448,7 @@ fn option_without_kuitan_has_zero_han() {
     assert_eq!(winning_hand.fan, 0);
 }
 
-/// Kotlin `TestHoraWithCustomOptions.testNotHaveKazoeYakuman`：宝牌 114514 只到三倍满。
+/// 冻结基线 `TestHoraWithCustomOptions.testNotHaveKazoeYakuman`：宝牌 114514 只到三倍满。
 #[test]
 fn option_without_counted_limit_caps_at_sanbaiman() {
     let tiles = parse("111456p123456s11z");
@@ -461,11 +461,11 @@ fn option_without_counted_limit_caps_at_sanbaiman() {
         .with_winds(east(), east())
         .with_options(options));
 
-    // Kotlin `ParentPoint.Sanbaiman.self_draw`。
+    // 冻结基线 `ParentPoint.Sanbaiman.self_draw`。
     assert_eq!(winning_hand.points.dealer_self_draw_each, 12_000);
 }
 
-/// Kotlin `TestHoraWithCustomOptions.testHaveKiriageMangan`：4 番 30 符切上满贯。
+/// 冻结基线 `TestHoraWithCustomOptions.testHaveKiriageMangan`：4 番 30 符切上满贯。
 #[test]
 fn option_with_round_up_mangan_is_12000() {
     let tiles = parse("123456789p234m44s");
@@ -478,7 +478,7 @@ fn option_with_round_up_mangan_is_12000() {
         .with_winds(east(), east())
         .with_options(options));
 
-    // Kotlin `ParentPoint.Mangan.ron`。
+    // 冻结基线 `ParentPoint.Mangan.ron`。
     assert_eq!(winning_hand.points.dealer_discard_win, 12_000);
 }
 
@@ -637,7 +637,7 @@ fn unlimited_points_10_daisushi_excludes_toitoi() {
 // TestArgsValidation：tiles 分支
 // ==========================================================================
 
-/// Kotlin `TestArgsValidation.testWithTiles` 的前两条：13 张与 14 张都应通过校验。
+/// 冻结基线 `TestArgsValidation.testWithTiles` 的前两条：13 张与 14 张都应通过校验。
 #[test]
 fn args_validation_accepts_13_and_14_tiles() {
     let thirteen = parse("1112345678999m");
@@ -650,14 +650,14 @@ fn args_validation_accepts_13_and_14_tiles() {
     assert_eq!(args.validate(), Ok(()));
 }
 
-/// Kotlin `WinningHandArgsErrorInfo.tilesIsEmpty`：空手牌不合法。
+/// 冻结基线 `WinningHandArgsErrorInfo.tilesIsEmpty`：空手牌不合法。
 #[test]
 fn args_validation_rejects_empty_tiles() {
     let args = WinningHandArgs::new(&[], &[], tile("3m"), false);
     assert_eq!(args.validate(), Err(Error::InvalidTileCount(0)));
 }
 
-/// Kotlin `WinningHandArgsErrorInfo.tooManyFuro`：副露超过 4 组。
+/// 冻结基线 `WinningHandArgsErrorInfo.tooManyFuro`：副露超过 4 组。
 #[test]
 fn args_validation_rejects_too_many_furo() {
     let tiles = parse("11m");
@@ -675,10 +675,10 @@ fn args_validation_rejects_too_many_furo() {
     );
 }
 
-/// Kotlin `WinningHandArgsErrorInfo.tilesNumIllegal`：规范化张数不是 13 或 14。
+/// 冻结基线 `WinningHandArgsErrorInfo.tilesNumIllegal`：规范化张数不是 13 或 14。
 #[test]
 fn args_validation_rejects_illegal_tile_count() {
-    // Kotlin 只断言错误类型 `tilesNumIllegal`，这里按 6 + 9 = 15 张给出具体值。
+    // 冻结基线 只断言错误类型 `tilesNumIllegal`，这里按 6 + 9 = 15 张给出具体值。
     let six = parse("114567m");
     let three_furo = [melds("123m"), melds("123m"), melds("456m")];
     assert_eq!(
@@ -693,7 +693,7 @@ fn args_validation_rejects_illegal_tile_count() {
     );
 }
 
-/// Kotlin `WinningHandArgsErrorInfo.agariNotInTiles` 与其否定用例。
+/// 冻结基线 `WinningHandArgsErrorInfo.agariNotInTiles` 与其否定用例。
 #[test]
 fn args_validation_checks_agari_membership() {
     let two = parse("11m");
@@ -711,7 +711,7 @@ fn args_validation_checks_agari_membership() {
     );
 }
 
-/// Kotlin `WinningHandArgsErrorInfo.anyTileMoreThan4`：门清牌与副露合起来超过 4 张。
+/// 冻结基线 `WinningHandArgsErrorInfo.anyTileMoreThan4`：门清牌与副露合起来超过 4 张。
 #[test]
 fn args_validation_rejects_fifth_copy() {
     let four = parse("1123m");

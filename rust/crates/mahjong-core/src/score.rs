@@ -40,7 +40,7 @@ pub struct Points {
 pub struct ScoreResult {
     pub engine: &'static str,
     pub patterns: Vec<PatternHit>,
-    /// 番数或总番值。超过 `u16` 时饱和到 `u16::MAX`（Kotlin 侧为 `Int`）。
+    /// 番数或总番值。超过 `u16` 时饱和到 `u16::MAX`。
     pub fan: u16,
     /// 仅日麻使用。
     pub minipoints: Option<u8>,

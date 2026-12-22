@@ -33,7 +33,7 @@ pub struct HandContext {
     pub lack_suit: Option<Suit>,
 }
 
-/// 向听分析选项。对齐 Kotlin `CommonShantenArgs.bestShantenOnly`。
+/// 向听分析选项。对齐 冻结基线 `CommonShantenArgs.bestShantenOnly`。
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct EfficiencyOptions {
     /// 仅保留最优向听的打法，不计算退向打法。
@@ -42,7 +42,7 @@ pub struct EfficiencyOptions {
     pub best_only: bool,
 }
 
-/// 搭子种类。判别顺序与 Kotlin `TatsuType` 一致。
+/// 搭子种类。判别顺序与冻结基线 `TatsuType` 一致。
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Debug)]
 pub enum PartialSetKind {
     TwoSided,
@@ -51,7 +51,7 @@ pub enum PartialSetKind {
     Pair,
 }
 
-/// 搭子：种类 + 第一张牌。对齐 Kotlin `Tatsu`。
+/// 搭子：种类 + 第一张牌。对齐 冻结基线 `Tatsu`。
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Debug)]
 pub struct PartialSet {
     kind: PartialSetKind,
@@ -79,7 +79,7 @@ impl PartialSet {
         PartialSet::new(PartialSetKind::Pair, first)
     }
 
-    /// 按两张牌构造搭子；非法组合返回 `None`（Kotlin 抛异常）。
+    /// 按两张牌构造搭子；非法组合返回 `None`（冻结基线 抛异常）。
     pub fn parse(first: Tile, second: Tile) -> Option<PartialSet> {
         let (low, high) = if first <= second {
             (first, second)
@@ -190,7 +190,7 @@ pub(crate) fn shift(tile: Tile, delta: i32) -> Option<Tile> {
     TileKind::from_parts(kind.suit(), rank as u8).map(Tile::new)
 }
 
-/// 改良：摸上改良张并弃牌后的进张。对齐 Kotlin `Improvement`。
+/// 改良：摸上改良张并弃牌后的进张。对齐 冻结基线 `Improvement`。
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Improvement {
     /// 摸上改良张后的弃牌。
@@ -201,10 +201,10 @@ pub struct Improvement {
     pub advance_count: u32,
 }
 
-/// 打牌（或暗杠）后的子结果。对齐 Kotlin `Map<Tile, ShantenWithoutGot>`。
+/// 打牌（或暗杠）后的子结果。对齐 冻结基线 `Map<Tile, ShantenWithoutGot>`。
 pub type TileToDistance = Vec<(Tile, EfficiencyInfo)>;
 
-/// 改良张及其对应打法。对齐 Kotlin `Map<Tile, List<Improvement>>`。
+/// 改良张及其对应打法。对齐 冻结基线 `Map<Tile, List<Improvement>>`。
 pub type ImprovementMap = Vec<(Tile, Vec<Improvement>)>;
 
 /// 向听分析结果。
@@ -243,7 +243,7 @@ pub struct EfficiencyInfo {
 }
 
 impl EfficiencyInfo {
-    /// 补齐 Kotlin `ShantenWithoutGot` 构造参数的默认值：
+    /// 补齐 冻结基线 `ShantenWithoutGot` 构造参数的默认值：
     /// 一向听默认空的好型进张，听牌默认空的改良。
     fn with_without_got_defaults(mut self) -> EfficiencyInfo {
         if self.distance == 1 {
@@ -927,7 +927,7 @@ impl Searcher<'_> {
     }
 }
 
-/// 某个手牌形的进张，对齐 Kotlin `RegularHandPattern.calcAdvance`。
+/// 某个手牌形的进张，对齐 冻结基线 `RegularHandPattern.calcAdvance`。
 fn pattern_advance(catalog: &Catalog, groups: usize, pattern: &Pattern) -> BTreeSet<usize> {
     let mut advance = BTreeSet::new();
 
@@ -976,7 +976,7 @@ fn waiting_of(catalog: &Catalog, kind: PartialSetKind, first: usize) -> Vec<usiz
     }
 }
 
-/// 靠张：同花色上下两张以内，字牌只有自己。对齐 Kotlin `TILE_CLING`。
+/// 靠张：同花色上下两张以内，字牌只有自己。对齐 冻结基线 `TILE_CLING`。
 fn cling_of(catalog: &Catalog, dense: usize) -> Vec<usize> {
     let kind = catalog.kind(dense);
     if !kind.suit().is_suited() {
@@ -1270,7 +1270,7 @@ fn regular_with_got(pos: &Position, catalog: &Catalog, options: CalcOptions) -> 
     }
 }
 
-/// 好型进张：进张后最大的打法进张数大于 4。对齐 Kotlin `getGoodShapeAdvance`。
+/// 好型进张：进张后最大的打法进张数大于 4。对齐 冻结基线 `getGoodShapeAdvance`。
 fn get_good_shape_advance(
     pos: &Position,
     catalog: &Catalog,
@@ -1310,7 +1310,7 @@ fn get_good_shape_advance(
     good_shape
 }
 
-/// 改良张：摸上后能让进张数增加的牌。对齐 Kotlin `fillImprovement`。
+/// 改良张：摸上后能让进张数增加的牌。对齐 冻结基线 `fillImprovement`。
 fn fill_improvement(
     pos: &Position,
     catalog: &Catalog,
@@ -1319,7 +1319,7 @@ fn fill_improvement(
     advance_more_than: u32,
     try_all_tile: bool,
 ) -> (ImprovementMap, ImprovementMap) {
-    // Kotlin 在“换听”分支取全部牌种，不再按剩余张数过滤，
+    // 冻结基线 在“换听”分支取全部牌种，不再按剩余张数过滤，
     // 因此已被自己用满的牌种同样会作为改良张参与比较。
     let zone: BTreeSet<usize> = if try_all_tile {
         (0..catalog.search_len())
@@ -1438,7 +1438,7 @@ pub(crate) fn chitoi_info(
     catalog: &Catalog,
     options: CalcOptions,
 ) -> EfficiencyInfo {
-    // Kotlin 以门清张数是否等于 13 区分未摸牌与已摸牌。
+    // 冻结基线 以门清张数是否等于 13 区分未摸牌与已摸牌。
     if pos.concealed_len == 13 {
         chitoi_without_got(pos, catalog)
     } else {
@@ -1633,7 +1633,7 @@ fn kokushi_with_got(pos: &Position, catalog: &Catalog, options: CalcOptions) -> 
 // 并集合并与张数折算
 // ---------------------------------------------------------------------------
 
-/// 合并各和牌形的弃牌结果。对齐 Kotlin `mergeIntoWithGot`。
+/// 合并各和牌形的弃牌结果。对齐 冻结基线 `mergeIntoWithGot`。
 fn merge_with_got(
     target: &mut BTreeMap<usize, EfficiencyInfo>,
     target_shanten: i8,
@@ -1678,7 +1678,7 @@ fn merge_with_got(
     }
 }
 
-/// 按剩余张数折算所有进张数。对齐 Kotlin `fillNumByRemaining`。
+/// 按剩余张数折算所有进张数。对齐 冻结基线 `fillNumByRemaining`。
 pub(crate) fn fill_num(
     mut info: EfficiencyInfo,
     used: &[u16],

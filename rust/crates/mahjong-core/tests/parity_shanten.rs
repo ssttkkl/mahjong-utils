@@ -1,19 +1,19 @@
-//! 向听分析对拍测试：期望值全部取自 Kotlin `TestShanten.kt`（冻结实现）。
+//! 向听分析对拍测试：期望值全部取自冻结基线 `TestShanten.kt`（冻结实现）。
 //!
 //! 迁移口径：
 //! - `ShantenWithoutGot.shantenNum` → [`mahjong_core::EfficiencyInfo::distance`]
 //! - `ShantenWithoutGot.structuralShantenNum` → [`mahjong_core::EfficiencyInfo::structural_distance`]。
-//!   Kotlin 数据类的默认值就是 `shantenNum`，而测试用
+//!   冻结基线数据类的默认值就是 `shantenNum`，而测试用
 //!   `assertEquals(expected, result.shantenInfo)` 比较整个数据类，因此未显式写出的
 //!   `structuralShantenNum` 同样是被断言的期望值。
 //! - `advance` / `goodShapeAdvance` → 同名字段，按牌张文本排序后比较。
 //! - `advanceNum` / `goodShapeAdvanceNum` → `advance_count` / `good_shape_advance_count`。
 //! - `improvement` / `goodShapeImprovement` → `improvement` / `good_shape_improvement`，
-//!   每一项对应 Kotlin `Improvement(discard, advance, advanceNum)`。
+//!   每一项对应 冻结基线 `Improvement(discard, advance, advanceNum)`。
 //! - `discardToAdvance` / `ankanToAdvance` → `discard_to_distance` / `concealed_quad_to_advance`。
 //! - `regularShanten` / `chitoiShanten` / `kokushiShanten` → 同名分项入口。
 //!
-//! 定缺相关的期望不在本文件：Kotlin 冻结实现没有定缺，相关用例见 `baseline.rs`。
+//! 定缺相关的期望不在本文件：冻结基线实现没有定缺，相关用例见 `baseline.rs`。
 
 use std::collections::BTreeMap;
 
@@ -93,7 +93,7 @@ type Improvements = Vec<(&'static str, Vec<ImprovementSpec>)>;
 /// 便于与期望逐项比较的改良视图：牌张文本 → 打法列表。
 type RenderedImprovements = Vec<(String, Vec<(String, Vec<String>, u32)>)>;
 
-/// Kotlin `Improvement(discard, advance, advanceNum)` 的期望。
+/// 冻结基线 `Improvement(discard, advance, advanceNum)` 的期望。
 #[derive(Clone, Debug)]
 struct ImprovementSpec {
     discard: &'static str,
@@ -109,15 +109,15 @@ fn imp(discard: &'static str, advance: &'static str, advance_count: u32) -> Impr
     }
 }
 
-/// 一条向听期望。未写出的字段按 Kotlin 数据类默认值处理。
+/// 一条向听期望。未写出的字段按 冻结基线数据类默认值处理。
 #[derive(Clone, Default)]
 struct Spec {
     distance: i8,
-    /// `None` 表示沿用 `distance`（Kotlin `structuralShantenNum` 的默认值）。
+    /// `None` 表示沿用 `distance`（冻结基线 `structuralShantenNum` 的默认值）。
     structural_distance: Option<i8>,
     advance: &'static str,
     advance_count: u32,
-    /// `None` 表示 Kotlin 的 `null`；`Some("")` 表示空集。
+    /// `None` 表示 冻结基线的 `null`；`Some("")` 表示空集。
     good_shape_advance: Option<&'static str>,
     good_shape_advance_count: Option<u32>,
     improvement: Option<Improvements>,
@@ -128,7 +128,7 @@ struct Spec {
     concealed_quad_to_advance: Option<Vec<(&'static str, Spec)>>,
 }
 
-/// 一组牌张文本的排序结果，便于与 Kotlin 的 `Set<Tile>` 比较。
+/// 一组牌张文本的排序结果，便于与冻结基线的 `Set<Tile>` 比较。
 fn sorted_text(tiles: &[Tile]) -> Vec<String> {
     let mut text: Vec<String> = tiles.iter().map(|tile| tile.to_string()).collect();
     text.sort();
@@ -200,9 +200,9 @@ fn check(actual: &EfficiencyInfo, expected: &Spec, label: &str) {
         "{label} 的 advanceNum"
     );
 
-    // Kotlin 数据类的默认值由 shantenNum 决定：好型进张只看一向听，改良只看听牌。
+    // 冻结基线数据类的默认值由 shantenNum 决定：好型进张只看一向听，改良只看听牌。
     // 期望里没有写出的字段按这些默认值比较，写出的字段以写出的为准。
-    // 已摸牌结果（Kotlin `ShantenWithGot`）没有这些字段，只看未摸牌结果。
+    // 已摸牌结果（冻结基线 `ShantenWithGot`）没有这些字段，只看未摸牌结果。
     let without_got = expected.discard_to_distance.is_none();
     let default_good_shape = if expected.distance == 1 && without_got {
         Some("")
@@ -283,7 +283,7 @@ fn check(actual: &EfficiencyInfo, expected: &Spec, label: &str) {
         "{label} 的 goodShapeImprovementNum"
     );
 
-    // Kotlin 用不同的数据类型区分两种结果：写了 discardToAdvance 就是已摸牌期望，
+    // 冻结基线 用不同的数据类型区分两种结果：写了 discardToAdvance 就是已摸牌期望，
     // 此时 ankanToAdvance 的默认值是空映射；未摸牌期望没有这两个字段。
     let with_got = expected.discard_to_distance.is_some();
     check_map(
@@ -350,7 +350,7 @@ fn check_union(text: &str, expected: &Spec, label: &str) {
 }
 
 // ---------------------------------------------------------------------------
-// Kotlin `TestShanten.testRegularWithoutGot`
+// 冻结基线 `TestShanten.testRegularWithoutGot`
 // ---------------------------------------------------------------------------
 
 #[test]
@@ -390,7 +390,7 @@ fn test_regular_without_got() {
 }
 
 // ---------------------------------------------------------------------------
-// Kotlin `TestShanten.testWithoutGot`
+// 冻结基线 `TestShanten.testWithoutGot`
 // ---------------------------------------------------------------------------
 
 #[test]
@@ -532,7 +532,7 @@ fn test_without_got_kokushi_and_chitoi() {
         "119m19p19s123456z",
     );
 
-    // Kotlin: (Tile.all.filter { it.num != 0 } - Tile.parseTiles("12345z").toSet()).toSet()
+    // 冻结基线: (Tile.all.filter { it.num != 0 } - Tile.parseTiles("12345z").toSet()).toSet()
     let advance = parse_tiles(ALL_EXCLUDE_AKA)
         .unwrap()
         .into_iter()
@@ -565,7 +565,7 @@ fn test_without_got_kokushi_and_chitoi() {
 }
 
 // ---------------------------------------------------------------------------
-// Kotlin `TestShanten.testWaitOnFifthCopyIsNotTenpai`
+// 冻结基线 `TestShanten.testWaitOnFifthCopyIsNotTenpai`
 // ---------------------------------------------------------------------------
 
 #[test]
@@ -609,7 +609,7 @@ fn test_wait_on_fifth_copy_fourteen_tiles() {
     );
 }
 
-/// Kotlin `testStructuralShantenIsSerializedEvenWhenDifferentFromShanten`
+/// 冻结基线 `testStructuralShantenIsSerializedEvenWhenDifferentFromShanten`
 /// 断言 `structuralShantenNum` 与 `shantenNum` 不同时仍然保留。
 /// Rust 侧没有 serde 依赖，改为直接断言字段，序列化契约由绑定层负责。
 #[test]
@@ -620,7 +620,7 @@ fn test_structural_shanten_kept_when_different_from_shanten() {
 }
 
 // ---------------------------------------------------------------------------
-// Kotlin `TestShanten.testWithGot`
+// 冻结基线 `TestShanten.testWithGot`
 // ---------------------------------------------------------------------------
 
 #[test]
@@ -1003,7 +1003,7 @@ fn test_with_got_35m11223399p7799s() {
 }
 
 // ---------------------------------------------------------------------------
-// Kotlin `TestShanten.testKokushiWithGot`
+// 冻结基线 `TestShanten.testKokushiWithGot`
 // ---------------------------------------------------------------------------
 
 #[test]
@@ -1185,7 +1185,7 @@ fn few_groups_only_returns_regular() {
     assert_eq!(advance_text(&union), advance_text(&regular));
 }
 
-/// 进张的排序牌张文本，便于与 Kotlin 的 `Set<Tile>` 逐项比较。
+/// 进张的排序牌张文本，便于与冻结基线的 `Set<Tile>` 逐项比较。
 fn advance_text(info: &EfficiencyInfo) -> Vec<String> {
     sorted_text(&info.advance)
 }

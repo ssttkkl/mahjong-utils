@@ -1,6 +1,6 @@
 use crate::args::Lang;
 
-/// 三语文案表，字段语义对齐 Kotlin `mahjongutils.cli.Messages`。
+/// 三语文案表，字段语义对齐旧 CLI 的三语文案。
 pub struct Messages {
     pub code: &'static str,
     pub variant: &'static str,
@@ -56,7 +56,7 @@ impl Messages {
     }
 }
 
-/// 按 `LANG` / `LC_ALL` 检测语言，与 Kotlin `Language.detect()` 一致。
+/// 按 `LANG` / `LC_ALL` 检测语言，与既有语言检测规则一致。
 pub fn detect_lang() -> Lang {
     let value = std::env::var("LANG")
         .or_else(|_| std::env::var("LC_ALL"))
