@@ -8,6 +8,8 @@
 - 国标：81 番种（含全不靠、七星不靠、组合龙）、8 番起和、花牌计分、可复计与互斥选番、无将向听
 - 川麻：定缺、缺一门、番型与单局支付
 
+规则细节、和牌要求、计分口径与各规则的支持度清单见 [`docs/`](docs/README.md)。
+
 ## 目录
 
 | 路径 | 内容 |
@@ -15,6 +17,7 @@
 | `rust/crates/mahjong-core` | 规则无关的牌张、牌集、手牌、和牌分解、效率分析与计分契约 |
 | `rust/crates/mahjong-variants` | 日麻、国标、川麻的规则与计分实现 |
 | `rust/crates/mahjong-cli` | 命令行入口 `mahjong` |
+| `docs/` | 日麻、川麻、国标的规则说明与支持度清单 |
 | `openspec/specs/` | 当前行为的规格事实源 |
 | `DOMAIN_GLOSSARY.md` | 领域术语与代码标识符 |
 

@@ -1,0 +1,111 @@
+# 规则说明
+
+本目录介绍本库支持的三种麻将规则：日麻、川麻、国标。每篇都包含牌集、手牌规则、和牌要求、
+计分规则，以及「本库支持到哪一层」的清单。
+
+| 文档 | 规则 | 代码标识 | 预设 |
+| --- | --- | --- | --- |
+| [日麻](riichi.md) | 日本立直麻将 | `riichi` | `riichi-standard` |
+| [川麻](sichuan.md) | 四川麻将（成都血战） | `sichuan` | `sichuan-chengdu` |
+| [国标](mcr.md) | 中国竞技麻将 | `mcr` | `mcr-official` |
+
+## 三规则对照
+
+| 项目 | 日麻 | 川麻 | 国标 |
+| --- | --- | --- | --- |
+| 牌张总数 | 136 | 108 | 144 |
+| 字牌 | 7 种 | 无 | 7 种 |
+| 花牌 | 无 | 无 | 8 张，每种 1 张 |
+| 赤宝牌 | 3 张（`0m` / `0p` / `0s`） | 无 | 无 |
+| 吃 | 可 | 不可 | 可 |
+| 和牌形态 | 标准形、七对、十三幺 | 标准形、七对 | 标准形、七对、十三幺、无将 |
+| 七对拆分四张同牌 | 不允许 | 允许（龙七对） | 允许 |
+| 组合龙特殊顺子 | 不支持 | 不支持 | 支持 |
+| 起和门槛 | 0 番，但必须有役 | 0 番，必须缺一门 | 8 番，花牌番不计入 |
+| 计值单位 | 番加符折算点数 | 番数翻倍 | 番种定值 |
+| 支付 | 庄闲各档，进位到 100 | 底分乘 `2^番` | 无支付 |
+| 起和错误 | `NoYaku` | 无番数门槛，留定缺牌会拒绝 | `BelowMinimumFan` |
+
+## 支持度总览
+
+分层看，本库覆盖「手牌域」的完整链路：牌张模型、向听与进张、和牌分解、番种与计分。
+不包括牌局流程与桌面结算。
+
+| 层级 | 日麻 | 川麻 | 国标 |
+| --- | --- | --- | --- |
+| 牌张与牌集 | 完成 | 完成 | 完成（含花牌旁路） |
+| 向听与进张 | 完成 | 完成（定缺死牌） | 完成（含无将向听） |
+| 副露机会向听 | 完成 | 完成（默认不可吃） | 完成 |
+| 和牌分解 | 完成 | 完成 | 完成（含组合龙） |
+| 番种 / 役种 | 36 个手牌役 + 9 个额外役 | 11 个番型 | 81 个番种 |
+| 计分结果 | 番、符、点数 | 番、封顶 | 番、计入起和番、起和判定 |
+| 支付 | 庄闲五档点数 | 单局翻倍加杠分 | 无（国标不计点） |
+| 高层和牌入口 | `winning_hand` | `winning_hand --variant sichuan` | `winning_hand --variant mcr` |
+| CLI 覆盖 | 五个命令全部可用 | 向听两条加 `winning-hand` | 向听两条加 `winning-hand` |
+| 规则配置 | `riichi.*` 9 项 | `sichuan.*` 19 项 | `mcr.*` 3 项 |
+| 牌局流程 | 未建模 | 未建模 | 未建模 |
+
+「牌局流程」包括发牌、巡目、舍牌、振听、立直宣告、流局、血战结算、比赛编排。
+本库定位是手牌分析引擎，这些内容不在范围内。
+
+## 牌张记法
+
+- 牌种：`<num><type>`，`num` 为 `0`–`9`，`type` 为 `m`（万）、`p`（筒）、`s`（索）、`z`（字）、`f`（花）。
+  `0` 只用于数牌表示赤五，`0z` 与 `0f` 是非法牌张。
+- 分组写法：`123m456p789s1122z`。
+- 赤宝牌：`0m` / `0p` / `0s`。
+- 字牌：`1z`–`4z` 为风牌，`5z`–`7z` 为三元牌。
+- 花牌：`1f`–`8f`，依次春夏秋冬梅兰竹菊。
+- 副露：逗号分隔，例如 `123m,111z`；暗杠写作 `0` 加数字加数字加 `0` 加牌种，例如 `0550m`。
+
+## 常用命令
+
+```shell
+cd rust
+
+# 向听与进张
+cargo run -p mahjong-cli -- hand-efficiency 113579m2246p579s --lang zh
+cargo run -p mahjong-cli -- meld-efficiency 3467m119p 5m --lang zh
+
+# 日麻和牌与番符点数
+cargo run -p mahjong-cli -- winning-hand 123m456p789s111z22z --winning-tile 1z --self-draw --lang zh
+cargo run -p mahjong-cli -- score 2 30 --lang zh
+
+# 国标和牌
+cargo run -p mahjong-cli -- winning-hand 555z666z777z123m11p --winning-tile 1p --variant mcr --self-draw --lang zh
+
+# 川麻向听与和牌（必须定缺）
+cargo run -p mahjong-cli -- hand-efficiency 123m456m789p11s22p --variant sichuan --lack-suit s --lang zh
+cargo run -p mahjong-cli -- winning-hand 123m456m789m123p11p --winning-tile 1p --variant sichuan --lack-suit s --self-draw --lang zh
+
+# 规则选项表
+cargo run -p mahjong-cli -- rules --variant mcr --lang zh
+```
+
+## 事实源
+
+规则文档是入口说明，行为契约以规格为准：
+
+| 主题 | 规格 |
+| --- | --- |
+| 牌张与牌集 | `openspec/specs/tile-model/spec.md` |
+| 规则描述与和牌形态 | `openspec/specs/rules-variant/spec.md` |
+| 向听分析 | `openspec/specs/shanten-analysis/spec.md` |
+| 和牌与计值 | `openspec/specs/hora-scoring/spec.md` |
+| 国标番种 | `openspec/specs/mcr-scoring/spec.md` |
+| 规则配置 | `openspec/specs/rule-config/spec.md`、`riichi-config`、`sichuan-config`、`mcr-config` |
+| 命令行 | `openspec/specs/cli/spec.md` |
+
+术语与命名以 `DOMAIN_GLOSSARY.md` 为准。实现状态与已知限制见 `rust/README.md`。
+
+## 已知口径不一致
+
+以下三处是文档与代码之间的口径差，读文档时需要留意：
+
+1. **三元牌编号**：`riichi.rs` 把 `5z` 标为白、`7z` 标为「中」，
+   而 `tile.rs` 头部注释与 `tile-model` 主规格写作「东南西北中发白」（即 `5z` 为中）。
+2. **日麻役种数量**：`rust/README.md` 写「44 役种 + 9 额外役」，
+   代码中是 36 个手牌役（23 普通 + 13 役满）加 9 个额外役。
+3. **主规格同步进度**：`openspec/specs/cli/spec.md` 的支持矩阵仍写着 `winning-hand` 不支持川麻，
+   `openspec/specs/riichi-config/spec.md` 仍写「`riichi.*` 八项」，而代码已支持川麻和牌入口与第九项
+   `riichi.ron_winning_pung_open`。对应 delta 在进行中的 change `hand-analysis-completion` 里。
