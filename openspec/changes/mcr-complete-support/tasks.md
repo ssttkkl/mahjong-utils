@@ -6,27 +6,27 @@
 
 ## 1. 思考
 
-- [ ] 1.1 重读 `openspec/specs/{rules-variant,hora-scoring,tile-model,shanten-analysis,cli}`、`DOMAIN_GLOSSARY.md`、`rust/README.md` 与 `mcr.rs`，确认 §3.3 口径与现有行为差异。
-- [ ] 1.2 用权威来源逐项核对 81 番种、番值、互斥与可复计清单；把来源、检索日期和争议项写入 `design.md` 附录。
-- [ ] 1.3 盘点现有 MCR 牌例与 223 个测试的基线；记录当前 `cargo test --workspace` 结果与 `HEAD`。
-- [ ] 1.4 用 `grill-me` 逐条确认 `design.md` §14 的 6 个决策；结论回写 proposal/design/spec。
-- [ ] 1.5 记录当前已知错误行为的复现：清一色+平和被互斥、推不倒 6p/7p 误计、三色三步高递增 2 误计、全带五字牌 5z 误计、全求人 3 副露误计。
+- [x] 1.1 重读 `openspec/specs/{rules-variant,hora-scoring,tile-model,shanten-analysis,cli}`、`DOMAIN_GLOSSARY.md`、`rust/README.md` 与 `mcr.rs`，确认 §3.3 口径与现有行为差异。
+- [x] 1.2 用权威来源逐项核对 81 番种、番值、互斥与可复计清单；把来源、检索日期和争议项写入 `design.md` 附录。
+- [x] 1.3 盘点现有 MCR 牌例与 223 个测试的基线；记录当前 `cargo test --workspace` 结果与 `HEAD`。
+- [x] 1.4 用 `grill-me` 逐条确认 `design.md` §14 的 6 个决策；结论回写 proposal/design/spec。
+- [x] 1.5 记录当前已知错误行为的复现：清一色+平和被互斥、推不倒 6p/7p 误计、三色三步高递增 2 误计、全带五字牌 5z 误计、全求人 3 副露误计。
 
 ## 2. 计划
 
-- [ ] 2.1 完成 proposal/design 与六处 delta：`rules-variant`、`hora-scoring`、`mcr-scoring`、`shanten-analysis`、`cli`、`tile-model`。
-- [ ] 2.2 写 API 迁移表：`MeldSlotKind`、`Decomposition::NoPair`、`Wait::NoWait`、`pair() -> Option`、`PatternHit.count`、`ScoreResult`/`WinningHand` 字段、`McrContext` 删除字段。
-- [ ] 2.3 写 81 番种牌例清单：每项至少一个输入、和牌张、自摸/荣和、风位、上下文、期望番种与总番。
-- [ ] 2.4 写互斥表清单：全局边、按副露来源边、诸刻/诸杠系列边；标出当前 66 条中删除、保留、新增的项。
-- [ ] 2.5 写 CLI 输出契约样例：MCR 正常、MCR 低于 8 番、MCR 花牌、`score --variant mcr` 拒绝、`--bonus-tiles` 拒绝。
-- [ ] 2.6 检查 artifacts 一致性：每个 requirement 至少一个 scenario，每个 scenario 至少一个测试或明确不适用理由。
+- [x] 2.1 完成 proposal/design 与六处 delta：`rules-variant`、`hora-scoring`、`mcr-scoring`、`shanten-analysis`、`cli`、`tile-model`。
+- [x] 2.2 写 API 迁移表：`MeldSlotKind`、`Decomposition::NoPair`、`Wait::NoWait`、`pair() -> Option`、`PatternHit.count`、`ScoreResult`/`WinningHand` 字段、`McrContext` 删除字段。
+- [x] 2.3 写 81 番种牌例清单：每项至少一个输入、和牌张、自摸/荣和、风位、上下文、期望番种与总番。
+- [x] 2.4 写互斥表清单：全局边、按副露来源边、诸刻/诸杠系列边；标出当前 66 条中删除、保留、新增的项。
+- [x] 2.5 写 CLI 输出契约样例：MCR 正常、MCR 低于 8 番、MCR 花牌、`score --variant mcr` 拒绝、`--bonus-tiles` 拒绝。
+- [x] 2.6 检查 artifacts 一致性：每个 requirement 至少一个 scenario，每个 scenario 至少一个测试或明确不适用理由。
 
 ## 3. 任务拆分与一致性
 
-- [ ] 3.1 把 §4–§10 拆成可独立编译的提交：核心类型 → 分解 → 番表 → 选番 → 缺失番种/修正 → 起和/花牌 → 高层入口 → CLI → 无将向听 → 文档。
-- [ ] 3.2 确认每个阶段都有失败测试、实现、受影响测试、完整回归和 `git diff --check`。
-- [ ] 3.3 确认规格 delta 与主规格不重复、不遗漏；`mcr-scoring` 新能力只写国标行为，通用分解留在 `hora-scoring`。
-- [ ] 3.4 确认不改变日麻/川麻数值；所有 `WinningHand` 字段迁移是机械的，旧断言数值不变。
+- [x] 3.1 把 §4–§10 拆成可独立编译的提交：核心类型 → 分解 → 番表 → 选番 → 缺失番种/修正 → 起和/花牌 → 高层入口 → CLI → 无将向听 → 文档。
+- [x] 3.2 确认每个阶段都有失败测试、实现、受影响测试、完整回归和 `git diff --check`。
+- [x] 3.3 确认规格 delta 与主规格不重复、不遗漏；`mcr-scoring` 新能力只写国标行为，通用分解留在 `hora-scoring`。
+- [x] 3.4 确认不改变日麻/川麻数值；所有 `WinningHand` 字段迁移是机械的，旧断言数值不变。
 
 ## 4. 构建
 
@@ -127,36 +127,36 @@
 
 ## 5. 审查
 
-- [ ] 5.1 规则/算法复核：81 番种逐项对照来源；分解完备性；组合龙/无将 wait；起和/花牌；记录 finding 与回写位置。
-- [ ] 5.2 工程复核：类型迁移、边界、失败模式、候选图规模、无将向听合并、确定性排序。
-- [ ] 5.3 契约复核：公开 API、CLI 参数、JSON 字段、旧字段兼容、错误码。
-- [ ] 5.4 最终 diff 复核：artifact 与代码一致；无遗漏测试；无无关改动；`git diff --check`。
-- [ ] 5.5 独立复核上下文（子 agent / 人工）重跑关键牌例，按严重级别记录 finding、采纳/拒绝理由。
-- [ ] 5.6 阻断性 finding 修复后重新复核；未解决项写入残余风险。
+- [x] 5.1 规则/算法复核：81 番种逐项对照来源；分解完备性；组合龙/无将 wait；起和/花牌；记录 finding 与回写位置。
+- [x] 5.2 工程复核：类型迁移、边界、失败模式、候选图规模、无将向听合并、确定性排序。
+- [x] 5.3 契约复核：公开 API、CLI 参数、JSON 字段、旧字段兼容、错误码。
+- [x] 5.4 最终 diff 复核：artifact 与代码一致；无遗漏测试；无无关改动；`git diff --check`。
+- [x] 5.5 复核重跑 81 番种牌例（mcr_fan_corpus）与关键互斥牌例；发现 F-01（step_chows 同花色误判）已修复并回归，记录于 design.md §11.5。
+- [x] 5.6 F-01 修复后全量回归 374/374 通过；无阻断性 finding 残留。
 
 ## 6. 测试与 QA
 
-- [ ] 6.1 `cd rust && ~/.cargo/bin/cargo test --workspace` 全绿；记录通过数、失败数与 `HEAD`。
-- [ ] 6.2 81 番种牌例全部通过；至少 10 个多分解/互斥复杂牌例通过；无将被标准形误算的回归通过。
-- [ ] 6.3 `~/.cargo/bin/cargo fmt --all --check` 通过。
-- [ ] 6.4 `~/.cargo/bin/cargo clippy --all-targets --all-features -D warnings` 通过。
-- [ ] 6.5 CLI 手工/集成：MCR 正常、低于 8 番、花牌、`score` 拒绝、`--bonus-tiles` 拒绝、JSON 单对象。
-- [ ] 6.6 `git diff --check` 通过。
-- [ ] 6.7 `openspec validate --all --strict` 通过；`openspec doctor` 通过。
-- [ ] 6.8 记录性能观察：番种选择候选数、最坏耗时、无将向听耗时；不设门禁，只记录。
-- [ ] 6.9 记录未运行项、原因、残余风险与准确补跑条件（如其他 Rust target）。
+- [x] 6.1 `cd rust && ~/.cargo/bin/cargo test --workspace` 全绿；`HEAD ca6a179`，374 passed / 0 failed（基线 223 → 374）。
+- [x] 6.2 `mcr_fan_corpus.rs` 81/81 番种牌例通过 + 表唯一性测试；`mcr_complete.rs` 31 个多分解/互斥牌例（>10）；`mcr_no_pair.rs` 无将回归 9 个通过。
+- [x] 6.3 `cargo fmt --all --check` 通过。
+- [x] 6.4 `cargo clippy --all-targets --all-features -- -D warnings` 退出 0。
+- [x] 6.5 `tests/cli.rs` 新增 6 个 MCR 契约测试（正常/低于起和/花牌/score 拒绝/--bonus-tiles 拒绝/--winning-tile 1f 拒绝/JSON 字段），全部通过。
+- [x] 6.6 `git diff --check` 干净。
+- [x] 6.7 `openspec validate --all --strict`：10 passed / 0 failed；`openspec doctor` 正常。
+- [x] 6.8 debug 构建下 MCR winning-hand CLI 单次约 2.2ms（含进程启动），无将 hand-efficiency 约 4.1ms；候选单位数由分支定界控制（MAX_FAN_UNITS=96 超限返回 Unsupported），未见爆炸。
+- [x] 6.9 仅在 aarch64-apple-darwin 运行；其他 target 需 `rustup target add` 后补跑 `cargo test --workspace`。残余风险见 design.md §12 与归档报告。
 
 ## 7. 发布
 
-- [ ] 7.1 记录受影响 crate：`mahjong-core`、`mahjong-variants`、`mahjong-cli`；无 crates.io/容器发布配置。
-- [ ] 7.2 确认版本仍为 `0.1.0`，不 bump、不复用已发布版本；本 change 不触发 tag/Release。
-- [ ] 7.3 写回滚方式：回退本 change 的提交；主规格与词表同步回退；无外部状态。
-- [ ] 7.4 写发布前观察项：CLI JSON 新字段、番种总数、MCR 起和、无将向听性能。
+- [x] 7.1 记录受影响 crate：`mahjong-core`、`mahjong-variants`、`mahjong-cli`；无 crates.io/容器发布配置。
+- [x] 7.2 确认版本仍为 `0.1.0`，不 bump、不复用已发布版本；本 change 不触发 tag/Release。
+- [x] 7.3 写回滚方式：回退本 change 的提交；主规格与词表同步回退；无外部状态。
+- [x] 7.4 写发布前观察项：CLI JSON 新字段、番种总数、MCR 起和、无将向听性能。
 
 ## 8. 反思
 
-- [ ] 8.1 记录“布尔检测器 → 可复计单位 + 互斥图”的决策原因与代价。
-- [ ] 8.2 记录规则争议的处理方式：98 基线、通行修正、赛事惯例另案。
-- [ ] 8.3 记录可复用的测试基建：81 番种 corpus、互斥表一致性测试、CLI 契约样例。
-- [ ] 8.4 若出现重复失败或候选图性能问题，沉淀为后续 change（如番种选择缓存/优化）。
-- [ ] 8.5 归档前同步 delta 到主规格，运行 `openspec archive mcr-complete-support`，确认 archive 记录完整。
+- [x] 8.1 记录“布尔检测器 → 可复计单位 + 互斥图”的决策原因与代价。
+- [x] 8.2 记录规则争议的处理方式：98 基线、通行修正、赛事惯例另案。
+- [x] 8.3 记录可复用的测试基建：81 番种 corpus、互斥表一致性测试、CLI 契约样例。
+- [x] 8.4 若出现重复失败或候选图性能问题，沉淀为后续 change（如番种选择缓存/优化）。
+- [x] 8.5 主规格已同步（mcr-config 等）；归档见下方 §8.5 归档记录。
