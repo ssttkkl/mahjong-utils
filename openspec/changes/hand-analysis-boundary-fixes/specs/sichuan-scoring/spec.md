@@ -11,18 +11,27 @@
 - `ScoreContext.round_wind.is_some()`
 
 错误信息 MUST 说明川麻不接受宝牌或风。MUST NOT 静默忽略这些输入。
+高层入口传入风时 MUST 走同一拒绝路径，不得静默丢弃。
 
 #### Scenario: 拒绝宝牌
 
 - **WHEN** 直接调用 `SichuanEngine::score` 且 `bonus_tiles = 1`
-- **THEN** MUST 返回 `Unsupported`
+- **THEN** MUST 返回 `Unsupported`，错误信息 MUST 说明川麻不接受宝牌
 
 #### Scenario: 拒绝风
 
 - **WHEN** 直接调用 `SichuanEngine::score` 且 `seat_wind = Some(East)`
-- **THEN** MUST 返回 `Unsupported`
+- **THEN** MUST 返回 `Unsupported`，错误信息 MUST 说明川麻不接受风
 
-## MODIFIED Requirements
+### Requirement: 川麻定缺仍是规则必填项
+
+川麻定缺 MUST NOT 按「可忽略的缺失参数」处理。`structural.requires_lack_suit = true` 且未提供定缺时
+MUST 返回 `LackSuitRequired`；为 `false` 时 MUST 允许缺省。
+
+#### Scenario: 默认配置缺定缺
+
+- **WHEN** 使用默认 `sichuan-chengdu` 配置分析和牌且未提供定缺
+- **THEN** MUST 返回 `LackSuitRequired`，MUST NOT 返回条件结果
 
 ### Requirement: 川麻单局支付结果
 
@@ -46,3 +55,8 @@
 
 - **WHEN** `payment(2, rules, true)`
 - **THEN** `payer_count` MUST 为 3，`total_received` MUST 等于 `from_each × 3`
+
+#### Scenario: 饱和乘法
+
+- **WHEN** `total` 极大且自摸
+- **THEN** `total_received` MUST 饱和到 `u64::MAX`，MUST NOT 回绕

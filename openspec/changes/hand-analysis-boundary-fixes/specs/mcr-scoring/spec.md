@@ -2,24 +2,26 @@
 
 ## ADDED Requirements
 
-### Requirement: 国标缺风时不硬判起和
+### Requirement: 国标缺风时保留起和判定并说明
 
-国标 `winning_hand` 在 `counted_fan < minimum_fan` 且手牌含风牌、自风/场风未给出时，
-MUST NOT 返回 `BelowMinimumFan`。
-MUST 返回当前候选结果，`minimum_fan_met = false`，并设置
-`assumptions.conditional = true` 与对应 `unresolved_inputs`。
-风齐全时 MUST 保持原有起和错误语义。
+国标和牌分析在自风/场风未给出时 MUST 按「不匹配」计算圈风刻、门风刻，
+`counted_fan`、`minimum_fan_met` 与起和判定 MUST 与旧实现一致：便捷入口仍 MUST 返回
+`BelowMinimumFan`，分析接口与 CLI 仍 MUST 保留明细。MUST NOT 因缺风阻断分析，
+MUST NOT 推断缺失的风。
 
-#### Scenario: 缺风保留 7 番
+手牌含风牌且风未给出时，结果 MUST 带 `limitations`，列出缺失项并说明
+圈风刻/门风刻可能少计、结论可能翻转。风齐全时 `limitations` MUST 为空。
+
+#### Scenario: 缺风保留 7 番与说明
 
 - **WHEN** 分析 `111z222z345m678p99s`，和牌张 `9s`，未给出自风/场风
-- **THEN** `counted_fan` MUST 为 7，`minimum_fan_met` MUST 为 `false`，
-  `assumptions.conditional` MUST 为 `true`，MUST NOT 返回 `BelowMinimumFan`
+- **THEN** 分析结果 `counted_fan` MUST 为 7、`minimum_fan_met` MUST 为 `false`，
+  `limitations` MUST 含 `seat_wind`、`round_wind`，且便捷入口 MUST 返回 `BelowMinimumFan`
 
 #### Scenario: 风齐全仍按 8 番判定
 
 - **WHEN** 同一手牌给出自风 East、场风 South
-- **THEN** `counted_fan` MUST 为 9，`minimum_fan_met` MUST 为 `true`
+- **THEN** `counted_fan` MUST 为 9，`minimum_fan_met` MUST 为 `true`，`limitations` MUST 为空
 
 ### Requirement: 低层国标引擎拒绝宝牌输入
 

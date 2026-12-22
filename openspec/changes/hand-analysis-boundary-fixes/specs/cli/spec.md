@@ -2,28 +2,49 @@
 
 ## ADDED Requirements
 
-### Requirement: 和牌 JSON 回显输入与条件
+### Requirement: 和牌 JSON 回显输入与局限
 
 成功 `winning-hand` JSON MUST 在 `data` 中 additive 增加：
 
 - `inputs`：`bonus_tiles`、`seat_wind`、`round_wind`、`extra_patterns`、
   `mcr_context`、`lack_suit`；
-- `assumptions`：`conditional`、`unresolved_inputs`、`notes`。
+- `limitations`：数组，每项含 `input`（`seat_wind` / `round_wind`）与 `effect`。
 
+失败 JSON MUST 在 `error` 中 additive 增加同名 `limitations`；`error.kind` 与退出码 MUST 不变。
 旧字段 MUST 保持原名与语义。未提供风时 `inputs.seat_wind` / `inputs.round_wind` MUST 为 `null`。
-条件结果 MUST 在文本输出末尾追加可读提示。
+文本输出 MUST 在末尾追加「局限」段；失败文本 MUST 在错误信息后追加同样说明。
 
-#### Scenario: 缺风 JSON
+#### Scenario: 缺风无役 JSON
 
 - **WHEN** 执行 `mahjong winning-hand 111z234m567p789s22m --winning-tile 2m --json`
-- **THEN** `data.assumptions.conditional` MUST 为 `true`，
-  `data.assumptions.unresolved_inputs` MUST 含 `seat_wind`、`round_wind`，
-  且 `data.inputs` MUST 存在
+- **THEN** `ok` MUST 为 `false`、`error.kind` MUST 为 `usage`、退出码 MUST 为 `2`，
+  `error.limitations` MUST 含 `seat_wind`、`round_wind`
+
+#### Scenario: 缺风国标 JSON
+
+- **WHEN** 执行 `mahjong winning-hand 111z222z345m678p99s --winning-tile 9s --variant mcr --json`
+- **THEN** `data.counted_fan` MUST 为 `7`、`data.minimum_fan_met` MUST 为 `false`，
+  `data.limitations` MUST 含 `seat_wind`、`round_wind`
 
 #### Scenario: 旧字段不变
 
-- **WHEN** 解析同一 JSON
+- **WHEN** 解析任一成功 `winning-hand` JSON
 - **THEN** `data.fan`、`data.points`、`data.patterns` MUST 保持原有字段名
+
+### Requirement: 和牌文本说明局限
+
+`winning-hand` 文本输出在 `limitations` 非空时 MUST 增加可读的「局限」段，列出缺失项与影响方向。
+缺风无役时 MUST 同时输出无役结论与缺失项说明，MUST NOT 只输出否定结论。
+
+#### Scenario: 缺风无役文本
+
+- **WHEN** 执行 `mahjong winning-hand 111z234m567p789s22m --winning-tile 2m --lang zh`
+- **THEN** stderr MUST 含无役结论与「未提供自风」「未提供场风」的说明
+
+#### Scenario: 缺风国标文本
+
+- **WHEN** 执行 `mahjong winning-hand 111z222z345m678p99s --winning-tile 9s --variant mcr --lang zh`
+- **THEN** stdout MUST 含 7 番、未达起和与圈风刻/门风刻可能少计的说明
 
 ### Requirement: 进张 JSON 标注口径
 
