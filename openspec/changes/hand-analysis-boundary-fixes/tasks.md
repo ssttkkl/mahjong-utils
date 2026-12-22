@@ -36,14 +36,14 @@
 
 ## 3. 构建：结果与输入回显
 
-- [ ] 3.1.1 先写失败测试：日麻缺风仍返回 `NoYaku`，同时 `args.limitations()` 列出缺自风/场风
-- [ ] 3.1.2 先写失败测试：国标缺风仍返回 `BelowMinimumFan`；分析接口保留 7 番并列出局限
-- [ ] 3.1.3 给 `WinningHand` 增加 `inputs` 与 `limitations`
-- [ ] 3.1.4 在日麻/国标/川麻分析路径填充 `inputs`
-- [ ] 3.1.5 扫描和牌形风牌并填充 `limitations`
-- [ ] 3.1.6 无风手牌不产生局限项；风齐全时不产生局限项
-- [ ] 3.1.7 风齐全时旧牌例回归不变（补风后仍 `NoYaku`）
-- [ ] 3.1.8 跑 `mahjong-variants` 受影响测试
+- [x] 3.1.1 先写失败测试：日麻缺风仍返回 `NoYaku`，同时 `args.limitations()` 列出缺自风/场风
+- [x] 3.1.2 先写失败测试：国标缺风仍返回 `BelowMinimumFan`；分析接口保留 7 番并列出局限
+- [x] 3.1.3 给 `WinningHand` 增加 `inputs` 与 `limitations`
+- [x] 3.1.4 在日麻/国标/川麻分析路径填充 `inputs`
+- [x] 3.1.5 扫描和牌形风牌并填充 `limitations`
+- [x] 3.1.6 无风手牌不产生局限项；风齐全时不产生局限项
+- [x] 3.1.7 风齐全时旧牌例回归不变（补风后仍 `NoYaku`）
+- [x] 3.1.8 跑 `mahjong-variants` 受影响测试
 
 ## 4. 构建：CLI 输出
 

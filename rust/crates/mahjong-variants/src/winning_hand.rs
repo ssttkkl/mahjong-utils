@@ -23,6 +23,51 @@ const HAND_SIZE: usize = 14;
 /// 自摸前的规范化张数。
 const READY_HAND_SIZE: usize = 13;
 
+/// 未给出、且可能影响结论的输入。
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum UnresolvedInput {
+    /// 自风。
+    SeatWind,
+    /// 场风。
+    RoundWind,
+}
+
+impl UnresolvedInput {
+    /// 稳定标识，用于 JSON 与文本输出。
+    pub fn as_str(self) -> &'static str {
+        match self {
+            UnresolvedInput::SeatWind => "seat_wind",
+            UnresolvedInput::RoundWind => "round_wind",
+        }
+    }
+}
+
+/// 一项缺失输入及其对结论的影响。
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct AnalysisLimitation {
+    /// 缺失的输入。
+    pub input: UnresolvedInput,
+    /// 影响说明：缺失项按「不匹配」计算，结论可能偏低。
+    pub effect: &'static str,
+}
+
+/// 参与本次分析的输入回显；字段与 [`WinningHandArgs`] 同名。
+#[derive(Clone, Debug)]
+pub struct WinningHandInputs {
+    /// 宝牌数目。
+    pub bonus_tiles: u32,
+    /// 自风；未给出时为 `None`。
+    pub seat_wind: Option<TileKind>,
+    /// 场风；未给出时为 `None`。
+    pub round_wind: Option<TileKind>,
+    /// 额外役种。
+    pub extra_patterns: ExtraPatterns,
+    /// 国标局面信息。
+    pub mcr_context: McrContext,
+    /// 定缺花色；未声明时为 `None`。
+    pub lack_suit: Option<Suit>,
+}
+
 /// 和牌分析参数，对应 冻结基线 `WinningHandArgs` 的 `tiles` 形态。
 ///
 /// 字段默认值与冻结基线 `WinningHandArgs.Companion` 一致：`bonus_tiles = 0`、自风与场风为 `None`、
@@ -122,6 +167,19 @@ impl<'a> WinningHandArgs<'a> {
         Hand::new(self.tiles.to_vec(), self.melds.to_vec(), Vec::new())
     }
 
+    /// 缺失输入及其影响：只看手牌与副露里实际出现的风牌。
+    ///
+    /// 和牌形的分牌全部来自手牌与副露，因此该结果与按和牌形扫描一致。
+    /// 便捷入口返回 `NoYaku` / `BelowMinimumFan` 时，调用方也可用它给出同样说明。
+    pub fn limitations(&self) -> Vec<AnalysisLimitation> {
+        let has_wind = self.tiles.iter().any(|tile| tile.kind().is_wind())
+            || self.melds.iter().any(|meld| {
+                meld.tiles()
+                    .is_ok_and(|tiles| tiles.iter().any(|tile| tile.kind().is_wind()))
+            });
+        wind_limitations(has_wind, self.seat_wind, self.round_wind)
+    }
+
     /// 门清牌张数（不含花牌）。
     fn concealed_len(&self) -> usize {
         self.tiles
@@ -200,7 +258,7 @@ impl<'a> WinningHandArgs<'a> {
 /// 和牌分析结果，对应 冻结基线 `Hora`。
 #[derive(Clone, Debug)]
 pub struct WinningHand {
-    /// 计分引擎标识（`riichi` / `mcr`）。
+    /// 计分引擎标识（`riichi` / `mcr` / `sichuan`）。
     pub engine: &'static str,
     /// 和牌形（分解、和牌张、自摸、听牌形）。
     pub shape: WinningShape,
@@ -222,6 +280,10 @@ pub struct WinningHand {
     pub points: Option<Points>,
     /// 花牌；仅允许花牌的规则有值。
     pub flowers: Vec<Tile>,
+    /// 本次分析的输入回显。
+    pub inputs: WinningHandInputs,
+    /// 缺失输入及其影响；为空表示结论不依赖未给出的输入。
+    pub limitations: Vec<AnalysisLimitation>,
 }
 
 impl WinningHand {
@@ -586,6 +648,31 @@ fn mcr_score_context(args: &WinningHandArgs) -> ScoreContext {
     }
 }
 
+/// 缺失风的影响说明；只有手牌里出现风牌时才列出。
+fn wind_limitations(
+    has_wind: bool,
+    seat_wind: Option<TileKind>,
+    round_wind: Option<TileKind>,
+) -> Vec<AnalysisLimitation> {
+    if !has_wind {
+        return Vec::new();
+    }
+    let mut limitations = Vec::new();
+    if seat_wind.is_none() {
+        limitations.push(AnalysisLimitation {
+            input: UnresolvedInput::SeatWind,
+            effect: "未提供自风，按不匹配计算：日麻自风役、连风雀头符与国标门风刻（2 番）未计",
+        });
+    }
+    if round_wind.is_none() {
+        limitations.push(AnalysisLimitation {
+            input: UnresolvedInput::RoundWind,
+            effect: "未提供场风，按不匹配计算：日麻场风役与国标圈风刻（2 番）未计",
+        });
+    }
+    limitations
+}
+
 /// 通用分析路径的变种差异开关。
 struct AnalyzeSettings {
     /// 最优结果低于起和线时是否返回 [`Error::BelowMinimumFan`]。
@@ -654,6 +741,22 @@ fn analyze_inner(
         return Err(Error::NoYaku);
     }
 
+    // 缺参不阻断分析：缺失的风按「不匹配」参与计算，这里只把缺失项与影响写进结果。
+    let has_wind = best
+        .shape
+        .all_tiles()
+        .iter()
+        .any(|tile| tile.kind().is_wind());
+    let limitations = wind_limitations(has_wind, args.seat_wind, args.round_wind);
+    let inputs = WinningHandInputs {
+        bonus_tiles: args.bonus_tiles,
+        seat_wind: args.seat_wind,
+        round_wind: args.round_wind,
+        extra_patterns: args.extra_patterns,
+        mcr_context: args.mcr_context,
+        lack_suit: args.lack_suit,
+    };
+
     Ok(WinningHand {
         engine: result.engine,
         has_limit: settings.detect_limit && result.patterns.iter().any(|hit| is_limit_id(hit.id)),
@@ -666,5 +769,7 @@ fn analyze_inner(
         minipoints: result.minipoints,
         points: result.points,
         flowers: hand.flowers().to_vec(),
+        inputs,
+        limitations,
     })
 }

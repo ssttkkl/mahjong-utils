@@ -23,5 +23,6 @@ pub use sichuan::{
 };
 pub use winning_hand::{
     analyze_winning_hand_with_config, analyze_winning_hand_with_variant, winning_hand,
-    winning_hand_with_config, winning_hand_with_variant, WinningHand, WinningHandArgs, MAX_MELDS,
+    winning_hand_with_config, winning_hand_with_variant, AnalysisLimitation, UnresolvedInput,
+    WinningHand, WinningHandArgs, WinningHandInputs, MAX_MELDS,
 };

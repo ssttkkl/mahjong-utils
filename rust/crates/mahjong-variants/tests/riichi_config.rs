@@ -1,4 +1,6 @@
-use mahjong_core::{parse_tiles, Hand, HandContext, Meld, MeldEfficiencyOptions, Tile, Variant};
+use mahjong_core::{
+    parse_tiles, Hand, HandContext, Meld, MeldEfficiencyOptions, Tile, TileKind, Variant,
+};
 use mahjong_variants::{
     hand_efficiency_with_config, meld_efficiency_with_config, points_by_fan_minipoints_with,
     winning_hand, winning_hand_with_config, ConfigValue, RiichiConfig, RuleConfig, RuleConfigPatch,
@@ -7,6 +9,10 @@ use mahjong_variants::{
 
 fn boolean(v: bool) -> ConfigValue {
     ConfigValue::Bool(v)
+}
+
+fn wind(text: &str) -> Option<TileKind> {
+    Some(TileKind::parse(text).expect("风牌文本应可解析"))
 }
 
 fn riichi_config_with(overrides: &[(&str, ConfigValue)]) -> RuleConfig {
@@ -55,7 +61,9 @@ fn no_yaku_is_rejected_by_default_and_allowed_by_config() {
     let melds = vec![Meld::parse_with_concealed_kong("789p", false).unwrap()];
     let tiles = parse_tiles("12323467m11z").unwrap();
     let winning = Tile::parse("5m").unwrap();
-    let args = WinningHandArgs::new(&tiles, &melds, winning, true);
+    // 手牌是东雀头；给出南风后仍无役，缺风说明不参与这条断言。
+    let args =
+        WinningHandArgs::new(&tiles, &melds, winning, true).with_winds(wind("2z"), wind("2z"));
 
     let default = RuleConfig::by_preset("riichi-standard").unwrap();
     let error = winning_hand_with_config(&args, &default).unwrap_err();

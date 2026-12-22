@@ -171,7 +171,8 @@ fn test4_yakunashi_scores_zero() {
 fn yaku_nashi_is_rejected_by_default() {
     let tiles = parse("12323467m11z5m");
     let melds = [melds("789p")];
-    let args = WinningHandArgs::new(&tiles, &melds, tile("5m"), true);
+    // 手牌是东雀头；给出南风后仍无役，缺风说明不参与这条断言。
+    let args = WinningHandArgs::new(&tiles, &melds, tile("5m"), true).with_winds(south(), south());
 
     assert_eq!(winning_hand(&args).unwrap_err(), Error::NoYaku);
 
@@ -192,7 +193,9 @@ fn yaku_nashi_is_rejected_by_default() {
 fn yaku_nashi_with_dora_is_rejected_by_default() {
     let tiles = parse("12323467m11z5m");
     let melds = [melds("789p")];
-    let args = WinningHandArgs::new(&tiles, &melds, tile("5m"), true).with_bonus_tiles(3);
+    let args = WinningHandArgs::new(&tiles, &melds, tile("5m"), true)
+        .with_bonus_tiles(3)
+        .with_winds(south(), south());
     assert_eq!(winning_hand(&args).unwrap_err(), Error::NoYaku);
 
     let unlimited = WinningHandOptions {
@@ -201,6 +204,7 @@ fn yaku_nashi_with_dora_is_rejected_by_default() {
     };
     let args = WinningHandArgs::new(&tiles, &melds, tile("5m"), true)
         .with_bonus_tiles(3)
+        .with_winds(south(), south())
         .with_options(unlimited);
     assert_eq!(winning_hand(&args).unwrap_err(), Error::NoYaku);
 }
