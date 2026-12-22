@@ -2,7 +2,7 @@
 
 ## Purpose
 
-定义日麻规则配置的选项表：riichi.* 八项开关与默认值，以及默认 preset 必须逐项复现现有日麻行为。
+定义日麻规则配置的选项表：riichi.* 九项开关与默认值，以及默认 preset 必须逐项复现现有日麻行为。
 ## Requirements
 ### Requirement: 日麻计分选项完整暴露
 

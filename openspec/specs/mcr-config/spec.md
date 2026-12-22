@@ -4,7 +4,7 @@
 
 定义国标规则配置的契约：`structural.min_fan`、`mcr.flower_value`、`mcr.no_fan_hand_value` 与
 `mcr.one_open_one_concealed_kong_five_fan` 全部接入 `McrEngine`，覆盖即生效；
-尚未实现的选项标记不可用并以 `UnsupportedOption` 拒绝覆盖。
+四项均标记 `available: true`，不再以 `UnsupportedOption` 拒绝。
 ## Requirements
 ### Requirement: 国标配置契约与现有引擎对齐
 
