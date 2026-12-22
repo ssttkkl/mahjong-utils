@@ -44,6 +44,16 @@ MUST NOT 静默回退到日麻。
 - **WHEN** 执行 `mahjong winning-hand 147m258p369s234m55m --winning-tile 5m --variant mcr`
 - **THEN** 退出码 MUST 为 `0`，输出 MUST 标明 `mcr`，且 MUST 含组合龙与平和
 
+#### Scenario: 国标拒绝宝牌参数
+
+- **WHEN** 执行 `mahjong winning-hand 123m456p789s11z55z --winning-tile 5z --variant mcr --bonus-tiles 2`
+- **THEN** 退出码 MUST 为 `2`，stderr MUST 说明花牌写在 `<tiles>`，不得把 2 当宝牌计入
+
+#### Scenario: 国标拒绝点数查询
+
+- **WHEN** 执行 `mahjong score 8 30 --variant mcr`
+- **THEN** 退出码 MUST 为 `2`，stderr MUST 说明 `score` 不支持 `mcr`
+
 #### Scenario: 未知规则模式
 
 - **WHEN** 传入 `--variant unknown`

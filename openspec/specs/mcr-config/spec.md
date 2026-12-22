@@ -43,18 +43,3 @@
 
 - **WHEN** 设置 `structural.min_fan = 6`
 - **THEN** `McrEngine::minimum_fan` MUST 为 6，低于 6 番的结果 MUST 标记未达起和
-
-### Requirement: 未实现选项不伪造结果
-
-MCR 计分引擎尚未读取的配置项 MUST 在 `rules` schema 中标记为不可用。
-覆盖不可用选项 MUST 返回 `UnsupportedOption`，MUST NOT 静默忽略或返回零分。
-
-#### Scenario: schema 可见
-
-- **WHEN** 执行 `mahjong rules --variant mcr --json`
-- **THEN** 输出 MUST 列出全部 MCR 选项，且四项均标明 `available: true`
-
-#### Scenario: 分析命令保持支持矩阵
-
-- **WHEN** 执行 `mahjong winning-hand ... --variant mcr`
-- **THEN** 行为 MUST 与未引入配置层时一致，由 `mcr-complete-support` 决定是否支持

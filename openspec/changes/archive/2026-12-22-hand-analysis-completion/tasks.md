@@ -103,8 +103,8 @@
 - [x] 10.9 `openspec doctor`
 - [x] 10.10 `git diff --check`
 - [x] 10.11 记录 `HEAD`、命令、结果、时间、残余风险
-- [ ] 10.12 全部任务完成后 `openspec archive hand-analysis-completion --yes`
-- [ ] 10.13 归档后提交并推送
+- [x] 10.12 全部任务完成后 `openspec archive hand-analysis-completion --yes`
+- [x] 10.13 归档后提交并推送
 
 ## 11. QA 证据
 
