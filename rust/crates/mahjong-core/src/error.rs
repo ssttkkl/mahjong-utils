@@ -32,6 +32,8 @@ pub enum Error {
     EmptyHand,
     /// 定缺花色出现在副露中。
     LackSuitInMeld(Suit),
+    /// 当前规则要求声明定缺，但未提供。
+    LackSuitRequired,
     /// 规则校验失败，包含全部命中的错误项。
     Validation(Vec<Error>),
     /// 番数不在合法范围。
@@ -73,6 +75,9 @@ impl fmt::Display for Error {
             Error::EmptyHand => write!(f, "手牌为空"),
             Error::LackSuitInMeld(suit) => {
                 write!(f, "定缺花色出现在副露中：{}", suit.to_char())
+            }
+            Error::LackSuitRequired => {
+                write!(f, "当前规则要求声明定缺花色（lack_suit），但未提供")
             }
             Error::Validation(errors) => {
                 let text = errors

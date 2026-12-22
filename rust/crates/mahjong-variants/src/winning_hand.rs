@@ -6,12 +6,13 @@
 
 use mahjong_core::{
     analyze, winning_shapes, Error, Hand, HandContext, Meld, PatternHit, Points, ScoreContext,
-    Tile, TileKind, Variant, WinningShape,
+    ScoringEngine, Suit, Tile, TileKind, Variant, WinningShape,
 };
 
 use crate::config::RuleConfig;
 use crate::mcr::{McrContext, McrEngine};
 use crate::riichi::{is_limit_id, ExtraPatterns, RiichiEngine, WinningHandOptions};
+use crate::sichuan::SichuanEngine;
 
 /// 副露组数上限，对应 冻结基线 `WinningHandArgs.validate` 的 `melds.size > 4` 判定。
 pub const MAX_MELDS: usize = 4;
@@ -48,6 +49,8 @@ pub struct WinningHandArgs<'a> {
     pub options: WinningHandOptions,
     /// 国标局面信息（杠上开花、抢杠和、海底/妙手、和绝张）；日麻/川麻忽略。
     pub mcr_context: McrContext,
+    /// 定缺花色（川麻）；`None` 表示未声明定缺。
+    pub lack_suit: Option<Suit>,
 }
 
 impl<'a> WinningHandArgs<'a> {
@@ -69,12 +72,19 @@ impl<'a> WinningHandArgs<'a> {
             extra_patterns: ExtraPatterns::default(),
             options: WinningHandOptions::default(),
             mcr_context: McrContext::default(),
+            lack_suit: None,
         }
     }
 
     /// 设置国标局面信息。
     pub fn with_mcr_context(mut self, mcr_context: McrContext) -> WinningHandArgs<'a> {
         self.mcr_context = mcr_context;
+        self
+    }
+
+    /// 设置定缺花色（川麻）。
+    pub fn with_lack_suit(mut self, lack_suit: Option<Suit>) -> WinningHandArgs<'a> {
+        self.lack_suit = lack_suit;
         self
     }
 
@@ -177,6 +187,12 @@ impl<'a> WinningHandArgs<'a> {
             }
         }
 
+        // 定缺：规则要求定缺时必须声明；声明的定缺必须被规则支持且在牌集中。
+        if variant.requires_lack_suit && self.lack_suit.is_none() {
+            return Err(Error::LackSuitRequired);
+        }
+        variant.validate_lack_suit(self.lack_suit)?;
+
         Ok(())
     }
 }
@@ -240,16 +256,53 @@ pub fn winning_hand(args: &WinningHandArgs) -> Result<WinningHand, Error> {
 /// 按规则选择的和牌分析高层入口；`winning_hand` 是其日麻便捷入口。
 ///
 /// 结构（牌集、和牌形态）取 `variant`，计分引擎按规则选择：
-/// 日麻走 [`RiichiEngine`]，国标走 [`McrEngine`]，川麻返回 [`Error::Unsupported`]。
-/// 国标下 `bonus_tiles`、额外役种与日麻规则选项非默认时 MUST 返回可识别错误；
+/// 日麻走 [`RiichiEngine`]，国标走 [`McrEngine`]，川麻走 [`SichuanEngine`]
+/// （结果 `minipoints` / `points` 为 `None`，不返回支付矩阵）。
+/// 国标与川麻下 `bonus_tiles`、额外役种与日麻规则选项非默认时 MUST 返回可识别错误；
 /// 最优结果未达到起和线时返回 [`Error::BelowMinimumFan`]。
 pub fn winning_hand_with_variant(
     variant: &Variant,
     args: &WinningHandArgs,
 ) -> Result<WinningHand, Error> {
     match variant.name {
-        "mcr" => analyze_mcr_inner(args, variant, &McrEngine::default(), true),
-        "riichi" => analyze_with(args, variant, args.options),
+        "mcr" => {
+            validate_non_riichi_args(args, "国标")?;
+            let mut engine = McrEngine::default();
+            engine.context = args.mcr_context;
+            let ctx = mcr_score_context(args);
+            analyze_inner(args, variant, &engine, &ctx, true, true)
+        }
+        "riichi" => {
+            let engine = RiichiEngine {
+                options: args.options,
+                extra_patterns: args.extra_patterns,
+            };
+            let ctx = ScoreContext {
+                bonus_tiles: args.bonus_tiles,
+                seat_wind: args.seat_wind,
+                round_wind: args.round_wind,
+                flower_count: 0,
+            };
+            analyze_inner(
+                args,
+                variant,
+                &engine,
+                &ctx,
+                false,
+                args.options.allow_no_yaku,
+            )
+        }
+        "sichuan" => {
+            validate_non_riichi_args(args, "川麻")?;
+            analyze_inner(
+                args,
+                variant,
+                &SichuanEngine::default(),
+                &ScoreContext::default(),
+                true,
+                true,
+            )
+        }
         other => Err(Error::Unsupported(format!(
             "规则模式 {other} 暂无和牌高层入口"
         ))),
@@ -259,7 +312,7 @@ pub fn winning_hand_with_variant(
 /// 按规则配置的和牌分析。
 ///
 /// 结构（牌集、和牌形态、七对四张同牌等）取 `config.variant`，计分开关取
-/// `config` 的变种计分配置；`args.options` 在日麻下生效、在国标下非默认时拒绝。
+/// `config` 的变种计分配置；`args.options` 在日麻下生效、在国标/川麻下非默认时拒绝。
 /// 变种不匹配时返回 [`Error::Unsupported`]，不会静默回退到默认配置。
 pub fn winning_hand_with_config(
     args: &WinningHandArgs,
@@ -267,16 +320,52 @@ pub fn winning_hand_with_config(
 ) -> Result<WinningHand, Error> {
     match config.variant().name {
         "mcr" => {
-            let engine = config
+            validate_non_riichi_args(args, "国标")?;
+            let mut engine = config
                 .mcr_engine()
                 .map_err(|error| Error::Unsupported(error.message))?;
-            analyze_mcr_inner(args, config.variant(), &engine, true)
+            engine.context = args.mcr_context;
+            let ctx = mcr_score_context(args);
+            analyze_inner(args, config.variant(), &engine, &ctx, true, true)
         }
         "riichi" => {
             let riichi = config
                 .riichi_config()
                 .map_err(|error| Error::Unsupported(error.message))?;
-            analyze_with(args, config.variant(), riichi.to_options())
+            let options = riichi.to_options();
+            let engine = RiichiEngine {
+                options,
+                extra_patterns: args.extra_patterns,
+            };
+            let ctx = ScoreContext {
+                bonus_tiles: args.bonus_tiles,
+                seat_wind: args.seat_wind,
+                round_wind: args.round_wind,
+                flower_count: 0,
+            };
+            analyze_inner(
+                args,
+                config.variant(),
+                &engine,
+                &ctx,
+                false,
+                options.allow_no_yaku,
+            )
+        }
+        "sichuan" => {
+            validate_non_riichi_args(args, "川麻")?;
+            let sichuan = config
+                .sichuan_config()
+                .map_err(|error| Error::Unsupported(error.message))?;
+            let engine = SichuanEngine::from_config(sichuan);
+            analyze_inner(
+                args,
+                config.variant(),
+                &engine,
+                &ScoreContext::default(),
+                true,
+                true,
+            )
         }
         other => Err(Error::Unsupported(format!(
             "规则模式 {other} 暂无和牌高层入口"
@@ -284,15 +373,51 @@ pub fn winning_hand_with_config(
     }
 }
 
-/// 分析接口（不因低于起和而丢弃结果）：同 [`winning_hand_with_variant`]，
+/// 分析接口（不因低于起和而丢弃结果）：同 [`winning_hand_with_variant`]。
 /// 但最优结果未达到起和线时仍返回，仅 `minimum_fan_met = false`。
 pub fn analyze_winning_hand_with_variant(
     variant: &Variant,
     args: &WinningHandArgs,
 ) -> Result<WinningHand, Error> {
     match variant.name {
-        "mcr" => analyze_mcr_inner(args, variant, &McrEngine::default(), false),
-        "riichi" => analyze_with(args, variant, args.options),
+        "mcr" => {
+            validate_non_riichi_args(args, "国标")?;
+            let mut engine = McrEngine::default();
+            engine.context = args.mcr_context;
+            let ctx = mcr_score_context(args);
+            analyze_inner(args, variant, &engine, &ctx, false, true)
+        }
+        "riichi" => {
+            let engine = RiichiEngine {
+                options: args.options,
+                extra_patterns: args.extra_patterns,
+            };
+            let ctx = ScoreContext {
+                bonus_tiles: args.bonus_tiles,
+                seat_wind: args.seat_wind,
+                round_wind: args.round_wind,
+                flower_count: 0,
+            };
+            analyze_inner(
+                args,
+                variant,
+                &engine,
+                &ctx,
+                false,
+                args.options.allow_no_yaku,
+            )
+        }
+        "sichuan" => {
+            validate_non_riichi_args(args, "川麻")?;
+            analyze_inner(
+                args,
+                variant,
+                &SichuanEngine::default(),
+                &ScoreContext::default(),
+                false,
+                true,
+            )
+        }
         other => Err(Error::Unsupported(format!(
             "规则模式 {other} 暂无和牌高层入口"
         ))),
@@ -306,16 +431,52 @@ pub fn analyze_winning_hand_with_config(
 ) -> Result<WinningHand, Error> {
     match config.variant().name {
         "mcr" => {
-            let engine = config
+            validate_non_riichi_args(args, "国标")?;
+            let mut engine = config
                 .mcr_engine()
                 .map_err(|error| Error::Unsupported(error.message))?;
-            analyze_mcr_inner(args, config.variant(), &engine, false)
+            engine.context = args.mcr_context;
+            let ctx = mcr_score_context(args);
+            analyze_inner(args, config.variant(), &engine, &ctx, false, true)
         }
         "riichi" => {
             let riichi = config
                 .riichi_config()
                 .map_err(|error| Error::Unsupported(error.message))?;
-            analyze_with(args, config.variant(), riichi.to_options())
+            let options = riichi.to_options();
+            let engine = RiichiEngine {
+                options,
+                extra_patterns: args.extra_patterns,
+            };
+            let ctx = ScoreContext {
+                bonus_tiles: args.bonus_tiles,
+                seat_wind: args.seat_wind,
+                round_wind: args.round_wind,
+                flower_count: 0,
+            };
+            analyze_inner(
+                args,
+                config.variant(),
+                &engine,
+                &ctx,
+                false,
+                options.allow_no_yaku,
+            )
+        }
+        "sichuan" => {
+            validate_non_riichi_args(args, "川麻")?;
+            let sichuan = config
+                .sichuan_config()
+                .map_err(|error| Error::Unsupported(error.message))?;
+            let engine = SichuanEngine::from_config(sichuan);
+            analyze_inner(
+                args,
+                config.variant(),
+                &engine,
+                &ScoreContext::default(),
+                false,
+                true,
+            )
         }
         other => Err(Error::Unsupported(format!(
             "规则模式 {other} 暂无和牌高层入口"
@@ -323,48 +484,61 @@ pub fn analyze_winning_hand_with_config(
     }
 }
 
-/// 国标和牌分析：校验国标专属参数、枚举和牌形、按起和线取最优结果。
-#[allow(clippy::too_many_arguments)]
-fn analyze_mcr_inner(
-    args: &WinningHandArgs,
-    variant: &Variant,
-    engine: &McrEngine,
-    strict_minimum_fan: bool,
-) -> Result<WinningHand, Error> {
-    args.validate_with(variant)?;
+/// 国标/川麻拒绝日麻专属参数：宝牌、额外役种与日麻规则选项非默认时返回可识别错误。
+fn validate_non_riichi_args(args: &WinningHandArgs, variant_label: &str) -> Result<(), Error> {
     if args.bonus_tiles > 0 {
-        return Err(Error::Unsupported(
-            "国标不使用宝牌；花牌请直接写在手牌中".to_owned(),
-        ));
+        return Err(Error::Unsupported(format!(
+            "{variant_label}不使用宝牌；花牌请直接写在手牌中"
+        )));
     }
     if args.extra_patterns != ExtraPatterns::default() {
-        return Err(Error::Unsupported("国标不支持日麻额外役种".to_owned()));
+        return Err(Error::Unsupported(format!(
+            "{variant_label}不支持日麻额外役种"
+        )));
     }
     if args.options != WinningHandOptions::default() {
-        return Err(Error::Unsupported("国标不支持日麻规则选项".to_owned()));
+        return Err(Error::Unsupported(format!(
+            "{variant_label}不支持日麻规则选项"
+        )));
     }
+    Ok(())
+}
+
+/// 国标计分上下文：花牌计入 `flower_count`，宝牌恒为 0。
+fn mcr_score_context(args: &WinningHandArgs) -> ScoreContext {
+    ScoreContext {
+        bonus_tiles: 0,
+        seat_wind: args.seat_wind,
+        round_wind: args.round_wind,
+        flower_count: args.hand().flowers().len() as u8,
+    }
+}
+
+/// 通用和牌分析：校验 → 枚举和牌形（带定缺上下文）→ 计分 → 取最优 → 组装结果。
+///
+/// `strict_minimum_fan` 为真时，最优结果低于起和线返回 [`Error::BelowMinimumFan`]；
+/// `allow_no_yaku` 为假且没有任何 `fan > 0` 的役种命中时返回 [`Error::NoYaku`]
+/// （日麻门禁；国标/川麻恒允许，由各自起和线负责）。
+fn analyze_inner(
+    args: &WinningHandArgs,
+    variant: &Variant,
+    engine: &dyn ScoringEngine,
+    ctx: &ScoreContext,
+    strict_minimum_fan: bool,
+    allow_no_yaku: bool,
+) -> Result<WinningHand, Error> {
+    args.validate_with(variant)?;
 
     let hand = args.hand();
-    let mut engine = *engine;
-    engine.context = args.mcr_context;
-    let shapes = winning_shapes(
-        &hand,
-        args.winning_tile,
-        args.self_draw,
-        variant,
-        &HandContext::default(),
-    )?;
+    let hand_ctx = HandContext {
+        lack_suit: args.lack_suit,
+    };
+    let shapes = winning_shapes(&hand, args.winning_tile, args.self_draw, variant, &hand_ctx)?;
     if shapes.is_empty() {
         return Err(Error::Unsupported("手牌不构成和牌形".to_owned()));
     }
 
-    let ctx = ScoreContext {
-        bonus_tiles: 0,
-        seat_wind: args.seat_wind,
-        round_wind: args.round_wind,
-        flower_count: hand.flowers().len() as u8,
-    };
-    let analyses = analyze(shapes, &engine, &ctx)?;
+    let analyses = analyze(shapes, engine, ctx)?;
     let best = analyses
         .into_iter()
         .next()
@@ -386,63 +560,9 @@ fn analyze_mcr_inner(
         }
     }
 
-    Ok(WinningHand {
-        engine: result.engine,
-        shape: best.shape,
-        patterns: result.patterns,
-        has_limit: false,
-        fan: result.fan,
-        counted_fan: result.counted_fan,
-        minimum_fan: result.minimum_fan,
-        minimum_fan_met: result.minimum_fan_met,
-        minipoints: None,
-        points: None,
-        flowers: hand.flowers().to_vec(),
-    })
-}
-
-fn analyze_with(
-    args: &WinningHandArgs,
-    variant: &Variant,
-    options: WinningHandOptions,
-) -> Result<WinningHand, Error> {
-    args.validate_with(variant)?;
-
-    let shapes = winning_shapes(
-        &args.hand(),
-        args.winning_tile,
-        args.self_draw,
-        variant,
-        &HandContext::default(),
-    )?;
-    if shapes.is_empty() {
-        return Err(Error::Unsupported("手牌不构成和牌形".to_owned()));
-    }
-
-    let engine = RiichiEngine {
-        options,
-        extra_patterns: args.extra_patterns,
-    };
-    let ctx = ScoreContext {
-        bonus_tiles: args.bonus_tiles,
-        seat_wind: args.seat_wind,
-        round_wind: args.round_wind,
-        flower_count: 0,
-    };
-    let analyses = analyze(shapes, &engine, &ctx)?;
-    let best = analyses
-        .into_iter()
-        .next()
-        .ok_or_else(|| Error::Unsupported("手牌不构成和牌形".to_owned()))?;
-    let result = best
-        .results
-        .into_iter()
-        .next()
-        .ok_or_else(|| Error::Unsupported("手牌不构成和牌形".to_owned()))?;
-
     // 无役判定看役种命中，而不是总番：青天井或宝牌可能让 fan > 0，但没有役仍然不能和。
     let has_yaku = result.patterns.iter().any(|hit| hit.fan > 0);
-    if !has_yaku && !options.allow_no_yaku {
+    if !has_yaku && !allow_no_yaku {
         return Err(Error::NoYaku);
     }
 
@@ -457,6 +577,6 @@ fn analyze_with(
         minimum_fan_met: result.minimum_fan_met,
         minipoints: result.minipoints,
         points: result.points,
-        flowers: Vec::new(),
+        flowers: hand.flowers().to_vec(),
     })
 }
