@@ -374,7 +374,7 @@ pub fn winning_hand_with_variant(
             args,
             variant,
             &SichuanEngine::default(),
-            &ScoreContext::default(),
+            &sichuan_score_context(args),
             AnalyzeSettings {
                 strict_minimum_fan: true,
                 allow_no_yaku: true,
@@ -456,7 +456,7 @@ pub fn winning_hand_with_config(
                 args,
                 config.variant(),
                 &engine,
-                &ScoreContext::default(),
+                &sichuan_score_context(args),
                 AnalyzeSettings {
                     strict_minimum_fan: true,
                     allow_no_yaku: true,
@@ -525,7 +525,7 @@ pub fn analyze_winning_hand_with_variant(
             args,
             variant,
             &SichuanEngine::default(),
-            &ScoreContext::default(),
+            &sichuan_score_context(args),
             AnalyzeSettings {
                 strict_minimum_fan: false,
                 allow_no_yaku: true,
@@ -603,7 +603,7 @@ pub fn analyze_winning_hand_with_config(
                 args,
                 config.variant(),
                 &engine,
-                &ScoreContext::default(),
+                &sichuan_score_context(args),
                 AnalyzeSettings {
                     strict_minimum_fan: false,
                     allow_no_yaku: true,
@@ -671,6 +671,16 @@ fn wind_limitations(
         });
     }
     limitations
+}
+
+/// 川麻计分上下文：牌集无风牌，风由引擎按不适用输入拒绝。
+fn sichuan_score_context(args: &WinningHandArgs) -> ScoreContext {
+    ScoreContext {
+        bonus_tiles: 0,
+        seat_wind: args.seat_wind,
+        round_wind: args.round_wind,
+        flower_count: 0,
+    }
 }
 
 /// 通用分析路径的变种差异开关。

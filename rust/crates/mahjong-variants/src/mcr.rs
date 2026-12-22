@@ -209,6 +209,10 @@ impl ScoringEngine for McrEngine {
         shape: &WinningShape,
         score_ctx: &ScoreContext,
     ) -> Result<Vec<ScoreResult>, Error> {
+        // 不适用 ≠ 缺失：国标不使用宝牌，必须拒绝而不是静默忽略。
+        if score_ctx.bonus_tiles > 0 {
+            return Err(Error::Unsupported("国标计分不接受宝牌".to_owned()));
+        }
         // 自摸只由 WinningShape 提供。
         let mcr_ctx = self.context;
         let mut units = collect_fan_units(shape, mcr_ctx, score_ctx, self);

@@ -171,6 +171,13 @@ impl ScoringEngine for SichuanEngine {
         if ctx.flower_count > 0 {
             return Err(Error::FlowersNotAllowed);
         }
+        // 不适用 ≠ 缺失：宝牌与风都不是川麻输入，必须拒绝而不是静默忽略。
+        if ctx.bonus_tiles > 0 {
+            return Err(Error::Unsupported("川麻计分不接受宝牌".to_owned()));
+        }
+        if ctx.seat_wind.is_some() || ctx.round_wind.is_some() {
+            return Err(Error::Unsupported("川麻计分不接受风".to_owned()));
+        }
         let hits = collect(shape, &self.rules);
         let total: u8 = hits.iter().map(|hit| hit.fan as u8).sum();
         let total = if self.rules.cap > 0 {

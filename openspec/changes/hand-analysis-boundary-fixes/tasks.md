@@ -57,11 +57,11 @@
 
 ## 5. 构建：低层引擎校验
 
-- [ ] 5.1.1 先写失败测试：`SichuanEngine::score` 拒绝 `bonus_tiles > 0`
-- [ ] 5.1.2 先写失败测试：`SichuanEngine::score` 拒绝自风/场风
-- [ ] 5.1.3 先写失败测试：`McrEngine::score` 拒绝 `bonus_tiles > 0`
-- [ ] 5.1.4 实现拒绝逻辑与稳定错误文案
-- [ ] 5.1.5 高层入口默认路径不受影响
+- [x] 5.1.1 先写失败测试：`SichuanEngine::score` 拒绝 `bonus_tiles > 0`
+- [x] 5.1.2 先写失败测试：`SichuanEngine::score` 拒绝自风/场风
+- [x] 5.1.3 先写失败测试：`McrEngine::score` 拒绝 `bonus_tiles > 0`
+- [x] 5.1.4 实现拒绝逻辑与稳定错误文案
+- [x] 5.1.5 高层入口默认路径不受影响
 
 ## 6. 构建：川麻支付字段
 
