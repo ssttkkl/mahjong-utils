@@ -49,6 +49,11 @@ cd rust
 `score` 支持切上满贯、累计役满、青天井与 `--true-yakuman`；无役和牌默认拒绝，`--allow-no-yaku`
 可保留 0 番分析。
 
+外部参数可以只给一部分。缺失的自风/场风按「忽略」处理：不推断、不阻断分析，风牌役仍按
+「不匹配」计算，但结果必须说明局限。`winning-hand` 的 JSON 增加 `inputs` 与 `limitations`
+（失败时是 `error.limitations`），文本追加「局限」段；无役与未达起和的结论保留，
+`error.kind` 与退出码不变。川麻/国标的低层引擎对不适用的宝牌或风返回明确错误。
+
 ## 验证
 
 ```shell

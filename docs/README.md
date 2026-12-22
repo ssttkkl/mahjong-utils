@@ -75,6 +75,10 @@
 - 能枚举的结果仍然枚举（庄家与闲家、荣和与自摸），不得因缺参只给一个分支。
 - 规则本身要求的参数不算可忽略项：川麻定缺是否必填由 `structural.requires_lack_suit` 决定。
 
+本库的落点：`winning-hand` 成功 JSON 的 `data.limitations` 与失败 JSON 的 `error.limitations`
+逐项给出 `input`（`seat_wind` / `round_wind`）与 `effect`，文本输出的「局限」段复用同一文案；
+`data.inputs` 回显宝牌数、风、额外役、国标局面与定缺。无风手牌不产生风局限项。
+
 ## 牌张记法
 
 - 牌种：`<num><type>`，`num` 为 `0`–`9`，`type` 为 `m`（万）、`p`（筒）、`s`（索）、`z`（字）、`f`（花）。

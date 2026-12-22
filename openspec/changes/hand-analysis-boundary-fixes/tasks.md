@@ -77,18 +77,18 @@
 - [x] 7.1.2 CLI JSON 增加 `advance_count_scope: "self_view"`
 - [x] 7.1.3 新增 `MAX_BONUS_TILES = 64`
 - [x] 7.1.4 `WinningHandArgs::validate_with` 拒绝超上限
-- [ ] 7.1.5 补赤五不自动换算的文档说明
+- [x] 7.1.5 补赤五不自动换算的文档说明
 - [x] 7.1.6 加边界测试：0、64、65
 
 ## 8. 规格与文档
 
-- [ ] 8.1 更新 `hora-scoring` delta：`inputs`、`limitations`、缺风仍按不匹配、`NoYaku` 保留
-- [ ] 8.2 更新 `mcr-scoring` delta：`limitations`、`BelowMinimumFan` 保留、低层拒绝宝牌
-- [ ] 8.3 更新 `sichuan-scoring` delta：低层拒绝风/宝牌、支付字段
-- [ ] 8.4 更新 `cli` delta：`inputs` / `limitations` / `error.limitations` / `advance_count_scope`
-- [ ] 8.5 更新 `shanten-analysis` delta：进张张数口径
-- [ ] 8.6 更新 `rust/README.md`、根 README、`docs/README.md` 的边界说明
-- [ ] 8.7 不修改 `docs/riichi.md`、`docs/sichuan.md`、`docs/mcr.md`；需要同步时告知文档维护方
+- [x] 8.1 更新 `hora-scoring` delta：`inputs`、`limitations`、缺风仍按不匹配、`NoYaku` 保留
+- [x] 8.2 更新 `mcr-scoring` delta：`limitations`、`BelowMinimumFan` 保留、低层拒绝宝牌
+- [x] 8.3 更新 `sichuan-scoring` delta：低层拒绝风/宝牌、支付字段
+- [x] 8.4 更新 `cli` delta：`inputs` / `limitations` / `error.limitations` / `advance_count_scope`
+- [x] 8.5 更新 `shanten-analysis` delta：进张张数口径
+- [x] 8.6 更新 `rust/README.md`、根 README、`docs/README.md` 的边界说明
+- [x] 8.7 不修改 `docs/riichi.md`、`docs/sichuan.md`、`docs/mcr.md`；需要同步时告知文档维护方
 
 ## 9. 审查、测试与归档
 

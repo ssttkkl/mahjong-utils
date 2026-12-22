@@ -10,15 +10,15 @@
 | `catalog` 牌集（34 / 27 / 42 含花牌）、稠密索引 | 完成 |
 | `meld` / `hand` 副露与手牌、花牌旁路、副露文本往返 | 完成 |
 | `variant` 日麻 / 川麻 / 国标规则描述、七对四张同牌口径 | 完成 |
-| `efficiency` 手牌效率（向听）、进张、好型进张、改良、打牌与暗杠候选、定缺死牌、七对、国士、无将（国标） | 完成（性能未优化） |
+| `efficiency` 手牌效率（向听）、进张、好型进张、改良、打牌与暗杠候选、定缺死牌、七对、国士、无将（国标） | 完成（进张张数为自家视角上限；性能未优化） |
 | `decompose` 和牌分解（标准形含组合龙特殊顺子、七对、国士、无将）、听牌形解释 | 完成 |
 | `score` 计分契约、多候选排序 | 完成 |
-| 日麻 `winning_hand` 入口、`WinningHandOptions`、额外番种、番种、符、点数、fan / minipoints 查询 | 完成（36 个手牌役 + 9 个额外役；标准七对、二杯口、切上、无役默认拒绝；荣和完成刻子明暗可配置） |
+| 日麻 `winning_hand` 入口、`WinningHandOptions`、额外番种、番种、符、点数、fan / minipoints 查询 | 完成（36 个手牌役 + 9 个额外役；标准七对、二杯口、切上、无役默认拒绝；荣和完成刻子明暗可配置；结果回显 `inputs` 与 `limitations`） |
 | 国标番种与选番 | 81/81 番种；可复计、互斥/就高选番、8 番起和、花牌计分、无将（全不靠/七星不靠）与组合龙均已支持 |
 | 副露机会向听（吃、碰、明杠） | 完成 |
-| 川麻番型、根、支付、杠分、高层和牌入口 | 完成（单局 11 番型 + 高层入口，`minipoints` / `points` 为空）；血战桌面结算未实现 |
+| 川麻番型、根、支付、杠分、高层和牌入口 | 完成（单局 11 番型 + 高层入口，`minipoints` / `points` 为空；`WinPayment` 给出付款人数与实收）；血战桌面结算未实现 |
 | `config` 统一规则配置（`RuleConfig`、schema、preset、覆盖）、`riichi.*` / `sichuan.*` / `mcr.*` 选项 | 完成（`structural.min_fan`、`mcr.flower_value`、`mcr.no_fan_hand_value`、`mcr.one_open_one_concealed_kong_five_fan` 全部接线） |
-| `mahjong-cli` 五命令、三语输出、JSON、规则模式、`--rule-preset` / `--rules`、`rules` 命令、日麻额外役与计值选项 | 完成（`winning-hand` 支持日麻、国标与川麻；`score` 仅日麻，含 `--true-yakuman`） |
+| `mahjong-cli` 五命令、三语输出、JSON、规则模式、`--rule-preset` / `--rules`、`rules` 命令、日麻额外役与计值选项 | 完成（`winning-hand` 支持日麻、国标与川麻，JSON 含 `inputs` / `limitations`；`score` 仅日麻，含 `--true-yakuman`） |
 
 ## 命令行
 
@@ -65,6 +65,19 @@ cd rust
 `--unlimited-points`、`--allow-no-yaku`。`score` 支持 `--round-up-mangan`、
 `--no-counted-limit`、`--unlimited-points`。
 
+### 缺参与局限
+
+外部参数可以只给一部分。缺失的自风/场风按「忽略」处理：不推断、不补默认结论、不阻断分析，
+风牌役与连风雀头符仍按「不匹配」计算，番数、符数与点数不变。结果必须说明局限：
+
+- `WinningHand` 增加 `inputs`（宝牌数、自风、场风、额外役、国标局面、定缺）与
+  `limitations`（每项含 `input` 与 `effect`）。
+- CLI 成功 JSON 增加 `data.inputs` 与 `data.limitations`；失败 JSON 增加 `error.limitations`。
+- CLI 文本在末尾输出「局限」段；无役或未达起和时，结论与说明同时出现，`error.kind` 与退出码不变。
+- 只有和牌形里实际出现风牌、且对应风未给出时才列出风局限；无风手牌没有局限项。
+- 不适用不等于缺失：`SichuanEngine` 拒绝宝牌与风，`McrEngine` 拒绝宝牌；
+  川麻定缺仍由 `structural.requires_lack_suit` 决定，必填时缺失仍是错误。
+
 日麻默认按标准口径：七对只接受不同牌种的对子，四张同顺子计二杯口，切上满贯覆盖
 4 番 30 符与 3 番 60 符，无役和牌返回 `NoYaku`；需要保留 0 番分析时显式加
 `--allow-no-yaku`。荣和双碰完成的刻子默认按明刻计符，加 `--ron-winning-pung-concealed`
@@ -101,9 +114,13 @@ cd rust
 ## 已知限制
 
 - 对碰荣和完成刻子默认按明刻计符；`--ron-winning-pung-concealed` 可改为暗刻，符数与三暗刻/四暗刻同步变化。
-- 宝牌仍只按 `--bonus-tiles` 的数量计入，没有指示牌、里宝牌与赤宝牌自动换算。
+- 宝牌仍只按 `--bonus-tiles` 的数量计入，没有指示牌、里宝牌与赤宝牌自动换算；
+  赤五不自动加总，调用方负责把赤宝牌、指示牌与杠宝合并成 `bonus_tiles`。
+  入口上限 `MAX_BONUS_TILES = 64`，超过时返回 `TooManyBonusTiles`；这不是规则上限。
 - `score` 默认把 13 番按累计役满处理；显式加 `--true-yakuman` 才按真实役满计，且要求番数不小于 13。
-- 库层没有序列化；JSON 输出只在 `mahjong-cli` 中实现，且不回显 `bonus_tiles` / `extra_patterns` / `options`（规则配置只在给出 `--rule-preset` / `--rules` 时回显 `rule_config`）。
+- 库层没有序列化；JSON 输出只在 `mahjong-cli` 中实现。`winning-hand` 回显 `inputs`
+  （含 `bonus_tiles` / `extra_patterns` / `mcr_context` / `lack_suit` / 风），
+  并给出 `limitations`；规则配置仍在给出 `--rule-preset` / `--rules` 时回显 `rule_config`。
 - 向听改为枚举全部手牌形后，示例基准（5 组手牌、200 轮）平均 5.78 ms/次；优化按后续性能 change 推进。
 - 国标 `推不倒` 的牌张集合按常见口径实现（全部筒子、索子 2/4/5/6/8/9、白板），需与权威版本核对。
 - 川麻按成都血战常见配置实现单局计分；查花猪、查大叫、多家和牌等桌面级结算未实现。
