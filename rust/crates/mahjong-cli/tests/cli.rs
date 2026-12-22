@@ -1367,3 +1367,120 @@ fn score_true_yakuman_ignores_counted_limit_and_rejects_low_fan() {
     assert_eq!(value["ok"], false);
     assert_eq!(value["error"]["kind"], "usage");
 }
+
+fn mcr_hand_patterns(extra_args: &[&str]) -> Value {
+    let mut args = vec![
+        "winning-hand",
+        "555z666z777z123m11p",
+        "--winning-tile",
+        "1p",
+        "--variant",
+        "mcr",
+        "--json",
+    ];
+    args.extend_from_slice(extra_args);
+    let output = run(&args);
+    assert!(output.status.success(), "{}", stderr(&output));
+    let value = json(&output);
+    assert_eq!(value["variant"], "mcr");
+    value
+}
+
+fn pattern_ids(value: &Value) -> Vec<&str> {
+    value["data"]["patterns"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|p| p["id"].as_str().unwrap())
+        .collect()
+}
+
+#[test]
+fn mcr_after_kan_hits_kong_blossom_and_requires_self_draw() {
+    let value = mcr_hand_patterns(&["--self-draw", "--after-kan"]);
+    assert!(pattern_ids(&value).contains(&"KongBlossom"));
+
+    let output = run(&[
+        "winning-hand",
+        "555z666z777z123m11p",
+        "--winning-tile",
+        "1p",
+        "--variant",
+        "mcr",
+        "--after-kan",
+    ]);
+    assert_eq!(output.status.code(), Some(2), "{}", stderr(&output));
+    assert!(
+        stderr(&output).contains("--self-draw"),
+        "{}",
+        stderr(&output)
+    );
+}
+
+#[test]
+fn mcr_robbing_kan_hits_robbing_kong_and_requires_ron() {
+    let value = mcr_hand_patterns(&["--robbing-kan"]);
+    assert!(pattern_ids(&value).contains(&"RobbingKong"));
+
+    let output = run(&[
+        "winning-hand",
+        "555z666z777z123m11p",
+        "--winning-tile",
+        "1p",
+        "--variant",
+        "mcr",
+        "--self-draw",
+        "--robbing-kan",
+    ]);
+    assert_eq!(output.status.code(), Some(2), "{}", stderr(&output));
+}
+
+#[test]
+fn mcr_last_tile_is_draw_or_discard_by_self_draw() {
+    let tsumo = mcr_hand_patterns(&["--self-draw", "--last-tile"]);
+    assert!(pattern_ids(&tsumo).contains(&"LastTileDraw"));
+    let ron = mcr_hand_patterns(&["--last-tile"]);
+    assert!(pattern_ids(&ron).contains(&"LastTileDiscard"));
+}
+
+#[test]
+fn mcr_last_copy_hits_last_copy() {
+    let value = mcr_hand_patterns(&["--last-copy"]);
+    assert!(pattern_ids(&value).contains(&"LastTile")); // 和绝张的稳定 id 是 LastTile
+}
+
+#[test]
+fn mcr_context_flags_rejected_outside_mcr() {
+    for flag in ["--after-kan", "--robbing-kan", "--last-tile", "--last-copy"] {
+        let output = run(&[
+            "winning-hand",
+            "123m456p789s1122z",
+            "--winning-tile",
+            "2z",
+            flag,
+        ]);
+        assert_eq!(output.status.code(), Some(2), "flag {flag}");
+        assert!(
+            stderr(&output).contains("mcr"),
+            "flag {flag}: {}",
+            stderr(&output)
+        );
+    }
+}
+
+#[test]
+fn mcr_context_flags_do_not_change_default_result() {
+    let plain = mcr_hand_patterns(&["--self-draw"]);
+    let value = json(&run(&[
+        "winning-hand",
+        "555z666z777z123m11p",
+        "--winning-tile",
+        "1p",
+        "--variant",
+        "mcr",
+        "--self-draw",
+        "--json",
+    ]));
+    assert_eq!(plain["data"]["fan"], value["data"]["fan"]);
+    assert_eq!(plain["data"]["patterns"], value["data"]["patterns"]);
+}

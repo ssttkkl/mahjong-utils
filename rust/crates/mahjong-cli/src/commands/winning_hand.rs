@@ -1,12 +1,12 @@
 use mahjong_core::Meld;
 use mahjong_variants::{
     analyze_winning_hand_with_config, winning_hand_with_config, ConfigValue, ExtraPatterns,
-    RuleConfigPatch, WinningHandArgs,
+    McrContext, RuleConfigPatch, WinningHandArgs,
 };
 
 use super::common;
 use super::Output;
-use crate::args::{parse_wind, Cli, ExtraYakuArgs, RuleOptionArgs, VariantName};
+use crate::args::{parse_wind, Cli, ExtraYakuArgs, RuleOptionArgs, SuitArg, VariantName};
 use crate::error::CliError;
 use crate::render::messages::Messages;
 use crate::render::{json, text};
@@ -21,16 +21,37 @@ pub fn run(
     self_wind: Option<&str>,
     round_wind: Option<&str>,
     melds: Option<&str>,
+    after_kan: bool,
+    robbing_kan: bool,
+    last_tile: bool,
+    last_copy: bool,
+    lack_suit: Option<SuitArg>,
     extra: &ExtraYakuArgs,
     rules: &RuleOptionArgs,
     messages: &Messages,
 ) -> Result<Output, CliError> {
-    let (variant, _) = common::resolve(cli, None, "winning-hand")?;
+    let (variant, _) = common::resolve(cli, lack_suit, "winning-hand")?;
     let (mut config, mut echo) = common::resolve_rule_config(cli)?;
     let melds = common::parse_melds(melds)?;
     validate_flags(extra, &melds, self_draw)?;
     let tiles = common::parse_tile_list(tiles)?;
     let is_mcr = cli.variant == VariantName::Mcr;
+    // 国标局面番参数只在 `winning-hand --variant mcr` 可用，且不引入牌局状态。
+    if (after_kan || robbing_kan || last_tile || last_copy) && !is_mcr {
+        return Err(CliError::usage(
+            "--after-kan/--robbing-kan/--last-tile/--last-copy 只在 `winning-hand --variant mcr` 下可用",
+        ));
+    }
+    if after_kan && !self_draw {
+        return Err(CliError::usage(
+            "参数冲突：--after-kan 是杠上开花，需要 --self-draw",
+        ));
+    }
+    if robbing_kan && self_draw {
+        return Err(CliError::usage(
+            "参数冲突：--robbing-kan 是抢杠和，是荣和，不能与 --self-draw 同时使用",
+        ));
+    }
     if is_mcr && bonus_tiles > 0 {
         return Err(CliError::usage(
             "国标不使用宝牌：--bonus-tiles 在 mcr 下不可用，花牌请直接写在 <tiles> 中，如 1f2f",
@@ -96,7 +117,13 @@ pub fn run(
         .with_bonus_tiles(bonus_tiles)
         .with_winds(seat, round)
         .with_extra_patterns(extra_patterns(extra))
-        .with_options(options);
+        .with_options(options)
+        .with_mcr_context(McrContext {
+            after_kan,
+            robbing_kan,
+            last_tile,
+            last_copy,
+        });
     // CLI 走分析接口：低于起和仍以退出码 0 输出 `minimum_fan_met = false`。
     let result = if is_mcr {
         analyze_winning_hand_with_config(&args, &config)?

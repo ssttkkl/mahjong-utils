@@ -70,7 +70,7 @@ pub enum Command {
         #[arg(long = "lack-suit", value_enum, value_name = "SUIT")]
         lack_suit: Option<SuitArg>,
     },
-    /// 和牌分析（日麻/国标）
+    /// 和牌分析（日麻/国标/川麻）
     #[command(name = "winning-hand")]
     WinningHand {
         /// 手牌，如 123m456p789s1122z（国标可带花牌，如 1f2f）
@@ -96,6 +96,21 @@ pub enum Command {
         /// 副露，逗号分隔
         #[arg(long = "melds", value_name = "MELDS")]
         melds: Option<String>,
+        /// 杠上开花（仅 --variant mcr，要求 --self-draw）
+        #[arg(long = "after-kan")]
+        after_kan: bool,
+        /// 抢杠和（仅 --variant mcr，要求荣和）
+        #[arg(long = "robbing-kan")]
+        robbing_kan: bool,
+        /// 妙手回春（自摸）/ 海底捞月（荣和）（仅 --variant mcr）
+        #[arg(long = "last-tile")]
+        last_tile: bool,
+        /// 和绝张（仅 --variant mcr）
+        #[arg(long = "last-copy")]
+        last_copy: bool,
+        /// 川麻定缺花色
+        #[arg(long = "lack-suit", value_enum, value_name = "SUIT")]
+        lack_suit: Option<SuitArg>,
         /// 额外役种
         #[command(flatten)]
         extra: ExtraYakuArgs,
