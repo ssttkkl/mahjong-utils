@@ -234,3 +234,36 @@ fn unresolved_input_has_stable_names() {
     assert_eq!(UnresolvedInput::SeatWind.as_str(), "seat_wind");
     assert_eq!(UnresolvedInput::RoundWind.as_str(), "round_wind");
 }
+
+// ===== 宝牌数上限 =====
+
+/// `MAX_BONUS_TILES = 64`：0 与 64 通过，65 拒绝。
+#[test]
+fn bonus_tiles_upper_bound() {
+    use mahjong_variants::MAX_BONUS_TILES;
+
+    assert_eq!(MAX_BONUS_TILES, 64);
+    let tiles = parse("123m456m789p11s234s");
+    for count in [0, MAX_BONUS_TILES] {
+        let args = WinningHandArgs::new(&tiles, &[], tile("1s"), false).with_bonus_tiles(count);
+        assert_eq!(args.validate_with(&Variant::riichi()), Ok(()), "{count}");
+    }
+
+    let args =
+        WinningHandArgs::new(&tiles, &[], tile("1s"), false).with_bonus_tiles(MAX_BONUS_TILES + 1);
+    assert_eq!(
+        args.validate_with(&Variant::riichi()),
+        Err(Error::TooManyBonusTiles { count: 65, max: 64 })
+    );
+}
+
+/// 上限校验在高层入口同样生效，且不改变其他参数的校验顺序。
+#[test]
+fn bonus_tiles_upper_bound_rejects_winning_hand() {
+    let tiles = parse("123m456m789p11s234s");
+    let args = WinningHandArgs::new(&tiles, &[], tile("1s"), false).with_bonus_tiles(65);
+    assert_eq!(
+        winning_hand(&args).unwrap_err(),
+        Error::TooManyBonusTiles { count: 65, max: 64 }
+    );
+}

@@ -18,6 +18,8 @@ pub enum Error {
     InvalidTileCount(usize),
     /// 副露组数超过规则上限。
     TooManyMelds { count: usize, max: usize },
+    /// 宝牌数超过分析入口上限。
+    TooManyBonusTiles { count: u32, max: u32 },
     /// 规则不允许花牌但输入包含花牌。
     FlowersNotAllowed,
     /// 花牌张数超过牌集声明。
@@ -61,6 +63,9 @@ impl fmt::Display for Error {
             Error::TooManyTiles { count, max } => write!(f, "手牌 {count} 张，超过上限 {max}"),
             Error::InvalidTileCount(count) => write!(f, "手牌 {count} 张，不满足 3n+1 或 3n+2"),
             Error::TooManyMelds { count, max } => write!(f, "副露 {count} 组，超过上限 {max}"),
+            Error::TooManyBonusTiles { count, max } => {
+                write!(f, "宝牌 {count} 张，超过上限 {max}")
+            }
             Error::FlowersNotAllowed => write!(f, "当前规则不允许花牌"),
             Error::TooManyFlowers { tile, copies } => {
                 write!(f, "花牌 {tile} 超过牌集声明的 {copies} 张")

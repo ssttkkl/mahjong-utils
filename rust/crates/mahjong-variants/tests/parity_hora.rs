@@ -543,7 +543,10 @@ fn option_without_kuitan_has_zero_han() {
     assert_eq!(winning_hand.fan, 0);
 }
 
-/// 冻结基线 `TestHoraWithCustomOptions.testNotHaveKazoeYakuman`：宝牌 114514 只到三倍满。
+/// 冻结基线 `TestHoraWithCustomOptions.testNotHaveKazoeYakuman`：宝牌极多只到三倍满。
+///
+/// 冻结基线的 114514 张超过本仓库的 `MAX_BONUS_TILES = 64` 输入上限；
+/// 取上限值后仍远高于累计役满所需番数，断言的点数不变。
 #[test]
 fn option_without_counted_limit_caps_at_sanbaiman() {
     let tiles = parse("111456p123456s11z");
@@ -552,7 +555,7 @@ fn option_without_counted_limit_caps_at_sanbaiman() {
         ..WinningHandOptions::default()
     };
     let winning_hand = run(&WinningHandArgs::new(&tiles, &[], tile("1s"), true)
-        .with_bonus_tiles(114_514)
+        .with_bonus_tiles(mahjong_variants::MAX_BONUS_TILES)
         .with_winds(east(), east())
         .with_options(options));
 

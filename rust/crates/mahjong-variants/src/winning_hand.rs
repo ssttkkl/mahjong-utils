@@ -17,6 +17,11 @@ use crate::sichuan::SichuanEngine;
 /// 副露组数上限，对应 冻结基线 `WinningHandArgs.validate` 的 `melds.size > 4` 判定。
 pub const MAX_MELDS: usize = 4;
 
+/// 宝牌数上限。只防明显错误的输入，不是规则上限。
+///
+/// 赤五不自动换算：`bonus_tiles` 是调用方把赤宝牌、宝牌指示牌、杠宝等加总后的总数。
+pub const MAX_BONUS_TILES: u32 = 64;
+
 /// 满手规范化张数。
 const HAND_SIZE: usize = 14;
 
@@ -54,7 +59,7 @@ pub struct AnalysisLimitation {
 /// 参与本次分析的输入回显；字段与 [`WinningHandArgs`] 同名。
 #[derive(Clone, Debug)]
 pub struct WinningHandInputs {
-    /// 宝牌数目。
+    /// 宝牌数目；赤五不自动换算，调用方负责加总。
     pub bonus_tiles: u32,
     /// 自风；未给出时为 `None`。
     pub seat_wind: Option<TileKind>,
@@ -82,7 +87,7 @@ pub struct WinningHandArgs<'a> {
     pub winning_tile: Tile,
     /// 是否自摸。
     pub self_draw: bool,
-    /// 宝牌数目。
+    /// 宝牌数目；赤五不自动换算，调用方负责加总。
     pub bonus_tiles: u32,
     /// 自风。
     pub seat_wind: Option<TileKind>,
@@ -243,6 +248,13 @@ impl<'a> WinningHandArgs<'a> {
                     copies,
                 });
             }
+        }
+
+        if self.bonus_tiles > MAX_BONUS_TILES {
+            return Err(Error::TooManyBonusTiles {
+                count: self.bonus_tiles,
+                max: MAX_BONUS_TILES,
+            });
         }
 
         // 定缺：规则要求定缺时必须声明；声明的定缺必须被规则支持且在牌集中。

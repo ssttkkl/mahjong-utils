@@ -22,6 +22,7 @@ pub fn efficiency_info(info: &EfficiencyInfo) -> Value {
         "dead_tiles": info.dead_tiles,
         "advance": tiles(&info.advance),
         "advance_count": info.advance_count,
+        "advance_count_scope": "self_view",
         "good_shape_advance": info.good_shape_advance.as_ref().map(|list| tiles(list)),
         "good_shape_advance_count": info.good_shape_advance_count,
         "improvement": info.improvement.as_ref().map(|map| improvements(map)),
@@ -38,6 +39,7 @@ pub fn meld_efficiency(info: &MeldEfficiency) -> Value {
     json!({
         "distance": info.distance,
         "structural_distance": info.structural_distance,
+        "advance_count_scope": "self_view",
         "can_discard_win": info.can_discard_win,
         "pass": info.pass.as_ref().map(efficiency_info),
         "chows": info

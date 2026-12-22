@@ -1893,3 +1893,16 @@ fn winning_hand_json_echoes_inputs_and_empty_limitations() {
         assert!(data.get(key).is_some(), "缺少旧字段 {key}: {value}");
     }
 }
+
+#[test]
+fn efficiency_json_labels_self_view_scope() {
+    let hand = run(&["hand-efficiency", "113579m2246p579s", "--json"]);
+    assert!(hand.status.success(), "{}", stderr(&hand));
+    let value = json(&hand);
+    assert_eq!(value["data"]["advance_count_scope"], "self_view");
+
+    let meld = run(&["meld-efficiency", "3467m119p", "5m", "--json"]);
+    assert!(meld.status.success(), "{}", stderr(&meld));
+    let value = json(&meld);
+    assert_eq!(value["data"]["advance_count_scope"], "self_view");
+}

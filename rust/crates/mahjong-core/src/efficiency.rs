@@ -197,7 +197,7 @@ pub struct Improvement {
     pub discard: Tile,
     /// 摸上改良张且弃牌后的进张。
     pub advance: Vec<Tile>,
-    /// 摸上改良张且弃牌后的进张数。
+    /// 摸上改良张且弃牌后的进张数，口径同 [`EfficiencyInfo::advance_count`]。
     pub advance_count: u32,
 }
 
@@ -222,7 +222,8 @@ pub struct EfficiencyInfo {
     pub dead_tiles: u8,
     /// 进张（能降低结构向听数的牌）。
     pub advance: Vec<Tile>,
-    /// 进张张数，按剩余张数折算。
+    /// 自家视角的剩余张数上限：只扣自家手牌与副露已用牌，
+    /// 不扣牌河、对手副露和宝牌指示牌。
     pub advance_count: u32,
     /// 好型进张；仅向听数为 1 时计算。
     pub good_shape_advance: Option<Vec<Tile>>,

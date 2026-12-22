@@ -73,12 +73,12 @@
 
 ## 7. 构建：进张与宝牌
 
-- [ ] 7.1.1 给 `advance_count` 补自家视角注释
-- [ ] 7.1.2 CLI JSON 增加 `advance_count_scope: "self_view"`
-- [ ] 7.1.3 新增 `MAX_BONUS_TILES = 64`
-- [ ] 7.1.4 `WinningHandArgs::validate_with` 拒绝超上限
+- [x] 7.1.1 给 `advance_count` 补自家视角注释
+- [x] 7.1.2 CLI JSON 增加 `advance_count_scope: "self_view"`
+- [x] 7.1.3 新增 `MAX_BONUS_TILES = 64`
+- [x] 7.1.4 `WinningHandArgs::validate_with` 拒绝超上限
 - [ ] 7.1.5 补赤五不自动换算的文档说明
-- [ ] 7.1.6 加边界测试：0、64、65
+- [x] 7.1.6 加边界测试：0、64、65
 
 ## 8. 规格与文档
 
