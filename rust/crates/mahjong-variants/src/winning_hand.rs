@@ -586,11 +586,6 @@ fn mcr_score_context(args: &WinningHandArgs) -> ScoreContext {
     }
 }
 
-/// 通用和牌分析：校验 → 枚举和牌形（带定缺上下文）→ 计分 → 取最优 → 组装结果。
-///
-/// `strict_minimum_fan` 为真时，最优结果低于起和线返回 [`Error::BelowMinimumFan`]；
-/// `allow_no_yaku` 为假且没有任何 `fan > 0` 的役种命中时返回 [`Error::NoYaku`]
-/// （日麻门禁；国标/川麻恒允许，由各自起和线负责）。
 /// 通用分析路径的变种差异开关。
 struct AnalyzeSettings {
     /// 最优结果低于起和线时是否返回 [`Error::BelowMinimumFan`]。
@@ -603,6 +598,12 @@ struct AnalyzeSettings {
     detect_limit: bool,
 }
 
+/// 通用和牌分析：校验 → 枚举和牌形（带定缺上下文）→ 计分 → 取最优 → 组装结果。
+///
+/// `settings.strict_minimum_fan` 为真时，最优结果低于起和线返回
+/// [`Error::BelowMinimumFan`]；`settings.allow_no_yaku` 为假且没有任何
+/// `fan > 0` 的役种命中时返回 [`Error::NoYaku`]（日麻门禁；国标/川麻恒允许，
+/// 由各自起和线负责）。
 fn analyze_inner(
     args: &WinningHandArgs,
     variant: &Variant,

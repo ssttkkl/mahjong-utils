@@ -132,7 +132,7 @@ fn yaochu_ron_winning_pung_uses_the_high_fu_bracket() {
         &args.clone().with_options(options_with(true)),
     )
     .unwrap();
-    // 20 底符 + 门清荣和 10 + 111p 按明刻 4 + 555s 明刻 2 = 36 → 40 符。
+    // 20 底符 + 门清荣和 10 + 111p 门内暗刻 8 + 555s 荣和完成按明刻 2 = 40 符。
     assert_eq!(open.minipoints, Some(40));
 
     let concealed = analyze_winning_hand_with_variant(
@@ -140,7 +140,7 @@ fn yaochu_ron_winning_pung_uses_the_high_fu_bracket() {
         &args.with_options(options_with(false)),
     )
     .unwrap();
-    // 111p 暗刻 8 + 555s 暗刻 4 + 30 = 42 → 50 符；暗刻数 2，三暗刻仍不成立。
+    // 111p 8 + 555s 改按暗刻 4 + 底符 20 + 门清荣和 10 = 42 → 50 符；暗刻数 2，三暗刻仍不成立。
     assert_eq!(concealed.minipoints, Some(50));
     assert!(!concealed.pattern_ids().contains(&"Sananko"));
 }

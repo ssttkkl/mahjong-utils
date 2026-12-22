@@ -42,6 +42,9 @@
 | `Sichuan.JinGouDiao` | 金钩钓 | 4 |
 | `Sichuan.ShiBaLuoHan` | 十八罗汉 | 16 |
 
+总番 MUST 为命中番型番值之和；除本规格声明的互斥（清对与清一色/对对胡、龙七对与七对、
+幺九与带幺九）外 MUST NOT 额外互斥，将对、金钩钓、十八罗汉 MUST 可与不冲突的番型复合。
+
 #### Scenario: 平胡兜底
 
 - **WHEN** 手牌不满足其它 10 个番型
@@ -107,7 +110,8 @@
 
 ### Requirement: 根、自摸与封顶
 
-非七对形中，每个四张同牌 MUST 计一个 `Sichuan.Gen`，每个根的番值取 `sichuan.gen_fan`。
+非七对形中，每个四张同牌 MUST 计一个 `Sichuan.Gen`（含杠子占用的四张），
+每个根的番值取 `sichuan.gen_fan`。
 自摸 MUST 计 `Sichuan.SelfDraw`，番值取 `sichuan.self_draw_fan`；为 `0` 时 MUST NOT 输出该番型。
 `sichuan.cap > 0` 时总番 MUST 取 `min(原始总番, cap)`；`cap = 0` MUST 表示不封顶。
 番值为 `0` 的番型 MUST NOT 输出。

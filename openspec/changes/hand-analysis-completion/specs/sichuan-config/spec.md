@@ -13,6 +13,9 @@
 `true` 时 MUST 要求定缺，并在和牌分析前校验。
 该字段 MUST 来自最终生效的 `RuleConfig`，MUST NOT 只读取基础 `Variant::sichuan()`。
 
+`structural.min_fan` MUST 只写入 `Variant::min_fan`：川麻计分结果按 `sichuan-scoring`
+约定 `minimum_fan = None`、`minimum_fan_met = true`，该字段 MUST NOT 改变番型或总番。
+
 #### Scenario: 允许吃
 
 - **WHEN** 覆盖 `structural.allows_chi = true`
