@@ -88,6 +88,7 @@
 - [ ] 4.6.3 扩展 `ScoreContext.flower_count`、`ScoreResult` 字段与排序键；三个引擎统一填值。
 - [ ] 4.6.4 实现 `McrEngine` 的花牌单位、无番和判定、起和判定；删除 `McrContext.self_draw`。
 - [ ] 4.6.5 日麻/川麻引擎在 `flower_count > 0` 时返回 `FlowersNotAllowed`；日麻/川麻 `counted_fan = fan`。
+- [ ] 4.6.6 接 `mcr-config` 的 `mcr.flower_value`、`mcr.no_fan_hand_value`、可选杠番：改为可用，删除 `UnsupportedOption`，并与本 change 默认值对拍。
 
 ### 4.7 高层入口
 

@@ -20,7 +20,7 @@
 | 高层入口 | `winning_hand()` 硬编码 `RiichiEngine` |
 | CLI | `winning-hand` / `score` 明确拒绝 `mcr` |
 | 无将向听 | 未实现；`hand-efficiency --variant mcr` 会把全不靠听牌按普通形误算 |
-| 前置依赖 | `riichi-standard-support` 新增 `Variant::seven_pairs_allows_quad`；`Variant::mcr()` 必须保持 `true`，七对 + 四归一不得按严格日麻口径拒绝四张同牌 |
+| 前置依赖 | `riichi-standard-support` 新增 `Variant::seven_pairs_allows_quad`；`Variant::mcr()` 必须保持 `true`，七对 + 四归一不得按严格日麻口径拒绝四张同牌；`configurable-rule-differences` 先提供 `McrConfig` schema 和 `structural.min_fan`，本 change 再接花牌、无番和、可选杠番 |
 
 ## 2. Goals / Non-Goals
 
@@ -651,8 +651,9 @@ crate 仍为未发布的 `0.1.0`；本 change 不 bump 版本、不发布。归�
 6. 起和、花牌、`ScoreResult`。
 7. MCR 高层入口与 CLI。
 8. 无将向听。
-9. 规格、词表、README 回写。
-10. 全量回归、审查、归档。
+9. 花牌、无番和、可选杠番接入 `McrConfig`，与配置层默认值对拍。
+10. 规格、词表、README 回写。
+11. 全量回归、审查、归档。
 
 每个阶段先写会失败的牌例，再实现，再跑受影响 crate；最终证据写入 `tasks.md`。
 

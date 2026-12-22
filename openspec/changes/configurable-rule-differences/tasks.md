@@ -66,7 +66,7 @@
 - [ ] 7.1.5 加旧日麻命令、旧 JSON、退出码回归
 - [ ] 7.2.1 先写失败测试：`mcr-official` 可加载，`min_fan` 接线，未实现选项返回 `UnsupportedOption`
 - [ ] 7.2.2 实现 `McrConfig` schema、`availability` 标记和 `structural.min_fan` 映射
-- [ ] 7.2.3 待 `mcr-complete-support` 落地后接 `mcr.*` 选项并做默认对拍
+- [ ] 7.2.3 记录 MCR 未接线选项和 `UnsupportedOption` 行为，交由 `mcr-complete-support` 接线
 
 ## 8. 审查、测试与 QA
 
