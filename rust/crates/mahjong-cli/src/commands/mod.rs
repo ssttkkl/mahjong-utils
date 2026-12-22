@@ -1,6 +1,7 @@
 mod common;
 mod hand_efficiency;
 mod meld_efficiency;
+mod rules;
 mod score;
 mod winning_hand;
 
@@ -14,6 +15,8 @@ use crate::render::messages::Messages;
 pub struct Output {
     pub text: String,
     pub data: Value,
+    /// 提供规则配置参数时的 additive `rule_config` 回显。
+    pub rule_config: Option<Value>,
 }
 
 pub fn run(cli: &Cli, messages: &Messages) -> Result<Output, CliError> {
@@ -53,6 +56,7 @@ pub fn run(cli: &Cli, messages: &Messages) -> Result<Output, CliError> {
             rules,
             messages,
         ),
+        Command::Rules => rules::run(cli, messages),
         Command::Score {
             fan,
             minipoints,

@@ -1,7 +1,177 @@
 use mahjong_core::{parse_tiles, Catalog, Meld, Suit, Tile, Variant};
+use mahjong_variants::{ConfigError, ConfigValue, RuleConfig, RuleConfigPatch};
 
 use crate::args::{Cli, SuitArg, VariantName};
 use crate::error::CliError;
+
+/// 配置回显：随成功 JSON 以 additive 的 `rule_config` 字段输出。
+#[derive(Clone, Debug)]
+pub struct RuleConfigEcho {
+    /// 实际使用的 preset 规范名。
+    pub preset: String,
+    /// 配置 id（应用过覆盖后为 `custom`）。
+    pub id: String,
+    /// 实际覆盖的 key 列表，按 key 排序。
+    pub overrides: Vec<String>,
+}
+
+impl RuleConfigEcho {
+    pub fn to_json(&self) -> serde_json::Value {
+        serde_json::json!({
+            "preset": self.preset,
+            "id": self.id,
+            "overrides": self.overrides,
+        })
+    }
+}
+
+/// 解析全局规则配置参数：`--rule-preset` 与 `--rules`。
+///
+/// 优先级：默认 preset → `--rule-preset` → 文件中的 preset → 文件 overrides。
+/// preset 与 `--variant` 不匹配时以 usage 错误拒绝；未给出任一参数时返回
+/// 变种默认 preset 且不产生回显。
+pub fn resolve_rule_config(cli: &Cli) -> Result<(RuleConfig, Option<RuleConfigEcho>), CliError> {
+    let variant = cli.variant.variant();
+    let mut config = RuleConfig::for_variant(variant);
+    let mut preset = config.id.clone();
+    let mut overrides: Vec<String> = Vec::new();
+
+    if let Some(name) = &cli.rule_preset {
+        let preset_config = RuleConfig::by_preset(name).map_err(config_error)?;
+        if preset_config.variant().name != cli.variant.name() {
+            return Err(CliError::usage(format!(
+                "规则预设 `{name}` 属于变种 `{}`，与 --variant {} 不匹配",
+                preset_config.variant().name,
+                cli.variant.name()
+            )));
+        }
+        preset = preset_config.id.clone();
+        config = preset_config;
+    }
+
+    if let Some(path) = &cli.rules {
+        let text = std::fs::read_to_string(path)
+            .map_err(|error| CliError::usage(format!("无法读取规则配置文件 `{path}`：{error}")))?;
+        let patch = parse_rules_file(&text, path)?;
+        if let Some(file_preset) = &patch.preset {
+            let preset_config = RuleConfig::by_preset(file_preset).map_err(config_error)?;
+            if preset_config.variant().name != cli.variant.name() {
+                return Err(CliError::usage(format!(
+                    "规则配置文件中的预设 `{file_preset}` 属于变种 `{}`，与 --variant {} 不匹配",
+                    preset_config.variant().name,
+                    cli.variant.name()
+                )));
+            }
+            preset = preset_config.id.clone();
+        }
+        overrides.extend(patch.overrides.keys().cloned());
+        config.apply(&patch).map_err(config_error)?;
+    }
+
+    let echo = if cli.rule_preset.is_some() || cli.rules.is_some() {
+        overrides.sort();
+        overrides.dedup();
+        Some(RuleConfigEcho {
+            preset,
+            id: config.id.clone(),
+            overrides,
+        })
+    } else {
+        None
+    };
+    Ok((config, echo))
+}
+
+/// 把库层配置错误映射为 usage 错误（退出码 2）。
+pub fn config_error(error: ConfigError) -> CliError {
+    CliError::usage(format!(
+        "规则配置错误 [{}]：{}",
+        config_kind_text(error.kind),
+        error.message
+    ))
+}
+
+fn config_kind_text(kind: mahjong_variants::ConfigErrorKind) -> &'static str {
+    match kind {
+        mahjong_variants::ConfigErrorKind::UnknownPreset => "UnknownPreset",
+        mahjong_variants::ConfigErrorKind::UnknownKey => "UnknownKey",
+        mahjong_variants::ConfigErrorKind::TypeMismatch => "TypeMismatch",
+        mahjong_variants::ConfigErrorKind::OutOfRange => "OutOfRange",
+        mahjong_variants::ConfigErrorKind::InvalidEnum => "InvalidEnum",
+        mahjong_variants::ConfigErrorKind::IncompatibleVariant => "IncompatibleVariant",
+        mahjong_variants::ConfigErrorKind::UnsupportedOption => "UnsupportedOption",
+    }
+}
+
+/// 解析版本化规则配置 JSON：`{"version": 1, "preset": ..., "overrides": {...}}`。
+fn parse_rules_file(text: &str, source: &str) -> Result<RuleConfigPatch, CliError> {
+    let value: serde_json::Value = serde_json::from_str(text).map_err(|error| {
+        CliError::usage(format!("规则配置文件 `{source}` 不是合法 JSON：{error}"))
+    })?;
+    let object = value
+        .as_object()
+        .ok_or_else(|| CliError::usage(format!("规则配置文件 `{source}` 必须是单个 JSON 对象")))?;
+    for key in object.keys() {
+        if !matches!(key.as_str(), "version" | "preset" | "overrides") {
+            return Err(CliError::usage(format!(
+                "规则配置文件 `{source}` 含未知字段 `{key}`，只支持 version / preset / overrides"
+            )));
+        }
+    }
+    let version = object.get("version").ok_or_else(|| {
+        CliError::usage(format!(
+            "规则配置文件 `{source}` 缺少必填字段 `version`（当前只支持 1）"
+        ))
+    })?;
+    let version_number = version
+        .as_u64()
+        .filter(|v| *v <= u64::from(u32::MAX))
+        .ok_or_else(|| {
+            CliError::usage(format!(
+                "规则配置文件 `{source}` 的 `version` 必须是整数，当前只支持 1"
+            ))
+        })?;
+    if version_number != 1 {
+        return Err(CliError::usage(format!(
+            "规则配置文件 `{source}` 的 version 为 {version_number}，只支持版本 1"
+        )));
+    }
+    let preset = match object.get("preset") {
+        None => None,
+        Some(serde_json::Value::String(text)) => Some(text.clone()),
+        Some(_) => {
+            return Err(CliError::usage(format!(
+                "规则配置文件 `{source}` 的 `preset` 必须是字符串"
+            )))
+        }
+    };
+    let mut overrides = std::collections::BTreeMap::new();
+    if let Some(overrides_value) = object.get("overrides") {
+        let overrides_object = overrides_value.as_object().ok_or_else(|| {
+            CliError::usage(format!("规则配置文件 `{source}` 的 `overrides` 必须是对象"))
+        })?;
+        for (key, value) in overrides_object {
+            let config_value = match value {
+                serde_json::Value::Bool(b) => ConfigValue::Bool(*b),
+                serde_json::Value::Number(n) => {
+                    n.as_i64().map(ConfigValue::Int).ok_or_else(|| {
+                        CliError::usage(format!(
+                            "规则配置文件 `{source}` 中 `{key}` 必须是整数、布尔或字符串"
+                        ))
+                    })?
+                }
+                serde_json::Value::String(s) => ConfigValue::Text(s.clone()),
+                _ => {
+                    return Err(CliError::usage(format!(
+                        "规则配置文件 `{source}` 中 `{key}` 必须是整数、布尔或字符串"
+                    )))
+                }
+            };
+            overrides.insert(key.clone(), config_value);
+        }
+    }
+    Ok(RuleConfigPatch { preset, overrides })
+}
 
 /// 解析命令的规则模式与定缺约束。
 ///

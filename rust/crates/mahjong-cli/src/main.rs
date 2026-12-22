@@ -25,13 +25,16 @@ fn run() -> i32 {
     match commands::run(&cli, messages) {
         Ok(output) => {
             let text = if cli.json {
-                json!({
+                let mut value = json!({
                     "command": cli.command.name(),
                     "variant": cli.variant.name(),
                     "ok": true,
                     "data": output.data,
-                })
-                .to_string()
+                });
+                if let Some(rule_config) = &output.rule_config {
+                    value["rule_config"] = rule_config.clone();
+                }
+                value.to_string()
             } else {
                 output.text
             };

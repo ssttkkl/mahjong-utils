@@ -36,6 +36,13 @@ pub struct Messages {
     pub chow: &'static str,
     pub pung: &'static str,
     pub open_kong: &'static str,
+    pub presets: &'static str,
+    pub options: &'static str,
+    pub engine_available: &'static str,
+    pub engine_unavailable: &'static str,
+    pub default: &'static str,
+    pub available: &'static str,
+    pub unavailable: &'static str,
 }
 
 impl Messages {
@@ -105,6 +112,13 @@ pub static ZH: Messages = Messages {
     chow: "吃",
     pung: "碰",
     open_kong: "明杠",
+    presets: "预设",
+    options: "选项",
+    engine_available: "计分引擎可用",
+    engine_unavailable: "计分引擎暂不可用",
+    default: "默认",
+    available: "可用",
+    unavailable: "不可用",
 };
 
 pub static EN: Messages = Messages {
@@ -142,6 +156,13 @@ pub static EN: Messages = Messages {
     chow: "Chow",
     pung: "Pung",
     open_kong: "Open Kong",
+    presets: "Presets",
+    options: "Options",
+    engine_available: "scoring engine available",
+    engine_unavailable: "scoring engine unavailable",
+    default: "default",
+    available: "available",
+    unavailable: "unavailable",
 };
 
 pub static JA: Messages = Messages {
@@ -179,6 +200,13 @@ pub static JA: Messages = Messages {
     chow: "チー",
     pung: "ポン",
     open_kong: "明カン",
+    presets: "プリセット",
+    options: "オプション",
+    engine_available: "計算エンジン利用可",
+    engine_unavailable: "計算エンジン利用不可",
+    default: "デフォルト",
+    available: "利用可",
+    unavailable: "利用不可",
 };
 
 #[cfg(test)]

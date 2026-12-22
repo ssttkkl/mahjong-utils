@@ -1,4 +1,5 @@
-use mahjong_core::{hand_efficiency, Hand, HandContext};
+use mahjong_core::{Hand, HandContext};
+use mahjong_variants::hand_efficiency_with_config;
 
 use super::common;
 use super::Output;
@@ -14,14 +15,17 @@ pub fn run(
     lack: Option<SuitArg>,
     messages: &Messages,
 ) -> Result<Output, CliError> {
-    let (variant, lack) = common::resolve(cli, lack, "hand-efficiency")?;
+    let (_, lack) = common::resolve(cli, lack, "hand-efficiency")?;
+    let (config, echo) = common::resolve_rule_config(cli)?;
+    let variant = config.variant().clone();
     let melds = common::parse_melds(melds)?;
     let hand = Hand::parse(tiles, &variant.catalog)?.with_melds(melds);
     let ctx = HandContext { lack_suit: lack };
-    let info = hand_efficiency(&hand, &variant, &ctx)?;
+    let info = hand_efficiency_with_config(&hand, &config, &ctx)?;
 
     Ok(Output {
         text: text::hand_efficiency(&info, &hand, &variant, &ctx, messages)?,
         data: json::efficiency_info(&info),
+        rule_config: echo.map(|echo| echo.to_json()),
     })
 }

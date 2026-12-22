@@ -31,6 +31,14 @@ pub struct Cli {
     /// 输出单个 JSON 对象
     #[arg(long, global = true)]
     pub json: bool,
+
+    /// 规则配置预设（riichi-standard / sichuan-chengdu / mcr-official）
+    #[arg(long, global = true, value_name = "PRESET")]
+    pub rule_preset: Option<String>,
+
+    /// 规则配置 JSON 文件（version 1，含 preset 与 overrides）
+    #[arg(long, global = true, value_name = "PATH")]
+    pub rules: Option<String>,
 }
 
 #[derive(Subcommand, Debug)]
@@ -95,6 +103,9 @@ pub enum Command {
         #[command(flatten)]
         rules: RuleOptionArgs,
     },
+    /// 规则配置：预设列表与选项 schema
+    #[command(name = "rules")]
+    Rules,
     /// 番符点数（日麻）
     #[command(name = "score")]
     Score {
@@ -198,6 +209,7 @@ impl Command {
             Command::HandEfficiency { .. } => "hand-efficiency",
             Command::MeldEfficiency { .. } => "meld-efficiency",
             Command::WinningHand { .. } => "winning-hand",
+            Command::Rules => "rules",
             Command::Score { .. } => "score",
         }
     }

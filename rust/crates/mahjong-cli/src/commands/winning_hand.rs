@@ -1,5 +1,7 @@
 use mahjong_core::Meld;
-use mahjong_variants::{winning_hand, ExtraPatterns, WinningHandArgs, WinningHandOptions};
+use mahjong_variants::{
+    winning_hand_with_config, ConfigValue, ExtraPatterns, RuleConfigPatch, WinningHandArgs,
+};
 
 use super::common;
 use super::Output;
@@ -23,6 +25,7 @@ pub fn run(
     messages: &Messages,
 ) -> Result<Output, CliError> {
     let (variant, _) = common::resolve(cli, None, "winning-hand")?;
+    let (mut config, mut echo) = common::resolve_rule_config(cli)?;
     let melds = common::parse_melds(melds)?;
     validate_flags(extra, &melds, self_draw)?;
     let tiles = common::parse_tile_list(tiles)?;
@@ -43,16 +46,36 @@ pub fn run(
     let seat = self_wind.map(parse_wind).transpose()?;
     let round = round_wind.map(parse_wind).transpose()?;
 
+    // 显式单选项参数优先于配置文件：只在 flag 给出时作为覆盖应用。
+    let flag_overrides = flag_overrides(rules);
+    if !flag_overrides.is_empty() {
+        config
+            .apply(&RuleConfigPatch::overrides(&flag_overrides))
+            .map_err(common::config_error)?;
+        if let Some(echo) = &mut echo {
+            echo.overrides
+                .extend(flag_overrides.iter().map(|(key, _)| key.to_string()));
+            echo.overrides.sort();
+            echo.overrides.dedup();
+            echo.id = config.id.clone();
+        }
+    }
+    let options = config
+        .riichi_config()
+        .map_err(common::config_error)?
+        .to_options();
+
     let args = WinningHandArgs::new(&tiles, &melds, winning_tile, self_draw)
         .with_bonus_tiles(bonus_tiles)
         .with_winds(seat, round)
         .with_extra_patterns(extra_patterns(extra))
-        .with_options(options(rules));
-    let result = winning_hand(&args)?;
+        .with_options(options);
+    let result = winning_hand_with_config(&args, &config)?;
 
     Ok(Output {
         text: text::winning_hand(&result, &tiles, &melds, winning_tile, bonus_tiles, messages),
         data: json::winning_hand(&result),
+        rule_config: echo.map(|echo| echo.to_json()),
     })
 }
 
@@ -70,17 +93,37 @@ fn extra_patterns(extra: &ExtraYakuArgs) -> ExtraPatterns {
     }
 }
 
-fn options(rules: &RuleOptionArgs) -> WinningHandOptions {
-    WinningHandOptions {
-        unlimited_points: rules.unlimited_points,
-        allow_open_all_simples: !rules.no_open_all_simples,
-        double_wind_pair_four_fu: !rules.double_wind_pair_two_fu,
-        round_up_mangan: rules.round_up_mangan,
-        counted_limit: !rules.no_counted_limit,
-        multiple_limits: !rules.no_multiple_limits,
-        compound_limits: !rules.no_compound_limits,
-        allow_no_yaku: rules.allow_no_yaku,
+/// 把显式给出的规则开关翻译成 `riichi.*` 覆盖；未给出的开关不产生覆盖。
+fn flag_overrides(rules: &RuleOptionArgs) -> Vec<(&'static str, ConfigValue)> {
+    let mut out: Vec<(&'static str, ConfigValue)> = Vec::new();
+    let mut push = |key: &'static str, value: bool| {
+        out.push((key, ConfigValue::Bool(value)));
+    };
+    if rules.unlimited_points {
+        push("riichi.unlimited_points", true);
     }
+    if rules.no_open_all_simples {
+        push("riichi.allow_open_all_simples", false);
+    }
+    if rules.double_wind_pair_two_fu {
+        push("riichi.double_wind_pair_four_fu", false);
+    }
+    if rules.round_up_mangan {
+        push("riichi.round_up_mangan", true);
+    }
+    if rules.no_counted_limit {
+        push("riichi.counted_limit", false);
+    }
+    if rules.no_multiple_limits {
+        push("riichi.multiple_limits", false);
+    }
+    if rules.no_compound_limits {
+        push("riichi.compound_limits", false);
+    }
+    if rules.allow_no_yaku {
+        push("riichi.allow_no_yaku", true);
+    }
+    out
 }
 
 fn validate_flags(extra: &ExtraYakuArgs, melds: &[Meld], self_draw: bool) -> Result<(), CliError> {

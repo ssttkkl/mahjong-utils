@@ -59,11 +59,11 @@
 
 ## 7. 构建：CLI 与 MCR
 
-- [ ] 7.1.1 先写失败测试：`--rule-preset`、`--rules`、preset/variant 不匹配
-- [ ] 7.1.2 实现版本化 JSON、未知字段/未知 key/越界/版本错误
-- [ ] 7.1.3 实现 `rules --json`：preset 列表、schema、默认值、`engine_available`
-- [ ] 7.1.4 实现 `rule_config` additive 回显和配置优先级
-- [ ] 7.1.5 加旧日麻命令、旧 JSON、退出码回归
+- [x] 7.1.1 先写失败测试：`--rule-preset`、`--rules`、preset/variant 不匹配
+- [x] 7.1.2 实现版本化 JSON、未知字段/未知 key/越界/版本错误
+- [x] 7.1.3 实现 `rules --json`：preset 列表、schema、默认值、`engine_available`
+- [x] 7.1.4 实现 `rule_config` additive 回显和配置优先级
+- [x] 7.1.5 加旧日麻命令、旧 JSON、退出码回归
 - [ ] 7.2.1 先写失败测试：`mcr-official` 可加载，`min_fan` 接线，未实现选项返回 `UnsupportedOption`
 - [ ] 7.2.2 实现 `McrConfig` schema、`availability` 标记和 `structural.min_fan` 映射
 - [ ] 7.2.3 记录 MCR 未接线选项和 `UnsupportedOption` 行为，交由 `mcr-complete-support` 接线

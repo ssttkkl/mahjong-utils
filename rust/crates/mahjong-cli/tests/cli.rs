@@ -766,3 +766,338 @@ fn extra_yaku_flags_reject_wrong_win_type() {
         );
     }
 }
+
+fn write_rules_file(name: &str, content: &str) -> String {
+    let path =
+        std::env::temp_dir().join(format!("mahjong-test-{}-{name}.json", std::process::id()));
+    std::fs::write(&path, content).expect("临时规则配置文件应可写");
+    path.to_string_lossy().into_owned()
+}
+
+#[test]
+fn rules_command_lists_presets_and_riichi_schema() {
+    let output = run(&["rules", "--variant", "riichi", "--json"]);
+    assert!(output.status.success(), "{}", stderr(&output));
+    let value = json(&output);
+    assert_eq!(value["command"], "rules");
+    assert_eq!(value["variant"], "riichi");
+    let presets = value["data"]["presets"]
+        .as_array()
+        .expect("presets 应为数组");
+    assert!(presets.contains(&Value::String("riichi-standard".to_owned())));
+    assert!(presets.contains(&Value::String("sichuan-chengdu".to_owned())));
+    assert!(presets.contains(&Value::String("mcr-official".to_owned())));
+    assert_eq!(value["data"]["engine_available"], true);
+    let options = value["data"]["options"]
+        .as_array()
+        .expect("options 应为数组");
+    let round_up = options
+        .iter()
+        .find(|option| option["key"] == "riichi.round_up_mangan")
+        .expect("options 应含 riichi.round_up_mangan");
+    assert_eq!(round_up["kind"], "bool");
+    assert_eq!(round_up["default"], false);
+    assert_eq!(round_up["available"], true);
+    // rules 不执行分析。
+    assert!(value["data"].get("distance").is_none());
+}
+
+#[test]
+fn rules_command_marks_mcr_schema_availability() {
+    let output = run(&["rules", "--variant", "mcr", "--json"]);
+    assert!(output.status.success(), "{}", stderr(&output));
+    let value = json(&output);
+    assert_eq!(value["data"]["engine_available"], false);
+    let options = value["data"]["options"]
+        .as_array()
+        .expect("options 应为数组");
+    let min_fan = options
+        .iter()
+        .find(|option| option["key"] == "structural.min_fan")
+        .expect("options 应含 structural.min_fan");
+    assert_eq!(min_fan["default"], 8);
+    assert_eq!(min_fan["available"], true);
+    for key in [
+        "mcr.flower_value",
+        "mcr.no_fan_hand_value",
+        "mcr.one_open_one_concealed_kong_five_fan",
+    ] {
+        let option = options
+            .iter()
+            .find(|option| option["key"] == key)
+            .unwrap_or_else(|| panic!("options 应含 {key}"));
+        assert_eq!(option["available"], false, "{key} 应标记不可用");
+    }
+}
+
+#[test]
+fn rules_command_text_output_is_rendered() {
+    let output = run(&["rules", "--variant", "sichuan", "--lang", "zh"]);
+    assert!(output.status.success(), "{}", stderr(&output));
+    let text = stdout(&output);
+    assert!(text.contains("预设"), "{text}");
+    assert!(text.contains("sichuan.cap"), "{text}");
+    assert!(text.contains("选项"), "{text}");
+}
+
+#[test]
+fn analysis_accepts_rule_preset_and_echoes_it() {
+    let output = run(&[
+        "hand-efficiency",
+        "123m456m789p11s22p",
+        "--variant",
+        "sichuan",
+        "--lack-suit",
+        "s",
+        "--rule-preset",
+        "sichuan-chengdu",
+        "--json",
+    ]);
+    assert!(output.status.success(), "{}", stderr(&output));
+    let value = json(&output);
+    assert_eq!(value["data"]["distance"], 2);
+    assert_eq!(value["rule_config"]["preset"], "sichuan-chengdu");
+    assert_eq!(value["rule_config"]["id"], "sichuan-chengdu");
+    assert_eq!(
+        value["rule_config"]["overrides"].as_array().unwrap().len(),
+        0
+    );
+}
+
+#[test]
+fn rule_preset_must_match_variant() {
+    let output = run(&[
+        "hand-efficiency",
+        "113579m2246p579s",
+        "--variant",
+        "riichi",
+        "--rule-preset",
+        "sichuan-chengdu",
+        "--json",
+    ]);
+    assert_eq!(output.status.code(), Some(2));
+    let value = json(&output);
+    assert_eq!(value["error"]["kind"], "usage");
+    assert!(
+        value["error"]["message"]
+            .as_str()
+            .unwrap()
+            .contains("不匹配"),
+        "{value}"
+    );
+    assert!(value.get("data").is_none());
+}
+
+#[test]
+fn rules_file_overrides_take_effect_and_are_echoed() {
+    let path = write_rules_file(
+        "sichuan-cap",
+        r#"{"version": 1, "preset": "sichuan-chengdu", "overrides": {"sichuan.cap": 4}}"#,
+    );
+    let output = run(&[
+        "hand-efficiency",
+        "123m456m789p11s22p",
+        "--variant",
+        "sichuan",
+        "--lack-suit",
+        "s",
+        "--rules",
+        &path,
+        "--json",
+    ]);
+    assert!(output.status.success(), "{}", stderr(&output));
+    let value = json(&output);
+    assert_eq!(value["rule_config"]["preset"], "sichuan-chengdu");
+    assert_eq!(value["rule_config"]["id"], "custom");
+    let overrides = value["rule_config"]["overrides"].as_array().unwrap();
+    assert!(overrides.contains(&Value::String("sichuan.cap".to_owned())));
+}
+
+#[test]
+fn rules_file_version_and_unknown_fields_are_rejected() {
+    let bad_version = write_rules_file("v2", r#"{"version": 2}"#);
+    let output = run(&["score", "3", "60", "--rules", &bad_version, "--json"]);
+    assert_eq!(output.status.code(), Some(2));
+    let value = json(&output);
+    assert!(
+        value["error"]["message"]
+            .as_str()
+            .unwrap()
+            .contains("只支持版本 1"),
+        "{value}"
+    );
+    assert!(stdout(&output).contains("\"ok\":false"));
+
+    let unknown_field = write_rules_file("unknown-field", r#"{"version": 1, "extra": 1}"#);
+    let output = run(&["score", "3", "60", "--rules", &unknown_field, "--json"]);
+    assert_eq!(output.status.code(), Some(2));
+    assert!(json(&output)["error"]["message"]
+        .as_str()
+        .unwrap()
+        .contains("extra"));
+
+    let missing_version = write_rules_file("no-version", r#"{"overrides": {}}"#);
+    let output = run(&["score", "3", "60", "--rules", &missing_version, "--json"]);
+    assert_eq!(output.status.code(), Some(2));
+    assert!(json(&output)["error"]["message"]
+        .as_str()
+        .unwrap()
+        .contains("version"));
+}
+
+#[test]
+fn rules_file_unknown_key_and_unsupported_option_exit_two() {
+    let unknown_key = write_rules_file(
+        "unknown-key",
+        r#"{"version": 1, "overrides": {"riichi.unknown": true}}"#,
+    );
+    let output = run(&[
+        "winning-hand",
+        "123m456p789s111z22z",
+        "--winning-tile",
+        "1z",
+        "--rules",
+        &unknown_key,
+        "--json",
+    ]);
+    assert_eq!(output.status.code(), Some(2));
+    let value = json(&output);
+    assert_eq!(value["error"]["kind"], "usage");
+    assert!(
+        value["error"]["message"]
+            .as_str()
+            .unwrap()
+            .contains("riichi.unknown"),
+        "{value}"
+    );
+    assert!(value.get("data").is_none());
+
+    let unsupported = write_rules_file(
+        "mcr-flower",
+        r#"{"version": 1, "overrides": {"mcr.flower_value": 2}}"#,
+    );
+    let output = run(&[
+        "hand-efficiency",
+        "113579m2246p579s",
+        "--variant",
+        "mcr",
+        "--rules",
+        &unsupported,
+        "--json",
+    ]);
+    assert_eq!(output.status.code(), Some(2));
+    let message = json(&output)["error"]["message"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    assert!(
+        message.contains("UnsupportedOption") && message.contains("mcr.flower_value"),
+        "{message}"
+    );
+}
+
+#[test]
+fn rules_file_override_changes_winning_hand_and_score() {
+    let path = write_rules_file(
+        "round-up",
+        r#"{"version": 1, "overrides": {"riichi.round_up_mangan": true}}"#,
+    );
+    // score：3 番 60 符按切上满贯计。
+    let output = run(&["score", "3", "60", "--rules", &path, "--json"]);
+    assert!(output.status.success(), "{}", stderr(&output));
+    let value = json(&output);
+    assert_eq!(value["data"]["points"]["dealer_discard_win"], 12000);
+    assert_eq!(value["rule_config"]["id"], "custom");
+
+    // CLI 显式参数优先于文件值。
+    let path_false = write_rules_file(
+        "round-up-false",
+        r#"{"version": 1, "overrides": {"riichi.round_up_mangan": false}}"#,
+    );
+    let output = run(&["score", "3", "60", "--rules", &path_false, "--json"]);
+    assert_eq!(json(&output)["data"]["points"]["dealer_discard_win"], 11600);
+    let output = run(&[
+        "score",
+        "3",
+        "60",
+        "--rules",
+        &path_false,
+        "--round-up-mangan",
+        "--json",
+    ]);
+    assert!(output.status.success(), "{}", stderr(&output));
+    assert_eq!(json(&output)["data"]["points"]["dealer_discard_win"], 12000);
+}
+
+#[test]
+fn winning_hand_accepts_rule_preset_and_keeps_legacy_output() {
+    let base = run(&[
+        "winning-hand",
+        "123m456p789s111z22z",
+        "--winning-tile",
+        "1z",
+        "--self-draw",
+        "--round-wind",
+        "E",
+        "--seat-wind",
+        "E",
+        "--json",
+    ]);
+    let with_preset = run(&[
+        "winning-hand",
+        "123m456p789s111z22z",
+        "--winning-tile",
+        "1z",
+        "--self-draw",
+        "--round-wind",
+        "E",
+        "--seat-wind",
+        "E",
+        "--rule-preset",
+        "riichi-standard",
+        "--json",
+    ]);
+    assert!(base.status.success() && with_preset.status.success());
+    let base = json(&base);
+    let with_preset = json(&with_preset);
+    // 未提供配置参数时不新增 rule_config 字段，旧字段完全一致。
+    assert!(base.get("rule_config").is_none());
+    assert_eq!(base["data"], with_preset["data"]);
+    assert_eq!(with_preset["rule_config"]["preset"], "riichi-standard");
+}
+
+#[test]
+fn structural_override_via_rules_file_changes_analysis() {
+    let path = write_rules_file(
+        "allow-chi",
+        r#"{"version": 1, "overrides": {"structural.allows_chi": true}}"#,
+    );
+    let base_args = [
+        "meld-efficiency",
+        "3467m119p",
+        "5m",
+        "--variant",
+        "sichuan",
+        "--lack-suit",
+        "s",
+        "--json",
+    ];
+    let output = run(&base_args);
+    assert!(output.status.success(), "{}", stderr(&output));
+    assert!(json(&output)["data"]["chows"]
+        .as_array()
+        .unwrap()
+        .is_empty());
+
+    let mut with_rules = base_args.to_vec();
+    with_rules.push("--rules");
+    with_rules.push(path.as_str());
+    let output = run(&with_rules);
+    assert!(output.status.success(), "{}", stderr(&output));
+    let value = json(&output);
+    assert!(!value["data"]["chows"].as_array().unwrap().is_empty());
+    assert!(value["rule_config"]["overrides"]
+        .as_array()
+        .unwrap()
+        .contains(&Value::String("structural.allows_chi".to_owned())));
+}
