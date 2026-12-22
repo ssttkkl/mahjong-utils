@@ -27,6 +27,7 @@ fn readme_example_matches_existing_implementation() {
         bonus_tiles: 4,
         seat_wind: Some(wind("1z")),
         round_wind: Some(wind("1z")),
+        flower_count: 0,
     };
     let analyses = analyze(shapes, &RiichiEngine::default(), &ctx).unwrap();
     let result = &analyses[0].results[0];
@@ -160,6 +161,7 @@ fn unlimited_points_keeps_common_yaku_and_uncaps_points() {
         bonus_tiles: 7,
         seat_wind: Some(wind("1z")),
         round_wind: Some(wind("1z")),
+        flower_count: 0,
     };
     let analyses = analyze(shapes, &engine, &ctx).unwrap();
     let result = &analyses[0].results[0];

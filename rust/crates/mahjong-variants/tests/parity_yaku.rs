@@ -73,6 +73,7 @@ fn east_ctx() -> ScoreContext {
         bonus_tiles: 0,
         seat_wind: Some(east),
         round_wind: Some(east),
+        flower_count: 0,
     }
 }
 

@@ -246,6 +246,7 @@ fn analyze_with(
         bonus_tiles: args.bonus_tiles,
         seat_wind: args.seat_wind,
         round_wind: args.round_wind,
+        flower_count: 0,
     };
     let analyses = analyze(shapes, &engine, &ctx)?;
     let best = analyses

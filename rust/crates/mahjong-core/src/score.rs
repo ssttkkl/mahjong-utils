@@ -73,6 +73,8 @@ pub struct ScoreContext {
     pub bonus_tiles: u32,
     pub seat_wind: Option<TileKind>,
     pub round_wind: Option<TileKind>,
+    /// 花牌数量；只影响计分，不进入和牌形与向听。
+    pub flower_count: u8,
 }
 
 /// 规则计分引擎。
