@@ -603,6 +603,13 @@ minimum fan: 8 (met)
    结果 MUST 与 `hand_efficiency` 中无将子结果一致；日麻/川麻调用 MUST 返回
    规则不支持错误或不产出无将结果。
 
+### 10.3 规格勘误：重复牌
+
+delta spec 原文「任一种牌重复 MUST NOT 产出无将结果」与同 spec 的「重复牌」场景
+（13 张含一对重复 → 距离 1）及 tasks 4.9.2 相互矛盾。按 98 规则原文口径（全不靠/七星不靠
+只要求 14 张互不相同成和；向听途中允许重复），采用场景与任务书的口径：重复牌不使无将
+失效，`matched` 按不同牌种计（重复只计 1 种），delta spec 已同步修正。
+
 ### 10.2 合并
 
 `hand_efficiency` 在 `four_groups && forms.contains(&Form::NoPair)` 时加入

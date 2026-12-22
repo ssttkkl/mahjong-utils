@@ -340,6 +340,11 @@ pub fn hand_efficiency_with_options(
     if four_groups && variant.forms.contains(&Form::ThirteenOrphans) {
         results.push(kokushi_info(&pos, catalog, inner));
     }
+    if four_groups && variant.forms.contains(&Form::NoPair) {
+        if let Some(info) = no_pair_info(&pos, catalog, inner) {
+            results.push(info);
+        }
+    }
 
     let target = results.iter().map(|info| info.distance).min().unwrap_or(8);
     let target_structural = results
@@ -527,6 +532,54 @@ pub fn thirteen_orphans_distance_with_options(
             ..CalcOptions::default()
         },
     );
+    Ok(apply_dead(
+        fill_num(info, &pos.concealed_used(), catalog),
+        pos.dead,
+    ))
+}
+
+/// 无将（全不靠/七星不靠）向听分析。副露不参与计算；未启用无将形态的规则返回错误。
+pub fn no_pair_distance(
+    hand: &Hand,
+    variant: &Variant,
+    ctx: &HandContext,
+) -> Result<EfficiencyInfo, Error> {
+    no_pair_distance_with_options(hand, variant, ctx, EfficiencyOptions::default())
+}
+
+/// 无将向听分析的可配置版本。
+///
+/// 规则未声明 [`Form::NoPair`] 时返回 [`Error::Unsupported`]；手牌花色与
+/// `147` / `258` / `369` 错位（不存在兼容排列）时同样返回 [`Error::Unsupported`]，
+/// 与并集入口“不产出无将子结果”一致。
+pub fn no_pair_distance_with_options(
+    hand: &Hand,
+    variant: &Variant,
+    ctx: &HandContext,
+    options: EfficiencyOptions,
+) -> Result<EfficiencyInfo, Error> {
+    variant.validate(hand)?;
+    variant.validate_lack_suit(ctx.lack_suit)?;
+    if !variant.forms.contains(&Form::NoPair) {
+        return Err(Error::Unsupported(format!(
+            "规则 {} 未启用无将形态",
+            variant.name
+        )));
+    }
+
+    let catalog = &variant.catalog;
+    let pos = Position::from_hand(hand, catalog, ctx.lack_suit)?;
+    let info = no_pair_info(
+        &pos,
+        catalog,
+        CalcOptions {
+            best_only: options.best_only,
+            ..CalcOptions::default()
+        },
+    )
+    .ok_or_else(|| {
+        Error::Unsupported("手牌不满足无将候选条件（花色错位或含副露）".to_owned())
+    })?;
     Ok(apply_dead(
         fill_num(info, &pos.concealed_used(), catalog),
         pos.dead,
@@ -1665,6 +1718,162 @@ fn kokushi_with_got(pos: &Position, catalog: &Catalog, options: CalcOptions) -> 
         concealed_quad_to_advance: Some(Vec::new()),
         ..EfficiencyInfo::empty(distance, distance)
     }
+}
+
+// ---------------------------------------------------------------------------
+// 无将（全不靠/七星不靠）
+// ---------------------------------------------------------------------------
+
+/// 无将候选池的 6 种「花色 → 起始数字」排列，与 [`KnittedStraight::detect`] 的枚举顺序一致。
+const NO_PAIR_PERMS: [[u8; 3]; 6] = [
+    [1, 2, 3],
+    [1, 3, 2],
+    [2, 1, 3],
+    [2, 3, 1],
+    [3, 1, 2],
+    [3, 2, 1],
+];
+
+/// 无将形态向听分析；手牌含副露或不存在兼容排列时返回 `None`（即不产出无将结果）。
+pub(crate) fn no_pair_info(
+    pos: &Position,
+    catalog: &Catalog,
+    options: CalcOptions,
+) -> Option<EfficiencyInfo> {
+    if pos.melds_total != 0 {
+        return None;
+    }
+    if pos.concealed_len % 3 == 1 {
+        no_pair_without_got(pos, catalog)
+    } else {
+        no_pair_with_got(pos, catalog, options)
+    }
+}
+
+/// 某排列下的 16 张候选池：9 张组合龙序数牌（每花色 3 张）+ 7 种字牌。
+fn no_pair_pool(catalog: &Catalog, perm: [u8; 3]) -> BTreeSet<usize> {
+    let mut pool = BTreeSet::new();
+    for suit in Suit::SUITED {
+        let start = perm[suit.index() as usize];
+        for rank in [start, start + 3, start + 6] {
+            if let Some(kind) = TileKind::from_parts(suit, rank) {
+                if let Some(dense) = dense_of_kind(catalog, kind) {
+                    pool.insert(dense);
+                }
+            }
+        }
+    }
+    for dense in 0..catalog.search_len() {
+        if catalog.kind(dense).suit() == Suit::Honor {
+            pool.insert(dense);
+        }
+    }
+    pool
+}
+
+/// 选择与手牌序数牌兼容的排列，返回（排列、候选池、matched）。
+///
+/// 同一花色内所有序数牌必须模 3 同余（否则与 `147`/`258`/`369` 错位，无兼容排列）；
+/// 兼容排列可能有多个（未出现的花色自由），取 `matched` 最大者，并列时取枚举顺序靠前者。
+fn no_pair_perm(pos: &Position, catalog: &Catalog) -> Option<([u8; 3], BTreeSet<usize>, usize)> {
+    // 每花色已出现序数牌要求的起始数字（rank mod 3，0 记为 3）。
+    let mut required = [None::<u8>; 3];
+    for dense in 0..catalog.search_len() {
+        if pos.search[dense] == 0 {
+            continue;
+        }
+        let kind = catalog.kind(dense);
+        if kind.suit() == Suit::Honor {
+            continue;
+        }
+        let remainder = kind.rank() % 3;
+        let start = if remainder == 0 { 3 } else { remainder };
+        let index = kind.suit().index() as usize;
+        match required[index] {
+            None => required[index] = Some(start),
+            Some(existing) if existing == start => {}
+            _ => return None,
+        }
+    }
+
+    let mut best: Option<([u8; 3], BTreeSet<usize>, usize)> = None;
+    for perm in NO_PAIR_PERMS {
+        let compatible = required
+            .iter()
+            .enumerate()
+            .all(|(suit, req)| req.map_or(true, |start| perm[suit] == start));
+        if !compatible {
+            continue;
+        }
+        let pool = no_pair_pool(catalog, perm);
+        // 兼容排列下手牌全部落在池内，matched 即手牌中不同牌种数（重复只计 1 种）。
+        let matched = pool
+            .iter()
+            .filter(|dense| pos.search[**dense] > 0)
+            .count();
+        let better = best
+            .as_ref()
+            .map_or(true, |(_, _, best_matched)| matched > *best_matched);
+        if better {
+            best = Some((perm, pool, matched));
+        }
+    }
+    best
+}
+
+/// 未摸牌（3n+1）的无将分析：距离 `13 - matched`，进张为池内尚未出现的牌种。
+fn no_pair_without_got(pos: &Position, catalog: &Catalog) -> Option<EfficiencyInfo> {
+    let (_, pool, matched) = no_pair_perm(pos, catalog)?;
+    let distance = 13 - matched as i8;
+    let advance: BTreeSet<usize> = pool
+        .iter()
+        .copied()
+        .filter(|dense| pos.search[*dense] == 0 && !pos.is_lack(*dense))
+        .collect();
+    Some(EfficiencyInfo {
+        advance: to_tiles(catalog, &advance),
+        ..EfficiencyInfo::empty(distance, distance)
+    })
+}
+
+/// 已摸牌（3n+2）的无将分析：为每种可弃牌重算 13 张距离。
+fn no_pair_with_got(
+    pos: &Position,
+    catalog: &Catalog,
+    options: CalcOptions,
+) -> Option<EfficiencyInfo> {
+    let (_, _, matched) = no_pair_perm(pos, catalog)?;
+    let distance = 13 - matched as i8;
+
+    let mut discard_to: Vec<(usize, EfficiencyInfo)> = Vec::new();
+    for discard in 0..catalog.search_len() {
+        if pos.concealed[discard] == 0 {
+            continue;
+        }
+        let Some(sub) = pos.without_tile(discard) else {
+            continue;
+        };
+        let Some(mut info) = no_pair_without_got(&sub, catalog) else {
+            continue;
+        };
+        info.dead_tiles = sub.dead;
+        info = apply_dead(info, sub.dead);
+        if options.best_only && info.distance != distance {
+            continue;
+        }
+        discard_to.push((discard, info));
+    }
+
+    Some(EfficiencyInfo {
+        discard_to_distance: Some(
+            discard_to
+                .into_iter()
+                .map(|(dense, info)| (Tile::new(catalog.kind(dense)), info))
+                .collect(),
+        ),
+        concealed_quad_to_advance: Some(Vec::new()),
+        ..EfficiencyInfo::empty(distance, distance)
+    })
 }
 
 // ---------------------------------------------------------------------------
