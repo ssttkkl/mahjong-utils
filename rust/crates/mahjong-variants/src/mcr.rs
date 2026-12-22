@@ -833,24 +833,31 @@ fn step_chows(shape: &WinningShape, need: usize, steps: &[u8]) -> Option<Vec<usi
     if chows.len() < need {
         return None;
     }
-    let suit = chows[0].0;
-    if chows.iter().any(|(other, _)| *other != suit) {
-        return None;
-    }
-    let mut ranks: Vec<u8> = chows.iter().map(|(_, rank)| *rank).collect();
-    ranks.sort_unstable();
-    for step in steps {
-        for window in ranks.windows(need) {
-            if window.windows(2).all(|pair| pair[1] == pair[0] + step) {
-                let indices: Vec<usize> = shape
-                    .melds()
-                    .iter()
-                    .enumerate()
-                    .filter(|(_, meld)| meld.is_chow() && window.contains(&meld.tile.kind().rank()))
-                    .map(|(index, _)| index)
-                    .collect();
-                if indices.len() >= need {
-                    return Some(indices);
+    // 一色步高只要求同花色的若干顺子构成步高，其余顺子花色不限。
+    for suit in Suit::SUITED {
+        let mut ranks: Vec<u8> = chows
+            .iter()
+            .filter(|(other, _)| *other == suit)
+            .map(|(_, rank)| *rank)
+            .collect();
+        ranks.sort_unstable();
+        for step in steps {
+            for window in ranks.windows(need) {
+                if window.windows(2).all(|pair| pair[1] == pair[0] + step) {
+                    let indices: Vec<usize> = shape
+                        .melds()
+                        .iter()
+                        .enumerate()
+                        .filter(|(_, meld)| {
+                            meld.is_chow()
+                                && meld.tile.kind().suit() == suit
+                                && window.contains(&meld.tile.kind().rank())
+                        })
+                        .map(|(index, _)| index)
+                        .collect();
+                    if indices.len() >= need {
+                        return Some(indices);
+                    }
                 }
             }
         }

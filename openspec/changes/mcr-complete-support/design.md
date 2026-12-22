@@ -634,6 +634,13 @@ delta spec 原文「任一种牌重复 MUST NOT 产出无将结果」与同 spec
 crate 仍为未发布的 `0.1.0`；本 change 不 bump 版本、不发布。归档时同步主规格，
 历史 archive 不改写。
 
+## 11.5 审查 finding（5.1/5.6）
+
+- **F-01（已修复）**：`step_chows` 原实现要求手牌全部顺子同花色，导致「一色三步高/一色四步高」
+  在第四组顺子为其他花色时漏判（如 `123m234m345m456p55s`）。已改为按花色分组检测，
+  回归由 `mcr_fan_corpus` 的 PureShiftedChows 牌例覆盖。
+- delta spec 勘误见 §10.3（重复牌口径）。
+
 ## 12. 风险
 
 | 风险 | 处理 |
