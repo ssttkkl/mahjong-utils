@@ -16,9 +16,10 @@ pub fn run(
     lack: Option<SuitArg>,
     messages: &Messages,
 ) -> Result<Output, CliError> {
-    // 先解析配置，再由最终 `RuleConfig` 决定 `--lack-suit` 是否必填。
-    let (config, echo) = common::resolve_rule_config(cli)?;
+    // 先做命令与规则模式合法性检查，保持旧实现的错误优先级。
     common::resolve_command(cli, "meld-efficiency")?;
+    // 再解析配置，由最终 `RuleConfig` 决定 `--lack-suit` 是否必填。
+    let (config, echo) = common::resolve_rule_config(cli)?;
     let lack = common::resolve_lack(cli, &config, lack, "meld-efficiency")?;
     let variant = config.variant().clone();
     let hand = Hand::parse(tiles, &variant.catalog)?;

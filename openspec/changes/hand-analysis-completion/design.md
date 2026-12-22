@@ -261,14 +261,14 @@ WinningHand {
 
 ### 11.1 独立复核处置记录
 
-复核范围 `d3f3029..9586020`，只读执行 `cargo test --workspace`（415 通过）、
-`openspec validate --all --strict`（11 通过）与 `git diff --check`。finding 与处置：
+首轮复核范围 `d3f3029..9586020`（`cargo test --workspace` 415 通过、`openspec validate --all --strict` 11 通过）；
+修复后 `b6212ca` 复跑 419 通过、fmt/clippy 干净。finding 与处置：
 
 | ID | 级别 | 处置 |
 | --- | --- | --- |
 | H-1 | 高 | **已修**：`SichuanEngine` 输出前丢弃 `fan = 0` 的番型；关闭番型不会回退启用其它番型。补 `gen_fan = 0` / `fans.ping_hu = 0` 回归。 |
 | M-1 | 中 | **记录口径**：当前成都口径只实现规格表声明的三组互斥（清对、龙七对、幺九），将对/金钩钓/十八罗汉按规格「可与不冲突的其它番型复合」计值；四张同牌（含杠）按「每个四张同牌计一个根」计。若需更严格的复合互斥矩阵，另开 `sichuan-fan-matrix`。 |
-| M-2 | 中 | **记录口径**：`sichuan-scoring` 规定川麻结果 `minimum_fan = None`、`minimum_fan_met = true`，因此 `structural.min_fan` 对川麻引擎是结构描述（与 `requires_lack_suit` 同一层），只写入 `Variant`、由牌局层消费；本 change 不改变川麻起和判定。两处规格文字在归档后分别描述结构字段与结果字段，不构成冲突。 |
+| M-2 | 中 | **记录口径**：`sichuan-scoring` 规定川麻结果 `minimum_fan = None`、`minimum_fan_met = true`，因此 `structural.min_fan` 对川麻引擎不参与计分：配置层按 `sichuan-config` 写入 `Variant::min_fan`，本仓没有牌局层，也没有任何代码消费川麻的该字段。本 change 不改变川麻起和判定；若要让川麻引擎按起和线过滤，须先改 `sichuan-scoring` 的结果字段约定，另开 change。 |
 | L-1 | 低 | **已修**：真实役满入口先校验符数再校验番数，`任意番数 + 34 符` 返回 `InvalidFu`。 |
 | L-2 | 低 | **记录口径**：青天井下真实役满与普通番数走同一连续公式（design §3.3），`--true-yakuman` 在该组合下不改变结果；已在 `rust/README.md` 说明。 |
 | L-3 | 低 | **已修**：国标/川麻专属参数重新放到和牌参数校验之后拒绝；CLI 先做命令与模式合法性检查，再解析配置，恢复旧错误优先级；补库层回归。 |
@@ -280,3 +280,13 @@ WinningHand {
 | L-9 | 低 | **已记录**：`Error::LackSuitRequired` 为增量变体，`Error` 未标记 `#[non_exhaustive]`，proposal 已注明下游需补分支。 |
 | L-10 | 低 | **已修**：补幺九刻子符档测试（明刻 4 符 / 暗刻 8 符，40 符对 50 符）。 |
 | L-11 | 低 | **已隔离**：工作树中的 `docs/` 与 README 的 docs 链接来自并行文档工作流，不纳入本 change 的提交与归档。 |
+
+### 11.2 第二轮复核处置
+
+| ID | 级别 | 处置 |
+| --- | --- | --- |
+| N-1 | 中 | **已修**：CLI 三个命令文件的 `resolve_command` 先行重排已并入提交；`git show HEAD` 与 design 描述一致。 |
+| N-2 | 低 | **已修**：幺九符档测试的算术说明改正；新增「荣和完成的刻子本身是幺九」牌例（40 符对 50 符）。 |
+| N-3 | 低 | **已修**：`analyze_inner` 的变种差异开关收进 `AnalyzeSettings`，参数降为 5 个，去掉 `too_many_arguments` 允许。 |
+| N-4 | 低 | **已修**：M-2 记录改为“配置层写入 `Variant::min_fan`，本仓无牌局层且无消费者”，不再声称由牌局层消费。 |
+| N-5 | 低 | **已修**：QA 证据与 10.5–10.11 勾选在归档前补齐（见 tasks.md 末节）。 |

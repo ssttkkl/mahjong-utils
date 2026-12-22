@@ -118,7 +118,7 @@ fn config_schema_exposes_the_key_with_default_true() {
 
 #[test]
 fn yaochu_ron_winning_pung_uses_the_high_fu_bracket() {
-    // 幺九刻子：明刻 4 符 / 暗刻 8 符。`123m789p111p44m55s` + `5s` 荣和。
+    // 幺九暗刻 111p：明刻口径 4 符 / 暗刻口径 8 符。`123m789p111p44m55s` + `5s` 荣和。
     let tiles = parse_tiles("123m789p111p44m55s").unwrap();
     let args = WinningHandArgs::new(
         Box::leak(tiles.into_boxed_slice()),
@@ -132,7 +132,7 @@ fn yaochu_ron_winning_pung_uses_the_high_fu_bracket() {
         &args.clone().with_options(options_with(true)),
     )
     .unwrap();
-    // 20 + 门清荣和 10 + 111p 明刻 4 + 555s 明刻 2 = 36 → 40 符。
+    // 20 底符 + 门清荣和 10 + 111p 按明刻 4 + 555s 明刻 2 = 36 → 40 符。
     assert_eq!(open.minipoints, Some(40));
 
     let concealed = analyze_winning_hand_with_variant(
@@ -140,7 +140,35 @@ fn yaochu_ron_winning_pung_uses_the_high_fu_bracket() {
         &args.with_options(options_with(false)),
     )
     .unwrap();
-    // 111p 暗刻 8 + 555s 暗刻 4 → 42 → 50 符；暗刻数 2，三暗刻仍不成立。
+    // 111p 暗刻 8 + 555s 暗刻 4 + 30 = 42 → 50 符；暗刻数 2，三暗刻仍不成立。
     assert_eq!(concealed.minipoints, Some(50));
     assert!(!concealed.pattern_ids().contains(&"Sananko"));
+}
+
+#[test]
+fn yaochu_winning_pung_uses_the_high_fu_bracket_for_the_completed_meld() {
+    // 荣和完成的那副刻子本身是幺九：`123m789p222p44m11s` + `1s` 荣和，完成 111s。
+    let tiles = parse_tiles("123m789p222p44m11s").unwrap();
+    let args = WinningHandArgs::new(
+        Box::leak(tiles.into_boxed_slice()),
+        Box::leak(Vec::new().into_boxed_slice()),
+        Tile::parse("1s").unwrap(),
+        false,
+    );
+
+    let open = analyze_winning_hand_with_variant(
+        &Variant::riichi(),
+        &args.clone().with_options(options_with(true)),
+    )
+    .unwrap();
+    // 20 + 门清荣和 10 + 222p 暗刻 4 + 111s 明刻 4 = 38 → 40 符。
+    assert_eq!(open.minipoints, Some(40));
+
+    let concealed = analyze_winning_hand_with_variant(
+        &Variant::riichi(),
+        &args.with_options(options_with(false)),
+    )
+    .unwrap();
+    // 111s 改按暗刻 8：20 + 10 + 4 + 8 = 42 → 50 符。
+    assert_eq!(concealed.minipoints, Some(50));
 }

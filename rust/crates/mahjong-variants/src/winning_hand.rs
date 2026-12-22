@@ -276,10 +276,12 @@ pub fn winning_hand_with_variant(
                 variant,
                 &engine,
                 &ctx,
-                true,
-                true,
-                Some("国标"),
-                false,
+                AnalyzeSettings {
+                    strict_minimum_fan: true,
+                    allow_no_yaku: true,
+                    non_riichi_label: Some("国标"),
+                    detect_limit: false,
+                },
             )
         }
         "riichi" => {
@@ -298,10 +300,12 @@ pub fn winning_hand_with_variant(
                 variant,
                 &engine,
                 &ctx,
-                false,
-                args.options.allow_no_yaku,
-                None,
-                true,
+                AnalyzeSettings {
+                    strict_minimum_fan: false,
+                    allow_no_yaku: args.options.allow_no_yaku,
+                    non_riichi_label: None,
+                    detect_limit: true,
+                },
             )
         }
         "sichuan" => analyze_inner(
@@ -309,10 +313,12 @@ pub fn winning_hand_with_variant(
             variant,
             &SichuanEngine::default(),
             &ScoreContext::default(),
-            true,
-            true,
-            Some("川麻"),
-            false,
+            AnalyzeSettings {
+                strict_minimum_fan: true,
+                allow_no_yaku: true,
+                non_riichi_label: Some("川麻"),
+                detect_limit: false,
+            },
         ),
         other => Err(Error::Unsupported(format!(
             "规则模式 {other} 暂无和牌高层入口"
@@ -343,10 +349,12 @@ pub fn winning_hand_with_config(
                 config.variant(),
                 &engine,
                 &ctx,
-                true,
-                true,
-                Some("国标"),
-                false,
+                AnalyzeSettings {
+                    strict_minimum_fan: true,
+                    allow_no_yaku: true,
+                    non_riichi_label: Some("国标"),
+                    detect_limit: false,
+                },
             )
         }
         "riichi" => {
@@ -369,10 +377,12 @@ pub fn winning_hand_with_config(
                 config.variant(),
                 &engine,
                 &ctx,
-                false,
-                options.allow_no_yaku,
-                None,
-                true,
+                AnalyzeSettings {
+                    strict_minimum_fan: false,
+                    allow_no_yaku: options.allow_no_yaku,
+                    non_riichi_label: None,
+                    detect_limit: true,
+                },
             )
         }
         "sichuan" => {
@@ -385,10 +395,12 @@ pub fn winning_hand_with_config(
                 config.variant(),
                 &engine,
                 &ScoreContext::default(),
-                true,
-                true,
-                Some("川麻"),
-                false,
+                AnalyzeSettings {
+                    strict_minimum_fan: true,
+                    allow_no_yaku: true,
+                    non_riichi_label: Some("川麻"),
+                    detect_limit: false,
+                },
             )
         }
         other => Err(Error::Unsupported(format!(
@@ -415,10 +427,12 @@ pub fn analyze_winning_hand_with_variant(
                 variant,
                 &engine,
                 &ctx,
-                false,
-                true,
-                Some("国标"),
-                false,
+                AnalyzeSettings {
+                    strict_minimum_fan: false,
+                    allow_no_yaku: true,
+                    non_riichi_label: Some("国标"),
+                    detect_limit: false,
+                },
             )
         }
         "riichi" => {
@@ -437,10 +451,12 @@ pub fn analyze_winning_hand_with_variant(
                 variant,
                 &engine,
                 &ctx,
-                false,
-                args.options.allow_no_yaku,
-                None,
-                true,
+                AnalyzeSettings {
+                    strict_minimum_fan: false,
+                    allow_no_yaku: args.options.allow_no_yaku,
+                    non_riichi_label: None,
+                    detect_limit: true,
+                },
             )
         }
         "sichuan" => analyze_inner(
@@ -448,10 +464,12 @@ pub fn analyze_winning_hand_with_variant(
             variant,
             &SichuanEngine::default(),
             &ScoreContext::default(),
-            false,
-            true,
-            Some("川麻"),
-            false,
+            AnalyzeSettings {
+                strict_minimum_fan: false,
+                allow_no_yaku: true,
+                non_riichi_label: Some("川麻"),
+                detect_limit: false,
+            },
         ),
         other => Err(Error::Unsupported(format!(
             "规则模式 {other} 暂无和牌高层入口"
@@ -478,10 +496,12 @@ pub fn analyze_winning_hand_with_config(
                 config.variant(),
                 &engine,
                 &ctx,
-                false,
-                true,
-                Some("国标"),
-                false,
+                AnalyzeSettings {
+                    strict_minimum_fan: false,
+                    allow_no_yaku: true,
+                    non_riichi_label: Some("国标"),
+                    detect_limit: false,
+                },
             )
         }
         "riichi" => {
@@ -504,10 +524,12 @@ pub fn analyze_winning_hand_with_config(
                 config.variant(),
                 &engine,
                 &ctx,
-                false,
-                options.allow_no_yaku,
-                None,
-                true,
+                AnalyzeSettings {
+                    strict_minimum_fan: false,
+                    allow_no_yaku: options.allow_no_yaku,
+                    non_riichi_label: None,
+                    detect_limit: true,
+                },
             )
         }
         "sichuan" => {
@@ -520,10 +542,12 @@ pub fn analyze_winning_hand_with_config(
                 config.variant(),
                 &engine,
                 &ScoreContext::default(),
-                false,
-                true,
-                Some("川麻"),
-                false,
+                AnalyzeSettings {
+                    strict_minimum_fan: false,
+                    allow_no_yaku: true,
+                    non_riichi_label: Some("川麻"),
+                    detect_limit: false,
+                },
             )
         }
         other => Err(Error::Unsupported(format!(
@@ -567,20 +591,28 @@ fn mcr_score_context(args: &WinningHandArgs) -> ScoreContext {
 /// `strict_minimum_fan` 为真时，最优结果低于起和线返回 [`Error::BelowMinimumFan`]；
 /// `allow_no_yaku` 为假且没有任何 `fan > 0` 的役种命中时返回 [`Error::NoYaku`]
 /// （日麻门禁；国标/川麻恒允许，由各自起和线负责）。
-#[allow(clippy::too_many_arguments)]
+/// 通用分析路径的变种差异开关。
+struct AnalyzeSettings {
+    /// 最优结果低于起和线时是否返回 [`Error::BelowMinimumFan`]。
+    strict_minimum_fan: bool,
+    /// 无任何 `fan > 0` 役种命中时是否允许和牌（日麻门禁）。
+    allow_no_yaku: bool,
+    /// 非日麻变种标签：给出时在校验后拒绝宝牌/额外役/日麻选项。
+    non_riichi_label: Option<&'static str>,
+    /// 是否按役满 id 推导 `has_limit`（仅日麻）。
+    detect_limit: bool,
+}
+
 fn analyze_inner(
     args: &WinningHandArgs,
     variant: &Variant,
     engine: &dyn ScoringEngine,
     ctx: &ScoreContext,
-    strict_minimum_fan: bool,
-    allow_no_yaku: bool,
-    non_riichi_label: Option<&str>,
-    detect_limit: bool,
+    settings: AnalyzeSettings,
 ) -> Result<WinningHand, Error> {
     args.validate_with(variant)?;
     // 非日麻专属参数在参数校验之后拒绝，保持旧实现的错误优先级。
-    if let Some(label) = non_riichi_label {
+    if let Some(label) = settings.non_riichi_label {
         validate_non_riichi_args(args, label)?;
     }
 
@@ -604,7 +636,7 @@ fn analyze_inner(
         .next()
         .ok_or_else(|| Error::Unsupported("手牌不构成和牌形".to_owned()))?;
 
-    if strict_minimum_fan {
+    if settings.strict_minimum_fan {
         if let Some(minimum) = result.minimum_fan {
             if result.counted_fan < minimum {
                 return Err(Error::BelowMinimumFan {
@@ -617,13 +649,13 @@ fn analyze_inner(
 
     // 无役判定看役种命中，而不是总番：青天井或宝牌可能让 fan > 0，但没有役仍然不能和。
     let has_yaku = result.patterns.iter().any(|hit| hit.fan > 0);
-    if !has_yaku && !allow_no_yaku {
+    if !has_yaku && !settings.allow_no_yaku {
         return Err(Error::NoYaku);
     }
 
     Ok(WinningHand {
         engine: result.engine,
-        has_limit: detect_limit && result.patterns.iter().any(|hit| is_limit_id(hit.id)),
+        has_limit: settings.detect_limit && result.patterns.iter().any(|hit| is_limit_id(hit.id)),
         shape: best.shape,
         patterns: result.patterns,
         fan: result.fan,
