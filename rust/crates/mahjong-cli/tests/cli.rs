@@ -1906,3 +1906,42 @@ fn efficiency_json_labels_self_view_scope() {
     let value = json(&meld);
     assert_eq!(value["data"]["advance_count_scope"], "self_view");
 }
+
+#[test]
+fn error_json_always_has_limitations_array() {
+    // 无风手牌：无役错误仍保留，但没有局限项时也要给出空数组。
+    let output = run(&[
+        "winning-hand",
+        "123m456m789p11s234s",
+        "--winning-tile",
+        "1s",
+        "--json",
+    ]);
+    assert_eq!(output.status.code(), Some(2));
+    let value = json(&output);
+    assert_eq!(value["error"]["kind"], "usage");
+    assert!(value["error"]["limitations"]
+        .as_array()
+        .expect("limitations 应为数组")
+        .is_empty());
+}
+
+#[test]
+fn winning_hand_sichuan_rejects_winds() {
+    let output = run(&[
+        "winning-hand",
+        "123m456m789m11p234p",
+        "--winning-tile",
+        "4p",
+        "--variant",
+        "sichuan",
+        "--lack-suit",
+        "s",
+        "--seat-wind",
+        "E",
+    ]);
+    assert_eq!(output.status.code(), Some(2));
+    let text = stderr(&output);
+    assert!(text.contains("川麻"), "{text}");
+    assert!(text.contains("--seat-wind"), "{text}");
+}

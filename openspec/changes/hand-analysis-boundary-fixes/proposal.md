@@ -53,7 +53,9 @@
 ## Impact
 
 - 公开 API：`WinningHand`、`WinningHandArgs`、`WinPayment`、`EfficiencyInfo` 增加字段；
-  旧构造与旧字段保留。
+  旧构造与旧字段保留。用结构体字面量构造 `WinningHand` / `WinPayment` 的下游代码会编译失败，
+  需要补新字段。`Error` 新增 `TooManyBonusTiles` 变体；`Error` 未标记 `#[non_exhaustive]`，
+  下游 `match` 需补分支。本仓内已逐处迁移。
 - CLI：成功 JSON additive 字段；失败 JSON 增加 `error.limitations`；旧字段不改名；文本追加局限提示。
 - 不改变日麻/国标/川麻的番值、符数、点数或默认结果；只改变缺失输入时的说明与不适用输入的拒绝。
 - 不做牌局状态、宝牌指示牌、结算或风枚举入口。

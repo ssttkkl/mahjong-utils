@@ -95,11 +95,13 @@ CLI 成功 JSON additive 增加：
 旧字段不改名。文本在末尾追加「局限」段，每项一行，取 `effect`。
 
 失败路径：`CliError` 增加内部字段 `limitations`，`winning-hand` 在调用库前先算出缺失风
-（`WinningHandArgs::missing_wind_inputs`），失败时附带。文本在 `Error: …` 之后输出同样的
-「局限」段；JSON 增加 `error.limitations`。`error.kind` 与退出码不变。
+（`WinningHandArgs::limitations()`），失败时附带。文本在 `Error: …` 之后输出同样的
+「局限」段；JSON 无条件输出 `error.limitations`（无缺失项时为空数组）。
+`error.kind` 与退出码不变。
 
-文案按 CLI 语言本地化：文本段标题与缺失项名称取 `Messages`，影响说明取库里的稳定文案。
-JSON 的 `effect` 使用库内中文文案，与错误消息保持同一来源。
+文案口径：文本段标题与国标总结取 `Messages`（按 `--lang` 本地化），影响说明取库里的稳定中文文案，
+与其余中文错误消息、番种名保持同一来源；JSON 的 `effect` 与文本使用同一文案。
+国标总结只在 `engine = "mcr"` 时追加，避免日麻输出混入国标口径。
 
 ## 5. 低层引擎输入校验（不适用 ≠ 缺失）
 
@@ -112,7 +114,8 @@ JSON 的 `effect` 使用库内中文文案，与错误消息保持同一来源�
 
 - `ctx.bonus_tiles > 0` → `Error::Unsupported("国标计分不接受宝牌")`
 
-高层入口把风传给川麻引擎，使「高层拒绝」和「低层拒绝」同一路径、同一文案。
+高层入口把风传给川麻引擎，使「高层拒绝」和「低层拒绝」同一语义；
+CLI 另在参数层给出明确文案（`--seat-wind` / `--round-wind` 在 sichuan 下不可用）。
 国标高层入口本来就使用 `seat_wind` / `round_wind`（圈风刻/门风刻），不属于不适用输入。
 
 ## 6. 川麻支付字段
@@ -148,6 +151,8 @@ CLI JSON 增加 `advance_count_scope: "self_view"`；文本不强制增加长说
 - 赤五不自动换算；`bonus_tiles` 是调用方加总后的总数。
 - 既有对拍用例 `option_without_counted_limit_caps_at_sanbaiman` 使用 `bonus_tiles = 114_514`，
   超过新上限；改为 `64` 后仍断言 `12_000`（三倍满封顶），断言值不变。旧值与新值记录在 `tasks.md`。
+- 上限校验位于既有手牌校验之后，因此非日麻变种在 `bonus_tiles > 64` 时先报 `TooManyBonusTiles`，
+  而不是「不使用宝牌」；两者都是退出码 2 的输入错误。
 
 ## 9. 既有测试的输入补全
 

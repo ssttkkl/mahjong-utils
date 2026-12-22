@@ -31,7 +31,7 @@ MUST 返回 `LackSuitRequired`；为 `false` 时 MUST 允许缺省。
 #### Scenario: 默认配置缺定缺
 
 - **WHEN** 使用默认 `sichuan-chengdu` 配置分析和牌且未提供定缺
-- **THEN** MUST 返回 `LackSuitRequired`，MUST NOT 返回条件结果
+- **THEN** MUST 返回 `LackSuitRequired`，MUST NOT 当作可忽略项继续分析
 
 ### Requirement: 川麻单局支付结果
 
@@ -45,6 +45,8 @@ MUST 返回 `LackSuitRequired`；为 `false` 时 MUST 允许缺省。
 
 `total_received` MUST 使用饱和乘法，MUST NOT 因溢出回绕。
 旧字段 `total`、`from_discarder`、`from_each` MUST 保持原有数值语义。
+`payment()` 是独立的支付辅助函数，MUST NOT 进入 `SichuanEngine::score` 的返回结果；
+计分结果仍不返回支付矩阵。
 
 #### Scenario: 荣和
 

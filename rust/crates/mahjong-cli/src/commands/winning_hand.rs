@@ -72,6 +72,11 @@ pub fn run(
             "川麻不使用宝牌：--bonus-tiles 在 sichuan 下不可用",
         ));
     }
+    if is_sichuan && (self_wind.is_some() || round_wind.is_some()) {
+        return Err(CliError::usage(
+            "川麻不使用风牌：--seat-wind / --round-wind 在 sichuan 下不可用",
+        ));
+    }
     if is_sichuan && extra_patterns(extra) != ExtraPatterns::default() {
         return Err(CliError::usage(
             "川麻不支持日麻额外役种（--riichi 等开关在 sichuan 下不可用）",

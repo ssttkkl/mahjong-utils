@@ -46,6 +46,23 @@ MUST NOT 新增风枚举入口。
 - **WHEN** 同一手牌给出自风 East、场风 East
 - **THEN** `自风` 与 `场风` MUST 各计 1 番，`limitations` MUST 为空
 
+### Requirement: 宝牌数上限
+
+`WinningHandArgs::validate_with` MUST 在 `bonus_tiles > MAX_BONUS_TILES` 时返回
+`TooManyBonusTiles { count, max }`；`MAX_BONUS_TILES` MUST 为 `64`。
+该上限只用于拒绝明显错误的输入，MUST NOT 解释为规则上限。
+`bonus_tiles` MUST 是调用方加总后的总数；赤五 MUST NOT 自动换算。
+
+#### Scenario: 上限边界
+
+- **WHEN** `bonus_tiles` 为 `0` 或 `64`
+- **THEN** 参数校验 MUST 通过
+
+#### Scenario: 超过上限
+
+- **WHEN** `bonus_tiles` 为 `65`
+- **THEN** MUST 返回 `TooManyBonusTiles { count: 65, max: 64 }`
+
 ## MODIFIED Requirements
 
 ### Requirement: 无役和牌默认拒绝

@@ -174,7 +174,8 @@ impl<'a> WinningHandArgs<'a> {
 
     /// 缺失输入及其影响：只看手牌与副露里实际出现的风牌。
     ///
-    /// 和牌形的分牌全部来自手牌与副露，因此该结果与按和牌形扫描一致。
+    /// 风牌要进入和牌形，手牌或副露里至少已有一张同种风牌（和牌张本身也在手牌中，
+    /// 或为单骑/双碰所需的对子），因此该结果与按和牌形扫描一致。
     /// 便捷入口返回 `NoYaku` / `BelowMinimumFan` 时，调用方也可用它给出同样说明。
     pub fn limitations(&self) -> Vec<AnalysisLimitation> {
         let has_wind = self.tiles.iter().any(|tile| tile.kind().is_wind())
@@ -673,13 +674,13 @@ fn wind_limitations(
     if seat_wind.is_none() {
         limitations.push(AnalysisLimitation {
             input: UnresolvedInput::SeatWind,
-            effect: "未提供自风，按不匹配计算：日麻自风役、连风雀头符与国标门风刻（2 番）未计",
+            effect: "未提供自风，按不匹配计算：日麻自风役、连风雀头符与国标门风刻（2 番）未计；番数与点数可能偏低，国标起和判定可能翻转",
         });
     }
     if round_wind.is_none() {
         limitations.push(AnalysisLimitation {
             input: UnresolvedInput::RoundWind,
-            effect: "未提供场风，按不匹配计算：日麻场风役与国标圈风刻（2 番）未计",
+            effect: "未提供场风，按不匹配计算：日麻场风役与国标圈风刻（2 番）未计；番数与点数可能偏低，国标起和判定可能翻转",
         });
     }
     limitations

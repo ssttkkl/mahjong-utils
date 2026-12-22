@@ -52,7 +52,9 @@ fn riichi_missing_winds_keeps_no_yaku_and_states_limits() {
     let limitations = args.limitations();
     assert!(limitations[0].effect.contains("自风"));
     assert!(limitations[0].effect.contains("不匹配"));
+    assert!(limitations[0].effect.contains("翻转"));
     assert!(limitations[1].effect.contains("场风"));
+    assert!(limitations[1].effect.contains("翻转"));
 }
 
 /// 日麻：缺风时数值不变——`111z` 刻子在没有风时不计自风/场风。
@@ -257,7 +259,7 @@ fn bonus_tiles_upper_bound() {
     );
 }
 
-/// 上限校验在高层入口同样生效，且不改变其他参数的校验顺序。
+/// 上限校验在高层入口同样生效；非日麻变种先报上限，再报「不使用宝牌」。
 #[test]
 fn bonus_tiles_upper_bound_rejects_winning_hand() {
     let tiles = parse("123m456m789p11s234s");

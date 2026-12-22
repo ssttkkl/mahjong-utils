@@ -230,14 +230,22 @@ pub fn winning_hand(
         append_points(&mut out, points, hand.shape.self_draw, msg);
     }
     if !hand.limitations.is_empty() {
-        out.push('\n');
-        out.push_str(&limitations(&hand.limitations, msg));
+        if !out.ends_with("\n\n") {
+            out.push('\n');
+        }
+        out.push_str(&limitations(&hand.limitations, hand.engine == "mcr", msg));
     }
     out
 }
 
 /// 缺失输入说明；列表为空时返回空串。
-pub fn limitations(list: &[mahjong_variants::AnalysisLimitation], msg: &Messages) -> String {
+///
+/// `mcr_rule_note` 只在国标下追加起和翻转的总结，避免日麻输出混入国标口径。
+pub fn limitations(
+    list: &[mahjong_variants::AnalysisLimitation],
+    mcr_rule_note: bool,
+    msg: &Messages,
+) -> String {
     if list.is_empty() {
         return String::new();
     }
@@ -245,7 +253,9 @@ pub fn limitations(list: &[mahjong_variants::AnalysisLimitation], msg: &Messages
     for item in list {
         out.push_str(&format!("  - {}\n", item.effect));
     }
-    out.push_str(&format!("  {}\n", msg.limitation_note));
+    if mcr_rule_note {
+        out.push_str(&format!("  {}\n", msg.limitation_note));
+    }
     out
 }
 

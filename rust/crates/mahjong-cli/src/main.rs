@@ -49,13 +49,11 @@ fn run() -> i32 {
         }
         Err(error) => {
             if cli.json {
-                let mut detail = json!({
+                let detail = json!({
                     "kind": error.kind.as_str(),
                     "message": error.message,
+                    "limitations": render_json::limitations(&error.limitations),
                 });
-                if !error.limitations.is_empty() {
-                    detail["limitations"] = render_json::limitations(&error.limitations);
-                }
                 let value = json!({
                     "command": cli.command.name(),
                     "variant": cli.variant.name(),
@@ -66,7 +64,10 @@ fn run() -> i32 {
             } else {
                 eprintln!("Error: {}", error.message);
                 if !error.limitations.is_empty() {
-                    eprint!("{}", render_text::limitations(&error.limitations, messages));
+                    eprint!(
+                        "{}",
+                        render_text::limitations(&error.limitations, false, messages)
+                    );
                 }
             }
             error.kind.exit_code()

@@ -46,6 +46,17 @@
 - **WHEN** 执行 `mahjong winning-hand 111z222z345m678p99s --winning-tile 9s --variant mcr --lang zh`
 - **THEN** stdout MUST 含 7 番、未达起和与圈风刻/门风刻可能少计的说明
 
+### Requirement: 不适用输入在 CLI 明确拒绝
+
+`--variant sichuan` 下的 `--seat-wind` / `--round-wind` MUST 以退出码 `2` 拒绝，
+错误信息 MUST 指明川麻不使用风牌。`--variant mcr` / `sichuan` 下的 `--bonus-tiles`
+MUST 按既有口径拒绝。MUST NOT 静默忽略这些输入。
+
+#### Scenario: 川麻拒绝风
+
+- **WHEN** 执行 `mahjong winning-hand … --variant sichuan --lack-suit s --seat-wind E`
+- **THEN** 退出码 MUST 为 `2`，错误信息 MUST 含「川麻」与 `--seat-wind`
+
 ### Requirement: 进张 JSON 标注口径
 
 `hand-efficiency` / `meld-efficiency` 的 JSON MUST 增加
