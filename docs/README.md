@@ -100,12 +100,8 @@ cargo run -p mahjong-cli -- rules --variant mcr --lang zh
 
 ## 已知口径不一致
 
-以下三处是文档与代码之间的口径差，读文档时需要留意：
+以下一处是文档与代码之间的口径差，读文档时需要留意：
 
 1. **三元牌编号**：`riichi.rs` 把 `5z` 标为白、`7z` 标为「中」，
    而 `tile.rs` 头部注释与 `tile-model` 主规格写作「东南西北中发白」（即 `5z` 为中）。
-2. **日麻役种数量**：`rust/README.md` 写「44 役种 + 9 额外役」，
-   代码中是 36 个手牌役（23 普通 + 13 役满）加 9 个额外役。
-3. **主规格同步进度**：`openspec/specs/cli/spec.md` 的支持矩阵仍写着 `winning-hand` 不支持川麻，
-   `openspec/specs/riichi-config/spec.md` 仍写「`riichi.*` 八项」，而代码已支持川麻和牌入口与第九项
-   `riichi.ron_winning_pung_open`。对应 delta 在进行中的 change `hand-analysis-completion` 里。
+   当前实现按日麻常用记法（`5z` 白、`6z` 发、`7z` 中），需要统一时另开命名修正 change。
