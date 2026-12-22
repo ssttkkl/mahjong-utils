@@ -116,11 +116,207 @@ fn winning_hand_text_reports_patterns_and_points() {
 }
 
 #[test]
-fn winning_hand_rejects_non_riichi_variant() {
-    let output = run(&["winning-hand", "123m456p789s1122z", "--variant", "mcr"]);
+fn winning_hand_rejects_sichuan_variant() {
+    let output = run(&["winning-hand", "123m456p789s1122z", "--variant", "sichuan"]);
     assert_eq!(output.status.code(), Some(2));
-    assert!(stderr(&output).contains("mcr"), "{}", stderr(&output));
+    assert!(stderr(&output).contains("sichuan"), "{}", stderr(&output));
     assert!(stdout(&output).trim().is_empty());
+}
+
+#[test]
+fn score_rejects_mcr_variant() {
+    let output = run(&["score", "8", "30", "--variant", "mcr"]);
+    assert_eq!(output.status.code(), Some(2));
+    assert!(stderr(&output).contains("MCR"), "{}", stderr(&output));
+}
+
+#[test]
+fn mcr_winning_hand_text_reports_fan_without_minipoints() {
+    let output = run(&[
+        "winning-hand",
+        "555z666z777z123m11p",
+        "--winning-tile",
+        "1p",
+        "--variant",
+        "mcr",
+        "--self-draw",
+        "--lang",
+        "zh",
+    ]);
+    assert!(output.status.success(), "{}", stderr(&output));
+    let text = stdout(&output);
+    assert!(text.contains("规则: mcr"), "{text}");
+    assert!(text.contains("大三元"), "{text}");
+    assert!(text.contains("番数:"), "{text}");
+    assert!(text.contains("计入起和番:"), "{text}");
+    assert!(text.contains("起和线: 8 (已达起和)"), "{text}");
+    assert!(!text.contains("符数"), "{text}");
+    assert!(!text.contains("点"), "{text}");
+}
+
+#[test]
+fn mcr_winning_hand_json_has_engine_and_minimum_fan_fields() {
+    let output = run(&[
+        "winning-hand",
+        "555z666z777z123m11p",
+        "--winning-tile",
+        "1p",
+        "--variant",
+        "mcr",
+        "--self-draw",
+        "--json",
+    ]);
+    assert!(output.status.success(), "{}", stderr(&output));
+    let value = json(&output);
+    assert_eq!(value["variant"], "mcr");
+    let data = &value["data"];
+    assert_eq!(data["engine"], "mcr");
+    assert_eq!(data["minimum_fan"], 8);
+    assert_eq!(data["minimum_fan_met"], true);
+    assert_eq!(data["counted_fan"], data["fan"]);
+    assert!(data["minipoints"].is_null());
+    assert!(data["points"].is_null());
+    let patterns = data["patterns"].as_array().expect("patterns 应为数组");
+    assert!(patterns
+        .iter()
+        .any(|pattern| pattern["name"] == "大三元" && pattern["count"] == 1));
+}
+
+#[test]
+fn mcr_below_minimum_fan_exits_zero_with_flag_false() {
+    let output = run(&[
+        "winning-hand",
+        "123m234m567p789s11z",
+        "--winning-tile",
+        "1z",
+        "--variant",
+        "mcr",
+        "--json",
+    ]);
+    assert!(output.status.success(), "{}", stderr(&output));
+    let value = json(&output);
+    assert_eq!(value["ok"], true);
+    let data = &value["data"];
+    assert_eq!(data["engine"], "mcr");
+    assert_eq!(data["minimum_fan"], 8);
+    assert_eq!(data["minimum_fan_met"], false);
+    assert_eq!(data["counted_fan"], 3);
+    // 低于起和仍保留番种明细。
+    assert!(!data["patterns"].as_array().unwrap().is_empty());
+
+    let output = run(&[
+        "winning-hand",
+        "123m234m567p789s11z",
+        "--winning-tile",
+        "1z",
+        "--variant",
+        "mcr",
+        "--lang",
+        "zh",
+    ]);
+    assert!(output.status.success(), "{}", stderr(&output));
+    assert!(
+        stdout(&output).contains("起和线: 8 (未达起和，不能和牌)"),
+        "{}",
+        stdout(&output)
+    );
+}
+
+#[test]
+fn mcr_flowers_are_listed_and_add_fan_but_not_counted() {
+    let base = run(&[
+        "winning-hand",
+        "147m258p369s234m55m",
+        "--winning-tile",
+        "5m",
+        "--variant",
+        "mcr",
+        "--json",
+    ]);
+    assert!(base.status.success(), "{}", stderr(&base));
+    let with_flowers = run(&[
+        "winning-hand",
+        "147m258p369s234m55m1f2f",
+        "--winning-tile",
+        "5m",
+        "--variant",
+        "mcr",
+        "--json",
+    ]);
+    assert!(with_flowers.status.success(), "{}", stderr(&with_flowers));
+    let base = json(&base);
+    let with_flowers = json(&with_flowers);
+    assert_eq!(
+        with_flowers["data"]["flowers"],
+        serde_json::json!(["1f", "2f"])
+    );
+    // 每张花牌 1 番，计入总番但不计入起和番。
+    assert_eq!(
+        with_flowers["data"]["fan"].as_u64().unwrap(),
+        base["data"]["fan"].as_u64().unwrap() + 2
+    );
+    assert_eq!(
+        with_flowers["data"]["counted_fan"],
+        base["data"]["counted_fan"]
+    );
+    let flower_hits = with_flowers["data"]["patterns"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|pattern| pattern["id"] == "Flower")
+        .count();
+    assert_eq!(flower_hits, 1);
+    let flower = with_flowers["data"]["patterns"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|pattern| pattern["id"] == "Flower")
+        .unwrap();
+    assert_eq!(flower["count"], 2);
+    assert_eq!(flower["fan"], 2);
+}
+
+#[test]
+fn mcr_rejects_bonus_tiles_flower_winning_tile_and_riichi_flags() {
+    let output = run(&[
+        "winning-hand",
+        "555z666z777z123m11p",
+        "--winning-tile",
+        "1p",
+        "--variant",
+        "mcr",
+        "--bonus-tiles",
+        "2",
+    ]);
+    assert_eq!(output.status.code(), Some(2));
+    assert!(stderr(&output).contains("--bonus-tiles"), "{}", stderr(&output));
+
+    let output = run(&[
+        "winning-hand",
+        "555z666z777z123m11p1f",
+        "--winning-tile",
+        "1f",
+        "--variant",
+        "mcr",
+    ]);
+    assert_eq!(output.status.code(), Some(2));
+    assert!(stderr(&output).contains("花牌"), "{}", stderr(&output));
+
+    let output = run(&[
+        "winning-hand",
+        "555z666z777z123m11p",
+        "--winning-tile",
+        "1p",
+        "--variant",
+        "mcr",
+        "--riichi",
+    ]);
+    assert_eq!(output.status.code(), Some(2));
+    assert!(
+        stderr(&output).contains("额外役种"),
+        "{}",
+        stderr(&output)
+    );
 }
 
 #[test]

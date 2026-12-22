@@ -175,7 +175,7 @@ fn parse_rules_file(text: &str, source: &str) -> Result<RuleConfigPatch, CliErro
 
 /// 解析命令的规则模式与定缺约束。
 ///
-/// - `winning-hand` / `score` 只支持日麻；
+/// - `score` 只支持日麻；`winning-hand` 支持日麻与国标；
 /// - 川麻必须给出 `--lack-suit`；
 /// - 其他模式给出 `--lack-suit` 一律拒绝。
 pub fn resolve(
@@ -183,14 +183,19 @@ pub fn resolve(
     lack: Option<SuitArg>,
     command: &'static str,
 ) -> Result<(Variant, Option<Suit>), CliError> {
-    if command == "winning-hand" || command == "score" {
+    if command == "score" {
         if cli.variant != VariantName::Riichi {
             return Err(CliError::usage(format!(
-                "命令 `{command}` 不支持规则模式 `{}`，目前只支持 `riichi`",
+                "命令 `score` 不支持规则模式 `{}`：MCR 无番符点数查询，目前只支持 `riichi`",
                 cli.variant.name()
             )));
         }
         return Ok((Variant::riichi(), None));
+    }
+    if command == "winning-hand" && cli.variant == VariantName::Sichuan {
+        return Err(CliError::usage(
+            "命令 `winning-hand` 不支持规则模式 `sichuan`，支持 `riichi` 与 `mcr`",
+        ));
     }
 
     let lack = match cli.variant {

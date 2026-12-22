@@ -21,6 +21,6 @@ pub use sichuan::{
     SichuanKongRules, SichuanRules,
 };
 pub use winning_hand::{
-    winning_hand, winning_hand_with_config, winning_hand_with_variant, WinningHand,
-    WinningHandArgs, MAX_MELDS,
+    analyze_winning_hand_with_config, analyze_winning_hand_with_variant, winning_hand,
+    winning_hand_with_config, winning_hand_with_variant, WinningHand, WinningHandArgs, MAX_MELDS,
 };

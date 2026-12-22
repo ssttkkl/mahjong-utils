@@ -101,12 +101,12 @@
 
 ### 4.8 CLI
 
-- [ ] 4.8.1 先加失败测试：`winning-hand --variant mcr` 不再退出 2；文本含番种、次数、总番、计入起和番、起和线、花牌。
-- [ ] 4.8.2 先加失败测试：MCR JSON 含 `engine/fan/counted_fan/minimum_fan/minimum_fan_met/flowers/patterns[].count`，`minipoints/points` 为 null。
-- [ ] 4.8.3 先加失败测试：`score --variant mcr` 退出 2；`winning-hand --variant mcr --bonus-tiles 2` 退出 2；`--winning-tile 1f` 退出 2。
-- [ ] 4.8.4 先加失败测试：低于 8 番的 MCR 手牌退出 0，`ok=true`、`minimum_fan_met=false`，文本说明不能和牌。
-- [ ] 4.8.5 实现 `common::resolve` 的 MCR winning-hand 分支、花牌拆分、文本与 JSON 渲染、三语文案。
-- [ ] 4.8.6 更新 CLI 帮助与隐藏别名测试；确认 `score` 行为不变。
+- [x] 4.8.1 先加失败测试：`winning-hand --variant mcr` 不再退出 2；文本含番种、次数、总番、计入起和番、起和线、花牌。
+- [x] 4.8.2 先加失败测试：MCR JSON 含 `engine/fan/counted_fan/minimum_fan/minimum_fan_met/flowers/patterns[].count`，`minipoints/points` 为 null。
+- [x] 4.8.3 先加失败测试：`score --variant mcr` 退出 2；`winning-hand --variant mcr --bonus-tiles 2` 退出 2；`--winning-tile 1f` 退出 2。
+- [x] 4.8.4 先加失败测试：低于 8 番的 MCR 手牌退出 0，`ok=true`、`minimum_fan_met=false`，文本说明不能和牌。
+- [x] 4.8.5 实现 `common::resolve` 的 MCR winning-hand 分支、花牌拆分、文本与 JSON 渲染、三语文案。
+- [x] 4.8.6 更新 CLI 帮助与隐藏别名测试；确认 `score` 行为不变。
 
 ### 4.9 无将向听
 

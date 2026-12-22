@@ -1,11 +1,12 @@
 use mahjong_core::Meld;
 use mahjong_variants::{
-    winning_hand_with_config, ConfigValue, ExtraPatterns, RuleConfigPatch, WinningHandArgs,
+    analyze_winning_hand_with_config, winning_hand_with_config, ConfigValue, ExtraPatterns,
+    RuleConfigPatch, WinningHandArgs,
 };
 
 use super::common;
 use super::Output;
-use crate::args::{parse_wind, Cli, ExtraYakuArgs, RuleOptionArgs};
+use crate::args::{parse_wind, Cli, ExtraYakuArgs, RuleOptionArgs, VariantName};
 use crate::error::CliError;
 use crate::render::messages::Messages;
 use crate::render::{json, text};
@@ -29,18 +30,43 @@ pub fn run(
     let melds = common::parse_melds(melds)?;
     validate_flags(extra, &melds, self_draw)?;
     let tiles = common::parse_tile_list(tiles)?;
+    let is_mcr = cli.variant == VariantName::Mcr;
+    if is_mcr && bonus_tiles > 0 {
+        return Err(CliError::usage(
+            "国标不使用宝牌：--bonus-tiles 在 mcr 下不可用，花牌请直接写在 <tiles> 中，如 1f2f",
+        ));
+    }
+    if is_mcr && extra_patterns(extra) != ExtraPatterns::default() {
+        return Err(CliError::usage(
+            "国标不支持日麻额外役种（--riichi 等开关在 mcr 下不可用）",
+        ));
+    }
     let winning_tile = match winning_tile {
-        Some(text) => common::parse_single_tile(text, &variant.catalog)?,
+        Some(text) => {
+            let tile = common::parse_single_tile(text, &variant.catalog)?;
+            if tile.kind().is_flower() {
+                return Err(CliError::usage(
+                    "和牌张不能是花牌：--winning-tile 请给非花牌，花牌写在 <tiles> 中",
+                ));
+            }
+            tile
+        }
         None => {
-            let normalized = tiles.len() + melds.len() * 3;
+            let normalized = tiles
+                .iter()
+                .filter(|tile| !tile.kind().is_flower())
+                .count()
+                + melds.len() * 3;
             if normalized % 3 == 1 {
                 return Err(CliError::usage(
-                    "13 张手牌必须用 --winning-tile 指定和牌张（14 张时才可缺省取最后一张）",
+                    "13 张手牌必须用 --winning-tile 指定和牌张（14 张时才可缺省取最后一张非花牌）",
                 ));
             }
             *tiles
-                .last()
-                .ok_or_else(|| CliError::usage("手牌为空，无法确定和牌张"))?
+                .iter()
+                .rev()
+                .find(|tile| !tile.kind().is_flower())
+                .ok_or_else(|| CliError::usage("手牌中没有非花牌，无法确定和牌张"))?
         }
     };
     let seat = self_wind.map(parse_wind).transpose()?;
@@ -60,17 +86,26 @@ pub fn run(
             echo.id = config.id.clone();
         }
     }
-    let options = config
-        .riichi_config()
-        .map_err(common::config_error)?
-        .to_options();
+    let options = if is_mcr {
+        Default::default()
+    } else {
+        config
+            .riichi_config()
+            .map_err(common::config_error)?
+            .to_options()
+    };
 
     let args = WinningHandArgs::new(&tiles, &melds, winning_tile, self_draw)
         .with_bonus_tiles(bonus_tiles)
         .with_winds(seat, round)
         .with_extra_patterns(extra_patterns(extra))
         .with_options(options);
-    let result = winning_hand_with_config(&args, &config)?;
+    // CLI 走分析接口：低于起和仍以退出码 0 输出 `minimum_fan_met = false`。
+    let result = if is_mcr {
+        analyze_winning_hand_with_config(&args, &config)?
+    } else {
+        winning_hand_with_config(&args, &config)?
+    };
 
     Ok(Output {
         text: text::winning_hand(&result, &tiles, &melds, winning_tile, bonus_tiles, messages),

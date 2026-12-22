@@ -70,12 +70,12 @@ pub enum Command {
         #[arg(long = "lack-suit", value_enum, value_name = "SUIT")]
         lack_suit: Option<SuitArg>,
     },
-    /// 和牌分析（日麻）
+    /// 和牌分析（日麻/国标）
     #[command(name = "winning-hand")]
     WinningHand {
-        /// 手牌，如 123m456p789s1122z
+        /// 手牌，如 123m456p789s1122z（国标可带花牌，如 1f2f）
         tiles: String,
-        /// 和牌张；14 张时缺省取最后一张
+        /// 和牌张；14 张时缺省取最后一张非花牌
         #[arg(long = "winning-tile", value_name = "TILE")]
         winning_tile: Option<String>,
         /// 自摸

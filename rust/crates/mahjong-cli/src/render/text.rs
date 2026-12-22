@@ -184,7 +184,7 @@ pub fn winning_hand(
     msg: &Messages,
 ) -> String {
     let mut out = String::new();
-    out.push_str(&format!("{}: riichi\n", msg.variant));
+    out.push_str(&format!("{}: {}\n", msg.variant, hand.engine));
     out.push_str(&format_hand(tiles, melds));
     out.push_str("\n\n");
     out.push_str(&format!("{}: {}\n", msg.winning_tile, agari));
@@ -197,13 +197,31 @@ pub fn winning_hand(
     if dora > 0 {
         out.push_str(&format!("{}: {}\n", msg.bonus_tiles, dora));
     }
+    if !hand.flowers.is_empty() {
+        out.push_str(&format!("{}: {}\n", msg.flowers, tiles_text(&hand.flowers)));
+    }
     out.push('\n');
     out.push_str(&format!("{}:\n", msg.patterns));
     for hit in &hand.patterns {
-        out.push_str(&format!("  - {}\n", hit.name));
+        if hit.count > 1 {
+            out.push_str(&format!("  - {} x{}\n", hit.name, hit.count));
+        } else {
+            out.push_str(&format!("  - {}\n", hit.name));
+        }
     }
     out.push('\n');
     out.push_str(&format!("{}: {}\n", msg.fan, hand.fan));
+    if hand.engine == "mcr" {
+        out.push_str(&format!("{}: {}\n", msg.counted_fan, hand.counted_fan));
+        if let Some(minimum) = hand.minimum_fan {
+            let status = if hand.minimum_fan_met {
+                msg.minimum_fan_met
+            } else {
+                msg.minimum_fan_not_met
+            };
+            out.push_str(&format!("{}: {} ({})\n", msg.minimum_fan, minimum, status));
+        }
+    }
     if let Some(minipoints) = hand.minipoints {
         out.push_str(&format!("{}: {}\n", msg.minipoints, minipoints));
     }

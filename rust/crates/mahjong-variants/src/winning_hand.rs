@@ -248,7 +248,7 @@ pub fn winning_hand_with_variant(
     args: &WinningHandArgs,
 ) -> Result<WinningHand, Error> {
     match variant.name {
-        "mcr" => analyze_mcr(args, variant, &McrEngine::default()),
+        "mcr" => analyze_mcr_inner(args, variant, &McrEngine::default(), true),
         "riichi" => analyze_with(args, variant, args.options),
         other => Err(Error::Unsupported(format!(
             "规则模式 {other} 暂无和牌高层入口"
@@ -270,7 +270,46 @@ pub fn winning_hand_with_config(
             let engine = config
                 .mcr_engine()
                 .map_err(|error| Error::Unsupported(error.message))?;
-            analyze_mcr(args, config.variant(), &engine)
+            analyze_mcr_inner(args, config.variant(), &engine, true)
+        }
+        "riichi" => {
+            let riichi = config
+                .riichi_config()
+                .map_err(|error| Error::Unsupported(error.message))?;
+            analyze_with(args, config.variant(), riichi.to_options())
+        }
+        other => Err(Error::Unsupported(format!(
+            "规则模式 {other} 暂无和牌高层入口"
+        ))),
+    }
+}
+
+/// 分析接口（不因低于起和而丢弃结果）：同 [`winning_hand_with_variant`]，
+/// 但最优结果未达到起和线时仍返回，仅 `minimum_fan_met = false`。
+pub fn analyze_winning_hand_with_variant(
+    variant: &Variant,
+    args: &WinningHandArgs,
+) -> Result<WinningHand, Error> {
+    match variant.name {
+        "mcr" => analyze_mcr_inner(args, variant, &McrEngine::default(), false),
+        "riichi" => analyze_with(args, variant, args.options),
+        other => Err(Error::Unsupported(format!(
+            "规则模式 {other} 暂无和牌高层入口"
+        ))),
+    }
+}
+
+/// 按规则配置的分析接口；结构取 `config.variant()`，引擎取配置，低于起和不报错。
+pub fn analyze_winning_hand_with_config(
+    args: &WinningHandArgs,
+    config: &RuleConfig,
+) -> Result<WinningHand, Error> {
+    match config.variant().name {
+        "mcr" => {
+            let engine = config
+                .mcr_engine()
+                .map_err(|error| Error::Unsupported(error.message))?;
+            analyze_mcr_inner(args, config.variant(), &engine, false)
         }
         "riichi" => {
             let riichi = config
@@ -285,10 +324,12 @@ pub fn winning_hand_with_config(
 }
 
 /// 国标和牌分析：校验国标专属参数、枚举和牌形、按起和线取最优结果。
-fn analyze_mcr(
+#[allow(clippy::too_many_arguments)]
+fn analyze_mcr_inner(
     args: &WinningHandArgs,
     variant: &Variant,
     engine: &McrEngine,
+    strict_minimum_fan: bool,
 ) -> Result<WinningHand, Error> {
     args.validate_with(variant)?;
     if args.bonus_tiles > 0 {
@@ -334,12 +375,14 @@ fn analyze_mcr(
         .next()
         .ok_or_else(|| Error::Unsupported("手牌不构成和牌形".to_owned()))?;
 
-    if let Some(minimum) = result.minimum_fan {
-        if result.counted_fan < minimum {
-            return Err(Error::BelowMinimumFan {
-                counted_fan: result.counted_fan,
-                minimum,
-            });
+    if strict_minimum_fan {
+        if let Some(minimum) = result.minimum_fan {
+            if result.counted_fan < minimum {
+                return Err(Error::BelowMinimumFan {
+                    counted_fan: result.counted_fan,
+                    minimum,
+                });
+            }
         }
     }
 
