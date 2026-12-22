@@ -11,9 +11,9 @@
 
 `structural.requires_lack_suit` MUST 只作为牌局层元数据保留在 `Variant::requires_lack_suit`，
 表示开局是否必须声明定缺。分析侧 MUST NOT 读取该字段；川麻分析入口在未给定缺时
-MUST 按手牌里张数最少的一门花色推断（并列按 `m` < `p` < `s`，见 `sichuan-scoring`）。
+MUST 枚举 `m`、`p`、`s` 三种定缺（见 `sichuan-scoring`）。
 该字段 MUST 来自最终生效的 `RuleConfig`，MUST NOT 只读取基础 `Variant::sichuan()`。
-MUST NOT 新增 `structural.infer_lack_suit` 之类的推断开关。
+MUST NOT 新增 `structural.infer_lack_suit` / `structural.enumerate_lack_suit` 之类的开关。
 
 `structural.min_fan` MUST 只写入 `Variant::min_fan`：川麻计分结果按 `sichuan-scoring`
 约定 `minimum_fan = None`、`minimum_fan_met = true`，该字段 MUST NOT 改变番型或总番。
@@ -26,9 +26,9 @@ MUST NOT 新增 `structural.infer_lack_suit` 之类的推断开关。
 #### Scenario: 元数据不改变分析
 
 - **WHEN** 分别用 `structural.requires_lack_suit = true` 与 `false` 的川麻配置分析同一手牌，且都不给定缺
-- **THEN** 两次分析 MUST 得到相同的推断定缺与结果，MUST NOT 因缺省返回 `LackSuitRequired`
+- **THEN** 两次分析 MUST 得到相同的枚举结果，MUST NOT 因缺省返回 `LackSuitRequired`
 
 #### Scenario: CLI 不传定缺
 
 - **WHEN** 使用任一种 `requires_lack_suit` 取值的川麻配置执行 `winning-hand` 且未提供 `--lack-suit`
-- **THEN** 退出码 MUST 为 `0`，输出 MUST 回显推断花色与来源
+- **THEN** 退出码 MUST 为 `0`（除非三门齐全无解），输出 MUST 回显枚举花色与来源
