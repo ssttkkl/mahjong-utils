@@ -1,0 +1,34 @@
+# Sichuan Config Delta
+
+## MODIFIED Requirements
+
+### Requirement: 川麻结构差异可配置
+
+川麻结构默认 MUST 为：108 张、不可吃、七对允许四张同牌、0 番起和。
+`structural.allows_chi`、`structural.requires_lack_suit`、`structural.min_fan`、
+`structural.seven_pairs_allows_quad` MUST 可覆盖。
+修改结构选项 MUST NOT 改变川麻牌集，也 MUST NOT 引入字牌或花牌。
+
+`structural.requires_lack_suit` MUST 只作为牌局层元数据保留在 `Variant::requires_lack_suit`，
+表示开局是否必须声明定缺。分析侧 MUST NOT 读取该字段；川麻分析入口在未给定缺时
+MUST 按手牌里张数最少的一门花色推断（并列按 `m` < `p` < `s`，见 `sichuan-scoring`）。
+该字段 MUST 来自最终生效的 `RuleConfig`，MUST NOT 只读取基础 `Variant::sichuan()`。
+MUST NOT 新增 `structural.infer_lack_suit` 之类的推断开关。
+
+`structural.min_fan` MUST 只写入 `Variant::min_fan`：川麻计分结果按 `sichuan-scoring`
+约定 `minimum_fan = None`、`minimum_fan_met = true`，该字段 MUST NOT 改变番型或总番。
+
+#### Scenario: 允许吃
+
+- **WHEN** 覆盖 `structural.allows_chi = true`
+- **THEN** 川麻分析入口 MUST 允许吃牌形成的副露，但牌集仍 MUST 为 108 张
+
+#### Scenario: 元数据不改变分析
+
+- **WHEN** 分别用 `structural.requires_lack_suit = true` 与 `false` 的川麻配置分析同一手牌，且都不给定缺
+- **THEN** 两次分析 MUST 得到相同的推断定缺与结果，MUST NOT 因缺省返回 `LackSuitRequired`
+
+#### Scenario: CLI 不传定缺
+
+- **WHEN** 使用任一种 `requires_lack_suit` 取值的川麻配置执行 `winning-hand` 且未提供 `--lack-suit`
+- **THEN** 退出码 MUST 为 `0`，输出 MUST 回显推断花色与来源
