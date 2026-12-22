@@ -7,7 +7,10 @@
 use std::collections::BTreeMap;
 use std::fmt;
 
-use mahjong_core::Variant;
+use mahjong_core::{
+    hand_efficiency, meld_efficiency, EfficiencyInfo, Error, Hand, HandContext, MeldEfficiency,
+    MeldEfficiencyOptions, Tile, Variant,
+};
 
 use crate::mcr::{McrConfig, McrEngine};
 use crate::riichi::RiichiConfig;
@@ -614,6 +617,27 @@ fn int_value(value: &ConfigValue) -> i64 {
 /// CLI 分析入口是否支持该变种的计分引擎（国标暂不支持）。
 pub fn engine_available_for_analysis(variant_name: &str) -> bool {
     variant_name != "mcr"
+}
+
+/// 按规则配置的向听分析：结构字段（七对四张同牌等）取 `config.variant`。
+pub fn hand_efficiency_with_config(
+    hand: &Hand,
+    config: &RuleConfig,
+    ctx: &HandContext,
+) -> Result<EfficiencyInfo, Error> {
+    hand_efficiency(hand, config.variant(), ctx)
+}
+
+/// 按规则配置的副露机会分析：是否允许吃由 `config.variant.allows_chi` 与
+/// `options.allow_chow` 共同决定，牌集仍取 `config.variant`。
+pub fn meld_efficiency_with_config(
+    hand: &Hand,
+    chance: Tile,
+    config: &RuleConfig,
+    ctx: &HandContext,
+    options: &MeldEfficiencyOptions,
+) -> Result<MeldEfficiency, Error> {
+    meld_efficiency(hand, chance, config.variant(), ctx, options)
 }
 
 const INT_FAN_RANGE: OptionKind = OptionKind::Int { min: 0, max: 255 };

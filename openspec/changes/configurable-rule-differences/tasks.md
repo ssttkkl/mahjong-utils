@@ -39,13 +39,13 @@
 
 ## 5. 构建：日麻适配
 
-- [ ] 5.1.1 先写失败测试：`RiichiConfig::default()` 与 `WinningHandOptions::DEFAULT` 八字段相等
-- [ ] 5.1.2 实现 `RiichiConfig` 与 `WinningHandOptions` 双向映射
-- [ ] 5.1.3 将 `riichi.*` 八个 key 接入现有日麻分析路径
-- [ ] 5.1.4 接入日麻结构选项：`min_fan`、`allows_chi`、`requires_lack_suit`、
+- [x] 5.1.1 先写失败测试：`RiichiConfig::default()` 与 `WinningHandOptions::DEFAULT` 八字段相等
+- [x] 5.1.2 实现 `RiichiConfig` 与 `WinningHandOptions` 双向映射
+- [x] 5.1.3 将 `riichi.*` 八个 key 接入现有日麻分析路径
+- [x] 5.1.4 接入日麻结构选项：`min_fan`、`allows_chi`、`requires_lack_suit`、
   `seven_pairs_allows_quad`
-- [ ] 5.1.5 加食断、切上、累计/多倍/复合、连风雀头、青天井、无役和牌回归
-- [ ] 5.1.6 跑既有 `parity_*` 和 `riichi` 测试，断言默认数值不变
+- [x] 5.1.5 加食断、切上、累计/多倍/复合、连风雀头、青天井、无役和牌回归
+- [x] 5.1.6 跑既有 `parity_*` 和 `riichi` 测试，断言默认数值不变
 
 ## 6. 构建：川麻适配
 

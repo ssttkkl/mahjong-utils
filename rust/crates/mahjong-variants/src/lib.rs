@@ -7,9 +7,9 @@ pub mod sichuan;
 pub mod winning_hand;
 
 pub use config::{
-    engine_available_for_analysis, ConfigError, ConfigErrorKind, ConfigValue, EngineConfig,
-    OptionKind, RuleConfig, RuleConfigPatch, RuleOptionSpec, MCR_SPECS, PRESET_NAMES, RIICHI_SPECS,
-    SICHUAN_SPECS,
+    engine_available_for_analysis, hand_efficiency_with_config, meld_efficiency_with_config,
+    ConfigError, ConfigErrorKind, ConfigValue, EngineConfig, OptionKind, RuleConfig,
+    RuleConfigPatch, RuleOptionSpec, MCR_SPECS, PRESET_NAMES, RIICHI_SPECS, SICHUAN_SPECS,
 };
 pub use mcr::{McrConfig, McrContext, McrEngine};
 pub use riichi::{
@@ -20,4 +20,6 @@ pub use sichuan::{
     kong_payment, kong_payment_with, payment, KongKind, SichuanConfig, SichuanEngine, SichuanFans,
     SichuanKongRules, SichuanRules,
 };
-pub use winning_hand::{winning_hand, WinningHand, WinningHandArgs, MAX_MELDS};
+pub use winning_hand::{
+    winning_hand, winning_hand_with_config, WinningHand, WinningHandArgs, MAX_MELDS,
+};

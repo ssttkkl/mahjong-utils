@@ -9,6 +9,7 @@ use mahjong_core::{
     Tile, TileKind, Variant, WinningShape,
 };
 
+use crate::config::RuleConfig;
 use crate::riichi::{is_limit_id, ExtraPatterns, RiichiEngine, WinningHandOptions};
 
 /// 副露组数上限，对应 冻结基线 `WinningHandArgs.validate` 的 `melds.size > 4` 判定。
@@ -117,6 +118,11 @@ impl<'a> WinningHandArgs<'a> {
     /// 与底层 [`mahjong_core::Variant::validate`] 的收集式校验不同，本入口只返回
     /// 顺序上的第一条错误（冻结基线的 `WinningHandArgs.validate` 会收集全部错误项）。
     pub fn validate(&self) -> Result<(), Error> {
+        self.validate_with(&Variant::riichi())
+    }
+
+    /// 按指定规则校验参数；牌集随规则变化，其余校验顺序不变。
+    pub fn validate_with(&self, variant: &Variant) -> Result<(), Error> {
         if self.tiles.is_empty() {
             return Err(Error::InvalidTileCount(0));
         }
@@ -137,8 +143,8 @@ impl<'a> WinningHandArgs<'a> {
             return Err(Error::WinningTileNotInHand(self.winning_tile));
         }
 
-        let catalog = Variant::riichi().catalog;
-        let used = self.hand().used_counts(&catalog)?;
+        let catalog = &variant.catalog;
+        let used = self.hand().used_counts(catalog)?;
         for (dense, count) in used.iter().enumerate() {
             let copies = catalog.copies(dense);
             if *count > u16::from(copies) {
@@ -196,14 +202,36 @@ impl WinningHand {
 ///
 /// 手牌不构成和牌形时返回 [`Error::Unsupported`]，对应 冻结基线的 `shantenNotWinningHand`。
 pub fn winning_hand(args: &WinningHandArgs) -> Result<WinningHand, Error> {
-    args.validate()?;
+    analyze_with(args, &Variant::riichi(), args.options)
+}
 
-    let variant = Variant::riichi();
+/// 按规则配置的和牌分析。
+///
+/// 结构（牌集、和牌形态、七对四张同牌等）取 `config.variant`，计分开关取
+/// `config` 的 `RiichiConfig`；`args.options` 不再生效。变种不匹配时返回
+/// [`Error::Unsupported`]，不会静默回退到默认配置。
+pub fn winning_hand_with_config(
+    args: &WinningHandArgs,
+    config: &RuleConfig,
+) -> Result<WinningHand, Error> {
+    let riichi = config
+        .riichi_config()
+        .map_err(|error| Error::Unsupported(error.message))?;
+    analyze_with(args, config.variant(), riichi.to_options())
+}
+
+fn analyze_with(
+    args: &WinningHandArgs,
+    variant: &Variant,
+    options: WinningHandOptions,
+) -> Result<WinningHand, Error> {
+    args.validate_with(variant)?;
+
     let shapes = winning_shapes(
         &args.hand(),
         args.winning_tile,
         args.self_draw,
-        &variant,
+        variant,
         &HandContext::default(),
     )?;
     if shapes.is_empty() {
@@ -211,7 +239,7 @@ pub fn winning_hand(args: &WinningHandArgs) -> Result<WinningHand, Error> {
     }
 
     let engine = RiichiEngine {
-        options: args.options,
+        options,
         extra_patterns: args.extra_patterns,
     };
     let ctx = ScoreContext {
@@ -232,7 +260,7 @@ pub fn winning_hand(args: &WinningHandArgs) -> Result<WinningHand, Error> {
 
     // 无役判定看役种命中，而不是总番：青天井或宝牌可能让 fan > 0，但没有役仍然不能和。
     let has_yaku = result.patterns.iter().any(|hit| hit.fan > 0);
-    if !has_yaku && !args.options.allow_no_yaku {
+    if !has_yaku && !options.allow_no_yaku {
         return Err(Error::NoYaku);
     }
 
