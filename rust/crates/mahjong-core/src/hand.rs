@@ -90,11 +90,10 @@ impl Hand {
         self.tiles.len() + self.melds.len() * 3
     }
 
-    /// 按三门花色中张数最少的一门推断定缺；并列按 `m` < `p` < `s` 取第一个。
+    /// 手牌与副露里每门数牌的张数，顺序为 `m`、`p`、`s`。
     ///
-    /// 统计手牌与副露的全部牌；花牌与字牌不参与计数。空手牌返回 `None`。
-    /// 只做枚举，不返回并列候选。
-    pub fn infer_lack_suit(&self) -> Result<Option<Suit>, Error> {
+    /// 花牌与字牌不参与计数。定缺枚举只依赖这里的三门张数。
+    pub fn suit_counts(&self) -> Result<[u32; 3], Error> {
         let mut counts = [0u32; 3];
         for tile in self.all_tiles()? {
             let suit = tile.kind().suit();
@@ -102,16 +101,7 @@ impl Hand {
                 counts[suit.index() as usize] += 1;
             }
         }
-        if counts.iter().all(|count| *count == 0) {
-            return Ok(None);
-        }
-        let mut best = 0usize;
-        for (index, count) in counts.iter().enumerate().skip(1) {
-            if *count < counts[best] {
-                best = index;
-            }
-        }
-        Ok(Some(Suit::SUITED[best]))
+        Ok(counts)
     }
 
     /// 门清牌与副露的全部牌。副露组成非法时返回错误，不展开残缺面子。
