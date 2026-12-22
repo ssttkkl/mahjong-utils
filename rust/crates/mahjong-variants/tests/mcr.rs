@@ -60,3 +60,30 @@ fn no_fan_fallback() {
     let result = score("123m456p789s11z234s", "4s", &engine);
     assert!(result.fan >= 1, "任何和牌都应给出番值，实际 {}", result.fan);
 }
+
+#[test]
+fn fan_table_has_81_unique_entries_in_expected_groups() {
+    use mahjong_variants::FAN_TABLE;
+    assert_eq!(FAN_TABLE.len(), 81, "番表必须恰含 81 项");
+    let mut ids: Vec<&str> = FAN_TABLE.iter().map(|item| item.id).collect();
+    ids.sort_unstable();
+    ids.dedup();
+    assert_eq!(ids.len(), 81, "番种 id 必须唯一");
+    let groups = [88u16, 64, 48, 32, 24, 16, 12, 8, 6, 4, 2, 1];
+    let expected = [7usize, 6, 2, 3, 9, 6, 5, 9, 7, 4, 10, 13];
+    for (value, count) in groups.into_iter().zip(expected) {
+        assert_eq!(
+            FAN_TABLE.iter().filter(|item| item.value == value).count(),
+            count,
+            "{value} 番应有 {count} 项"
+        );
+    }
+}
+
+#[test]
+fn pattern_hit_count_is_one_for_riichi_and_sichuan() {
+    // PatternHit::new 默认 count = 1（日麻/川麻构造路径）。
+    let hit = mahjong_core::PatternHit::new("Riichi", "立直", 1);
+    assert_eq!(hit.count, 1);
+    assert_eq!(hit.with_count(3).count, 3);
+}

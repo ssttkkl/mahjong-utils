@@ -11,7 +11,7 @@ pub use config::{
     ConfigError, ConfigErrorKind, ConfigValue, EngineConfig, OptionKind, RuleConfig,
     RuleConfigPatch, RuleOptionSpec, MCR_SPECS, PRESET_NAMES, RIICHI_SPECS, SICHUAN_SPECS,
 };
-pub use mcr::{McrConfig, McrContext, McrEngine};
+pub use mcr::{FanSpec, McrConfig, McrContext, McrEngine, FAN_TABLE};
 pub use riichi::{
     is_limit_id, points_by_fan_minipoints, points_by_fan_minipoints_with, ExtraPatterns,
     PointOptions, RiichiConfig, RiichiEngine, WinningHandOptions, LIMIT_IDS,

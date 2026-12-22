@@ -70,6 +70,124 @@ impl McrConfig {
     }
 }
 
+/// 国标番种表的一项：稳定标识、显示名与番值。
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct FanSpec {
+    pub id: &'static str,
+    pub name: &'static str,
+    pub value: u16,
+}
+
+const fn fan(id: &'static str, name: &'static str, value: u16) -> FanSpec {
+    FanSpec { id, name, value }
+}
+
+/// 国标 81 番种表：番值的单一来源，判定函数不得内联另一份番值常量。
+pub const FAN_TABLE: &[FanSpec] = &[
+    // 88 番
+    fan("BigFourWinds", "大四喜", 88),
+    fan("BigThreeDragons", "大三元", 88),
+    fan("AllGreen", "绿一色", 88),
+    fan("NineGates", "九莲宝灯", 88),
+    fan("FourKongs", "四杠", 88),
+    fan("SevenConsecutivePairs", "连七对", 88),
+    fan("ThirteenOrphans", "十三幺", 88),
+    // 64 番
+    fan("AllTerminals", "清幺九", 64),
+    fan("SmallFourWinds", "小四喜", 64),
+    fan("SmallThreeDragons", "小三元", 64),
+    fan("AllHonors", "字一色", 64),
+    fan("FourConcealedPungs", "四暗刻", 64),
+    fan("OneSuitDoubleDragon", "一色双龙会", 64),
+    // 48 番
+    fan("QuadrupleChow", "一色四同顺", 48),
+    fan("FourConsecutivePungs", "一色四节高", 48),
+    // 32 番
+    fan("FourStepChow", "一色四步高", 32),
+    fan("ThreeKongs", "三杠", 32),
+    fan("AllTerminalsHonors", "混幺九", 32),
+    // 24 番
+    fan("SevenPairs", "七对", 24),
+    fan("SevenHonors", "七星不靠", 24),
+    fan("AllEvenPungs", "全双刻", 24),
+    fan("FullFlush", "清一色", 24),
+    fan("PureTripleChow", "一色三同顺", 24),
+    fan("PureShiftedPungs", "一色三节高", 24),
+    fan("UpperTiles", "全大", 24),
+    fan("MiddleTiles", "全中", 24),
+    fan("LowerTiles", "全小", 24),
+    // 16 番
+    fan("PureStraight", "清龙", 16),
+    fan("ThreeSuitDoubleDragon", "三色双龙会", 16),
+    fan("PureShiftedChows", "一色三步高", 16),
+    fan("AllFives", "全带五", 16),
+    fan("TriplePung", "三同刻", 16),
+    fan("ThreeConcealedPungs", "三暗刻", 16),
+    // 12 番
+    fan("LesserHonorsKnitted", "全不靠", 12),
+    fan("KnittedStraight", "组合龙", 12),
+    fan("BiggerThanFive", "大于五", 12),
+    fan("SmallerThanFive", "小于五", 12),
+    fan("ThreeWindPungs", "三风刻", 12),
+    // 8 番
+    fan("MixedStraight", "花龙", 8),
+    fan("ReversibleTiles", "推不倒", 8),
+    fan("MixedTripleChow", "三色三同顺", 8),
+    fan("MixedShiftedPungs", "三色三节高", 8),
+    fan("NoFan", "无番和", 8),
+    fan("LastTileDraw", "妙手回春", 8),
+    fan("LastTileDiscard", "海底捞月", 8),
+    fan("KongBlossom", "杠上开花", 8),
+    fan("RobbingKong", "抢杠和", 8),
+    // 6 番
+    fan("AllPungs", "碰碰和", 6),
+    fan("HalfFlush", "混一色", 6),
+    fan("MixedShiftedChows", "三色三步高", 6),
+    fan("FiveGates", "五门齐", 6),
+    fan("AllClaims", "全求人", 6),
+    fan("TwoConcealedKongs", "双暗杠", 6),
+    fan("TwoDragonPungs", "双箭刻", 6),
+    // 4 番
+    fan("TerminalHonorsEachSet", "全带幺", 4),
+    fan("FullyConcealedSelfDraw", "不求人", 4),
+    fan("TwoOpenKongs", "双明杠", 4),
+    fan("LastTile", "和绝张", 4),
+    // 2 番
+    fan("DragonPung", "箭刻", 2),
+    fan("SeatWind", "门风刻", 2),
+    fan("RoundWind", "圈风刻", 2),
+    fan("ConcealedHand", "门前清", 2),
+    fan("AllChows", "平和", 2),
+    fan("TileHog", "四归一", 2),
+    fan("DoublePung", "双同刻", 2),
+    fan("TwoConcealedPungs", "双暗刻", 2),
+    fan("ConcealedKong", "暗杠", 2),
+    fan("AllSimples", "断幺", 2),
+    // 1 番
+    fan("PureDoubleChow", "一般高", 1),
+    fan("MixedDoubleChow", "喜相逢", 1),
+    fan("ShortStraight", "连六", 1),
+    fan("TwoTerminalChows", "老少副", 1),
+    fan("TerminalPung", "幺九刻", 1),
+    fan("OpenKong", "明杠", 1),
+    fan("OneVoidedSuit", "缺一门", 1),
+    fan("NoHonors", "无字", 1),
+    fan("EdgeWait", "边张", 1),
+    fan("ClosedWait", "坎张", 1),
+    fan("SingleWait", "单钓将", 1),
+    fan("SelfDrawn", "自摸", 1),
+    fan("Flower", "花牌", 1),
+];
+
+/// 按 id 从番表取番种；判定函数不得内联番值。
+fn spec(id: &str) -> FanSpec {
+    FAN_TABLE
+        .iter()
+        .find(|item| item.id == id)
+        .copied()
+        .unwrap_or_else(|| panic!("番表缺少番种：{id}"))
+}
+
 #[derive(Clone, PartialEq, Eq, Debug)]
 struct Fan {
     id: &'static str,
@@ -77,8 +195,13 @@ struct Fan {
     value: u16,
 }
 
-fn fan(id: &'static str, name: &'static str, value: u16) -> Fan {
-    Fan { id, name, value }
+fn fan_of(id: &'static str) -> Fan {
+    let spec = spec(id);
+    Fan {
+        id: spec.id,
+        name: spec.name,
+        value: spec.value,
+    }
 }
 
 impl ScoringEngine for McrEngine {
@@ -98,7 +221,7 @@ impl ScoringEngine for McrEngine {
         let fans = collect_fans(shape, mcr_ctx, score_ctx);
         let mut selected = select_max_weight(fans);
         if selected.is_empty() {
-            selected.push(fan("NoFan", "无番和", 8));
+            selected.push(fan_of("NoFan"));
         }
         let total: u16 = selected.iter().map(|item| item.value).sum();
 
@@ -133,171 +256,171 @@ fn collect_fans(shape: &WinningShape, ctx: McrContext, score: &ScoreContext) -> 
 
     // ===== 88 番 =====
     if kotsu.iter().filter(|kind| kind.is_wind()).count() == 4 {
-        push(fan("BigFourWinds", "大四喜", 88));
+        push(fan_of("BigFourWinds"));
     }
     if kotsu.iter().filter(|kind| kind.is_dragon()).count() == 3 {
-        push(fan("BigThreeDragons", "大三元", 88));
+        push(fan_of("BigThreeDragons"));
     }
     if all_tiles(&|kind| {
         (kind.suit() == Suit::Bamboo && matches!(kind.rank(), 2 | 3 | 4 | 6 | 8))
             || (kind.is_honor() && kind.rank() == 6)
     }) {
-        push(fan("AllGreen", "绿一色", 88));
+        push(fan_of("AllGreen"));
     }
     if is_pure_nine_gates(shape) {
-        push(fan("NineGates", "九莲宝灯", 88));
+        push(fan_of("NineGates"));
     }
     if kans == 4 {
-        push(fan("FourKongs", "四杠", 88));
+        push(fan_of("FourKongs"));
     }
     if is_seven_consecutive_pairs(shape) {
-        push(fan("SevenConsecutivePairs", "连七对", 88));
+        push(fan_of("SevenConsecutivePairs"));
     }
     if is_thirteen_orphans {
-        push(fan("ThirteenOrphans", "十三幺", 88));
+        push(fan_of("ThirteenOrphans"));
     }
 
     // ===== 64 番 =====
     if all_tiles(&|kind| kind.is_terminal()) {
-        push(fan("AllTerminals", "清幺九", 64));
+        push(fan_of("AllTerminals"));
     }
     let wind_kotsu = kotsu.iter().filter(|kind| kind.is_wind()).count();
     if wind_kotsu == 3 && shape.pair_kind().is_some_and(|kind| kind.is_wind()) {
-        push(fan("SmallFourWinds", "小四喜", 64));
+        push(fan_of("SmallFourWinds"));
     }
     let dragon_kotsu = kotsu.iter().filter(|kind| kind.is_dragon()).count();
     if dragon_kotsu == 2 && shape.pair_kind().is_some_and(|kind| kind.is_dragon()) {
-        push(fan("SmallThreeDragons", "小三元", 64));
+        push(fan_of("SmallThreeDragons"));
     }
     if all_tiles(&|kind| kind.is_honor()) {
-        push(fan("AllHonors", "字一色", 64));
+        push(fan_of("AllHonors"));
     }
     if concealed_kotsu == 4 {
-        push(fan("FourConcealedPungs", "四暗刻", 64));
+        push(fan_of("FourConcealedPungs"));
     }
     if is_one_suit_double_dragon(shape) {
-        push(fan("OneSuitDoubleDragon", "一色双龙会", 64));
+        push(fan_of("OneSuitDoubleDragon"));
     }
 
     // ===== 48 番 =====
     if is_four_identical_chows(shape) {
-        push(fan("QuadrupleChow", "一色四同顺", 48));
+        push(fan_of("QuadrupleChow"));
     }
     if is_four_consecutive_pungs(shape) {
-        push(fan("FourConsecutivePungs", "一色四节高", 48));
+        push(fan_of("FourConsecutivePungs"));
     }
 
     // ===== 32 番 =====
     if is_four_step_chows(shape) {
-        push(fan("FourStepChow", "一色四步高", 32));
+        push(fan_of("FourStepChow"));
     }
     if kans == 3 {
-        push(fan("ThreeKongs", "三杠", 32));
+        push(fan_of("ThreeKongs"));
     }
     if all_tiles(&|kind| kind.is_terminal_or_honor()) && !all_tiles(&|kind| kind.is_terminal()) {
-        push(fan("AllTerminalsHonors", "混幺九", 32));
+        push(fan_of("AllTerminalsHonors"));
     }
 
     // ===== 24 番 =====
     if is_seven_pairs {
-        push(fan("SevenPairs", "七对", 24));
+        push(fan_of("SevenPairs"));
     }
     if !is_seven_pairs && shape.is_all_pungs() && all_tiles(&|kind| kind.rank() % 2 == 0) {
-        push(fan("AllEvenPungs", "全双刻", 24));
+        push(fan_of("AllEvenPungs"));
     }
     if suit_count == 1 && !shape.has_honor() && !is_thirteen_orphans {
-        push(fan("FullFlush", "清一色", 24));
+        push(fan_of("FullFlush"));
     }
     if is_three_identical_chows(shape) {
-        push(fan("PureTripleChow", "一色三同顺", 24));
+        push(fan_of("PureTripleChow"));
     }
     if is_three_consecutive_pungs(shape) {
-        push(fan("PureShiftedPungs", "一色三节高", 24));
+        push(fan_of("PureShiftedPungs"));
     }
     if all_tiles(&|kind| kind.rank() >= 7 && !kind.is_honor()) && !shape.has_honor() {
-        push(fan("UpperTiles", "全大", 24));
+        push(fan_of("UpperTiles"));
     }
     if all_tiles(&|kind| matches!(kind.rank(), 4..=6) && !kind.is_honor()) && !shape.has_honor() {
-        push(fan("MiddleTiles", "全中", 24));
+        push(fan_of("MiddleTiles"));
     }
     if all_tiles(&|kind| kind.rank() <= 3 && !kind.is_honor()) && !shape.has_honor() {
-        push(fan("LowerTiles", "全小", 24));
+        push(fan_of("LowerTiles"));
     }
 
     // ===== 16 番 =====
     if is_pure_straight(shape) {
-        push(fan("PureStraight", "清龙", 16));
+        push(fan_of("PureStraight"));
     }
     if is_three_suit_double_dragon(shape) {
-        push(fan("ThreeSuitDoubleDragon", "三色双龙会", 16));
+        push(fan_of("ThreeSuitDoubleDragon"));
     }
     if is_three_step_chows(shape) {
-        push(fan("PureShiftedChows", "一色三步高", 16));
+        push(fan_of("PureShiftedChows"));
     }
     if melds
         .iter()
         .all(|meld| meld.tiles().iter().any(|tile| tile.kind().rank() == 5))
         && shape.pair_kind().is_some_and(|kind| kind.rank() == 5)
     {
-        push(fan("AllFives", "全带五", 16));
+        push(fan_of("AllFives"));
     }
     if is_three_suited_pungs(shape) {
-        push(fan("TriplePung", "三同刻", 16));
+        push(fan_of("TriplePung"));
     }
     if concealed_kotsu == 3 {
-        push(fan("ThreeConcealedPungs", "三暗刻", 16));
+        push(fan_of("ThreeConcealedPungs"));
     }
 
     // ===== 12 番 =====
     if all_tiles(&|kind| kind.rank() >= 6 && !kind.is_honor()) && !shape.has_honor() {
-        push(fan("BiggerThanFive", "大于五", 12));
+        push(fan_of("BiggerThanFive"));
     }
     if all_tiles(&|kind| kind.rank() <= 4 && !kind.is_honor()) && !shape.has_honor() {
-        push(fan("SmallerThanFive", "小于五", 12));
+        push(fan_of("SmallerThanFive"));
     }
     if wind_kotsu == 3 {
-        push(fan("ThreeWindPungs", "三风刻", 12));
+        push(fan_of("ThreeWindPungs"));
     }
 
     // ===== 8 番 =====
     if is_mixed_straight(shape) {
-        push(fan("MixedStraight", "花龙", 8));
+        push(fan_of("MixedStraight"));
     }
     if all_tiles(&is_reversible_tile) {
-        push(fan("ReversibleTiles", "推不倒", 8));
+        push(fan_of("ReversibleTiles"));
     }
     if is_three_suited_chows(shape) {
-        push(fan("MixedTripleChow", "三色三同顺", 8));
+        push(fan_of("MixedTripleChow"));
     }
     if is_mixed_shifted_pungs(shape) {
-        push(fan("MixedShiftedPungs", "三色三节高", 8));
+        push(fan_of("MixedShiftedPungs"));
     }
     if ctx.after_kan {
-        push(fan("KongBlossom", "杠上开花", 8));
+        push(fan_of("KongBlossom"));
     }
     if ctx.robbing_kan {
-        push(fan("RobbingKong", "抢杠和", 8));
+        push(fan_of("RobbingKong"));
     }
     if ctx.last_tile {
         if ctx.self_draw {
-            push(fan("LastTileDraw", "妙手回春", 8));
+            push(fan_of("LastTileDraw"));
         } else {
-            push(fan("LastTileDiscard", "海底捞月", 8));
+            push(fan_of("LastTileDiscard"));
         }
     }
 
     // ===== 6 番 =====
     if !is_seven_pairs && shape.is_all_pungs() && !is_thirteen_orphans {
-        push(fan("AllPungs", "碰碰和", 6));
+        push(fan_of("AllPungs"));
     }
     if suit_count == 1 && shape.has_honor() {
-        push(fan("HalfFlush", "混一色", 6));
+        push(fan_of("HalfFlush"));
     }
     if is_mixed_shifted_chows(shape) {
-        push(fan("MixedShiftedChows", "三色三步高", 6));
+        push(fan_of("MixedShiftedChows"));
     }
     if has_five_gates(shape) {
-        push(fan("FiveGates", "五门齐", 6));
+        push(fan_of("FiveGates"));
     }
     if melds.iter().all(|meld| !meld.tiles().is_empty())
         && !shape.self_draw
@@ -306,17 +429,17 @@ fn collect_fans(shape: &WinningShape, ctx: McrContext, score: &ScoreContext) -> 
             .iter()
             .all(|meld| meld.source == mahjong_core::MeldSource::Melded)
     {
-        push(fan("AllClaims", "全求人", 6));
+        push(fan_of("AllClaims"));
     }
     let double_ankan = melds
         .iter()
         .filter(|meld| meld.kind == mahjong_core::MeldSlotKind::ConcealedKong)
         .count();
     if double_ankan == 2 {
-        push(fan("TwoConcealedKongs", "双暗杠", 6));
+        push(fan_of("TwoConcealedKongs"));
     }
     if dragon_kotsu == 2 {
-        push(fan("TwoDragonPungs", "双箭刻", 6));
+        push(fan_of("TwoDragonPungs"));
     }
 
     // ===== 4 番 =====
@@ -328,95 +451,95 @@ fn collect_fans(shape: &WinningShape, ctx: McrContext, score: &ScoreContext) -> 
         .pair_kind()
         .is_some_and(|kind| kind.is_terminal_or_honor())
     {
-        push(fan("TerminalHonorsEachSet", "全带幺", 4));
+        push(fan_of("TerminalHonorsEachSet"));
     }
     if is_concealed && ctx.self_draw {
-        push(fan("FullyConcealedSelfDraw", "不求人", 4));
+        push(fan_of("FullyConcealedSelfDraw"));
     }
     let open_kans = melds
         .iter()
         .filter(|meld| meld.kind == mahjong_core::MeldSlotKind::Kong)
         .count();
     if open_kans == 2 {
-        push(fan("TwoOpenKongs", "双明杠", 4));
+        push(fan_of("TwoOpenKongs"));
     }
     if ctx.last_copy {
-        push(fan("LastTile", "和绝张", 4));
+        push(fan_of("LastTile"));
     }
 
     // ===== 2 番 =====
     if dragon_kotsu == 1 {
-        push(fan("DragonPung", "箭刻", 2));
+        push(fan_of("DragonPung"));
     }
     if let Some(seat) = score.seat_wind {
         if kotsu.contains(&seat) {
-            push(fan("SeatWind", "门风刻", 2));
+            push(fan_of("SeatWind"));
         }
     }
     if let Some(round) = score.round_wind {
         if kotsu.contains(&round) {
-            push(fan("RoundWind", "圈风刻", 2));
+            push(fan_of("RoundWind"));
         }
     }
     if is_concealed && !ctx.self_draw {
-        push(fan("ConcealedHand", "门前清", 2));
+        push(fan_of("ConcealedHand"));
     }
     if is_pinfu_mcr(shape) {
-        push(fan("AllChows", "平和", 2));
+        push(fan_of("AllChows"));
     }
     if is_four_of_a_kind(shape) {
-        push(fan("TileHog", "四归一", 2));
+        push(fan_of("TileHog"));
     }
     if is_two_suited_pungs(shape) {
-        push(fan("DoublePung", "双同刻", 2));
+        push(fan_of("DoublePung"));
     }
     if concealed_kotsu >= 2 {
-        push(fan("TwoConcealedPungs", "双暗刻", 2));
+        push(fan_of("TwoConcealedPungs"));
     }
     let ankan = melds
         .iter()
         .filter(|meld| meld.kind == mahjong_core::MeldSlotKind::ConcealedKong)
         .count();
     if ankan == 1 {
-        push(fan("ConcealedKong", "暗杠", 2));
+        push(fan_of("ConcealedKong"));
     }
     if shape.is_all_simple() {
-        push(fan("AllSimples", "断幺", 2));
+        push(fan_of("AllSimples"));
     }
 
     // ===== 1 番 =====
     if has_identical_chows(shape, 2) {
-        push(fan("PureDoubleChow", "一般高", 1));
+        push(fan_of("PureDoubleChow"));
     }
     if is_mixed_double_chow(shape) {
-        push(fan("MixedDoubleChow", "喜相逢", 1));
+        push(fan_of("MixedDoubleChow"));
     }
     if is_short_straight(shape) {
-        push(fan("ShortStraight", "连六", 1));
+        push(fan_of("ShortStraight"));
     }
     if is_two_terminal_chows(shape) {
-        push(fan("TwoTerminalChows", "老少副", 1));
+        push(fan_of("TwoTerminalChows"));
     }
     if kotsu.iter().any(|kind| kind.is_terminal_or_honor()) {
-        push(fan("TerminalPung", "幺九刻", 1));
+        push(fan_of("TerminalPung"));
     }
     if open_kans >= 1 {
-        push(fan("OpenKong", "明杠", 1));
+        push(fan_of("OpenKong"));
     }
     if suit_count <= 2 {
-        push(fan("OneVoidedSuit", "缺一门", 1));
+        push(fan_of("OneVoidedSuit"));
     }
     if !shape.has_honor() {
-        push(fan("NoHonors", "无字", 1));
+        push(fan_of("NoHonors"));
     }
     match shape.wait {
-        Wait::Edge => push(fan("EdgeWait", "边张", 1)),
-        Wait::Inside => push(fan("ClosedWait", "坎张", 1)),
-        Wait::Pair => push(fan("SingleWait", "单钓将", 1)),
+        Wait::Edge => push(fan_of("EdgeWait")),
+        Wait::Inside => push(fan_of("ClosedWait")),
+        Wait::Pair => push(fan_of("SingleWait")),
         _ => {}
     }
     if ctx.self_draw {
-        push(fan("SelfDrawn", "自摸", 1));
+        push(fan_of("SelfDrawn"));
     }
 
     fans

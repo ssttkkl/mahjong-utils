@@ -66,6 +66,7 @@ pub fn winning_hand(hand: &WinningHand) -> Value {
                 "id": hit.id,
                 "name": hit.name,
                 "fan": hit.fan,
+                "count": hit.count,
             }))
             .collect::<Vec<_>>(),
         "fan": hand.fan,

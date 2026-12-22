@@ -10,13 +10,26 @@ pub struct PatternHit {
     /// 稳定标识，用于互斥与序列化。
     pub id: &'static str,
     pub name: &'static str,
-    /// 番数或番值，由引擎解释。
+    /// 番数或番值；可复计番种为“单位番值 × 次数”的总番值。
     pub fan: u16,
+    /// 命中次数；日麻/川麻恒为 1，国标可复计番种为实际次数。
+    pub count: u16,
 }
 
 impl PatternHit {
     pub fn new(id: &'static str, name: &'static str, fan: u16) -> PatternHit {
-        PatternHit { id, name, fan }
+        PatternHit {
+            id,
+            name,
+            fan,
+            count: 1,
+        }
+    }
+
+    /// 设置命中次数；`fan` 应为单位番值乘以 `count`。
+    pub fn with_count(mut self, count: u16) -> PatternHit {
+        self.count = count;
+        self
     }
 }
 
