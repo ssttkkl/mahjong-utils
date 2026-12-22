@@ -296,8 +296,12 @@ fn collect(shape: &WinningShape, rules: &SichuanRules) -> Vec<PatternHit> {
 /// 单局支付。番数按 `2^fan` 翻倍。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct WinPayment {
-    /// 应付总额。
+    /// 荣和全额；自摸时是每家应付。
     pub total: u64,
+    /// 付款人数：荣和 1，自摸 3。
+    pub payer_count: u8,
+    /// 实际总收款：荣和等于 `total`，自摸等于 `total × payer_count`。
+    pub total_received: u64,
     /// 点炮时由放炮者支付。
     pub from_discarder: u64,
     /// 自摸时每家的支付。
@@ -315,12 +319,16 @@ pub fn payment(fan: u8, rules: &SichuanRules, self_draw: bool) -> WinPayment {
     if self_draw {
         WinPayment {
             total,
+            payer_count: 3,
+            total_received: total.saturating_mul(3),
             from_discarder: 0,
             from_each: total,
         }
     } else {
         WinPayment {
             total,
+            payer_count: 1,
+            total_received: total,
             from_discarder: total,
             from_each: 0,
         }

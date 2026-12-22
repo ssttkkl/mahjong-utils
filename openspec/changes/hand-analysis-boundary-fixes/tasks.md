@@ -65,11 +65,11 @@
 
 ## 6. 构建：川麻支付字段
 
-- [ ] 6.1.1 先写失败测试：荣和 `payer_count=1`、`total_received=total`
-- [ ] 6.1.2 先写失败测试：自摸 `payer_count=3`、`total_received=total×3`
-- [ ] 6.1.3 给 `WinPayment` 增加 `payer_count` / `total_received`
-- [ ] 6.1.4 更新 `payment()` 与文档注释
-- [ ] 6.1.5 旧 `total` / `from_discarder` / `from_each` 数值不变
+- [x] 6.1.1 先写失败测试：荣和 `payer_count=1`、`total_received=total`
+- [x] 6.1.2 先写失败测试：自摸 `payer_count=3`、`total_received=total×3`
+- [x] 6.1.3 给 `WinPayment` 增加 `payer_count` / `total_received`
+- [x] 6.1.4 更新 `payment()` 与文档注释
+- [x] 6.1.5 旧 `total` / `from_discarder` / `from_each` 数值不变
 
 ## 7. 构建：进张与宝牌
 
