@@ -10,15 +10,15 @@
 | `catalog` 牌集（34 / 27 / 42 含花牌）、稠密索引 | 完成 |
 | `meld` / `hand` 副露与手牌、花牌旁路、副露文本往返 | 完成 |
 | `variant` 日麻 / 川麻 / 国标规则描述、七对四张同牌口径 | 完成 |
-| `efficiency` 手牌效率（向听）、进张、好型进张、改良、打牌与暗杠候选、定缺死牌、七对、国士 | 完成（性能未优化） |
-| `decompose` 和牌分解、听牌形解释 | 完成 |
+| `efficiency` 手牌效率（向听）、进张、好型进张、改良、打牌与暗杠候选、定缺死牌、七对、国士、无将（国标） | 完成（性能未优化） |
+| `decompose` 和牌分解（标准形含组合龙特殊顺子、七对、国士、无将）、听牌形解释 | 完成 |
 | `score` 计分契约、多候选排序 | 完成 |
 | 日麻 `winning_hand` 入口、`WinningHandOptions`、额外番种、番种、符、点数、fan / minipoints 查询 | 完成（44 役种 + 9 额外役；标准七对、二杯口、切上、无役默认拒绝） |
-| 国标番种与选番 | 78/81 形状番种；全不靠、七星不靠、组合龙待补 |
+| 国标番种与选番 | 81/81 番种；可复计、互斥/就高选番、8 番起和、花牌计分、无将（全不靠/七星不靠）与组合龙均已支持 |
 | 副露机会向听（吃、碰、明杠） | 完成 |
 | 川麻番型、根、支付、杠分 | 完成（单局）；血战桌面结算未实现 |
-| `config` 统一规则配置（`RuleConfig`、schema、preset、覆盖）、`riichi.*` / `sichuan.*` / `mcr.*` 选项 | 完成（MCR 未接线选项标记不可用，覆盖返回 `UnsupportedOption`） |
-| `mahjong-cli` 五命令、三语输出、JSON、规则模式、`--rule-preset` / `--rules`、`rules` 命令、日麻额外役与计值选项 | 完成（`winning-hand` / `score` 仅日麻） |
+| `config` 统一规则配置（`RuleConfig`、schema、preset、覆盖）、`riichi.*` / `sichuan.*` / `mcr.*` 选项 | 完成（`structural.min_fan`、`mcr.flower_value`、`mcr.no_fan_hand_value`、`mcr.one_open_one_concealed_kong_five_fan` 全部接线） |
+| `mahjong-cli` 五命令、三语输出、JSON、规则模式、`--rule-preset` / `--rules`、`rules` 命令、日麻额外役与计值选项 | 完成（`winning-hand` 支持日麻与国标，`score` 仅日麻） |
 
 ## 命令行
 
@@ -30,11 +30,14 @@ cd rust
 ~/.cargo/bin/cargo run -p mahjong-cli -- winning-hand 123m456p789s111z22z --winning-tile 1z --self-draw --riichi --ippatsu
 ~/.cargo/bin/cargo run -p mahjong-cli -- score 2 30
 ~/.cargo/bin/cargo run -p mahjong-cli -- score 3 60 --round-up-mangan
+~/.cargo/bin/cargo run -p mahjong-cli -- winning-hand 555z666z777z123m11p --winning-tile 1p --variant mcr --self-draw --lang zh
+~/.cargo/bin/cargo run -p mahjong-cli -- winning-hand 147m258p369s234m55m1f2f --winning-tile 5m --variant mcr --json
 ```
 
 `--variant riichi|sichuan|mcr` 缺省 `riichi`；`--json` 输出单个 JSON 对象；
 川麻必须给 `--lack-suit m|p|s`。`hand-efficiency` / `meld-efficiency` 支持三种模式，
-`winning-hand` / `score` 目前只支持日麻。
+`winning-hand` 支持日麻与国标（花牌直接写在手牌中，如 `1f2f`，低于起和番时退出码仍为 0
+但 `minimum_fan_met=false`），`score` 只支持日麻。
 
 规则配置：`hand-efficiency` / `meld-efficiency` / `winning-hand` / `score` 接受全局
 `--rule-preset <name>` 与 `--rules <path>`；新增 `rules` 命令：
@@ -48,7 +51,7 @@ cd rust
 内置 preset：`riichi-standard`、`sichuan-chengdu`、`mcr-official`（大小写不敏感）。
 配置 key 为稳定点分名：`structural.*`（`min_fan` / `allows_chi` / `requires_lack_suit` /
 `seven_pairs_allows_quad`）、`riichi.*` 八项、`sichuan.*`（底分、封顶、自摸、根、11 番值、杠分）、
-`mcr.*`（仅 `structural.min_fan` 已接线，其余标记不可用，覆盖返回 `UnsupportedOption`）。
+`mcr.*`（`mcr.flower_value`、`mcr.no_fan_hand_value`、`mcr.one_open_one_concealed_kong_five_fan` 均已接线）。
 提供配置参数时成功 JSON 增加 additive 的 `rule_config`（`preset` / `id` / `overrides`），
 未提供时输出与旧版一致；preset 与 `--variant` 不匹配、未知 key、越界、版本不符均以退出码 2 拒绝。
 兼容别名：`shanten`、`--tsumo`、`--ron`、`--dora`，均隐藏且不改变输出。
@@ -86,7 +89,6 @@ cd rust
 
 ## 已知限制
 
-- 国标 `全不靠`、`七星不靠`、`组合龙` 需要“无将”分解形态，当前 `Decomposition` 尚未支持，因此未计入。
 - 对碰荣和的符数口径与冻结基线有 2 符差异（Rust 按主规格按明刻计），冻结用例未覆盖该形态。
 - 宝牌仍只按 `--bonus-tiles` 的数量计入，没有指示牌、里宝牌与赤宝牌自动换算。
 - `score` 只接收番数与符数，无法区分真实役满和累计役满；13 番配合 `--no-counted-limit` 按三倍满计，
@@ -94,7 +96,6 @@ cd rust
 - 库层没有序列化；JSON 输出只在 `mahjong-cli` 中实现，且不回显 `bonus_tiles` / `extra_patterns` / `options`（规则配置只在给出 `--rule-preset` / `--rules` 时回显 `rule_config`）。
 - 向听改为枚举全部手牌形后，示例基准（5 组手牌、200 轮）平均 5.78 ms/次；优化按后续性能 change 推进。
 - 国标 `推不倒` 的牌张集合按常见口径实现（全部筒子、索子 2/4/5/6/8/9、白板），需与权威版本核对。
-- 国标互斥矩阵覆盖主要冲突，未逐条对齐官方“不重复原则”全表。
 - 川麻按成都血战常见配置实现单局计分；查花猪、查大叫、多家和牌等桌面级结算未实现。
 - 性能：进张仍用暴力重算；性能不作为当前门禁。
 - 仅在 `aarch64-apple-darwin` 上验证；其他目标需要安装对应 `rustup` target 后补跑。
