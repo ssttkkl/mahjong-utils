@@ -31,7 +31,13 @@ cd rust
 ```
 
 `--variant riichi|sichuan|mcr` 缺省 `riichi`；`--json` 输出单个 JSON 对象；
-川麻必须给 `--lack-suit m|p|s`。`winning-hand` 支持日麻额外役与规则选项，
+川麻必须给 `--lack-suit m|p|s`。
+
+规则配置：分析命令接受全局 `--rule-preset riichi-standard|sichuan-chengdu|mcr-official`
+与 `--rules <path>`（version 1 的 JSON，含 `preset` 与 `overrides`）；
+`mahjong rules [--variant X] [--json]` 列出预设与当前变种的选项 schema。
+提供配置参数时，成功 JSON 会 additive 地增加 `rule_config` 回显；
+未提供时行为与旧版完全一致。`winning-hand` 支持日麻额外役与规则选项，
 `score` 支持切上满贯、累计役满与青天井开关；无役和牌默认拒绝，`--allow-no-yaku`
 可保留 0 番分析。
 

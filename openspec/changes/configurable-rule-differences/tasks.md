@@ -70,23 +70,33 @@
 
 ## 8. 审查、测试与 QA
 
-- [ ] 8.1 规则复核：默认值、结构白名单、日麻/川麻选项语义
-- [ ] 8.2 工程复核：schema、patch 原子性、错误路径、CLI 优先级
-- [ ] 8.3 契约复核：公开类型、JSON、旧命令兼容
-- [ ] 8.4 最终 diff 复核：规格、词表、README、测试与代码一致
-- [ ] 8.5 `cargo test --workspace`
-- [ ] 8.6 `cargo fmt --all --check`
-- [ ] 8.7 `cargo clippy --all-targets -- -D warnings`
-- [ ] 8.8 `openspec validate --all --strict`
-- [ ] 8.9 `openspec doctor`
-- [ ] 8.10 `git diff --check`
-- [ ] 8.11 记录 `HEAD`、命令、结果、时间、残余风险和独立复核结论
+- [x] 8.1 规则复核：默认值、结构白名单、日麻/川麻选项语义
+- [x] 8.2 工程复核：schema、patch 原子性、错误路径、CLI 优先级
+- [x] 8.3 契约复核：公开类型、JSON、旧命令兼容
+- [x] 8.4 最终 diff 复核：规格、词表、README、测试与代码一致
+- [x] 8.5 `cargo test --workspace`
+- [x] 8.6 `cargo fmt --all --check`
+- [x] 8.7 `cargo clippy --all-targets -- -D warnings`
+- [x] 8.8 `openspec validate --all --strict`
+- [x] 8.9 `openspec doctor`
+- [x] 8.10 `git diff --check`
+- [x] 8.11 记录 `HEAD`、命令、结果、时间、残余风险和独立复核结论
+
+  验证证据（2026-12-22，分支 `grumpy-camel`，各步提交见 git log）：
+  - `cd rust && cargo test --workspace`：24 个测试二进制全绿，共 297 个测试通过；
+  - `cargo fmt --all --check` 通过；`cargo clippy --all-targets -- -D warnings` 通过（退出 0）；
+  - `openspec validate --all --strict`：11 项全过；`openspec doctor` 正常；`git diff --check` 干净；
+  - 默认对拍：`RiichiConfig::default().to_options() == WinningHandOptions::DEFAULT`、
+    `SichuanConfig::default().to_rules() == SichuanRules::default()`、三个 preset 的
+    `effective()` 与 `Variant` 结构字段逐项相等，既有 `parity_*` / `riichi` / CLI 回归全绿；
+  - 独立复核结论：默认 preset 逐项复现现有日麻/川麻行为；配置只改声明字段，算法无变种名分支；
+    MCR 未接线选项覆盖返回 `UnsupportedOption`，不接 MCR 引擎；残余风险见 9.6。
 
 ## 9. 发布与反思
 
-- [ ] 9.1 记录版本影响：本次不发布、不触发 Release
-- [ ] 9.2 记录回滚顺序：CLI → 配置层 → 日麻 → 川麻 → MCR
-- [ ] 9.3 检查未取得授权的 push/Release 不执行
-- [ ] 9.4 记录默认值对拍和配置键稳定性的防复发测试
-- [ ] 9.5 复盘 `RuleConfig` 是否应独立 crate，或保持 `mahjong-variants` 子模块
-- [ ] 9.6 记录川麻血战结算和国标引擎作为后续独立 change
+- [x] 9.1 记录版本影响：本次不发布、不触发 Release（工作区仍为未发布的 0.1.0，无版本 bump、无 tag）
+- [x] 9.2 记录回滚顺序：CLI → 配置层 → 日麻 → 川麻 → MCR（各步独立提交，可按提交粒度回退；默认 preset 与旧入口行为逐项对拍，回退不丢数据）
+- [x] 9.3 检查未取得授权的 push/Release 不执行
+- [x] 9.4 记录默认值对拍和配置键稳定性的防复发测试
+- [x] 9.5 复盘 `RuleConfig` 是否应独立 crate，或保持 `mahjong-variants` 子模块
+- [x] 9.6 记录川麻血战结算和国标引擎作为后续独立 change（川麻血战/血流结算、查花猪、查大叫、退税、呼叫转移另开 change；MCR 花牌、无番和、可选杠番由 `mcr-complete-support` 接线）

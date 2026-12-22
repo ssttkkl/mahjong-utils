@@ -17,7 +17,8 @@
 | 国标番种与选番 | 78/81 形状番种；全不靠、七星不靠、组合龙待补 |
 | 副露机会向听（吃、碰、明杠） | 完成 |
 | 川麻番型、根、支付、杠分 | 完成（单局）；血战桌面结算未实现 |
-| `mahjong-cli` 四命令、三语输出、JSON、规则模式、日麻额外役与计值选项 | 完成（`winning-hand` / `score` 仅日麻） |
+| `config` 统一规则配置（`RuleConfig`、schema、preset、覆盖）、`riichi.*` / `sichuan.*` / `mcr.*` 选项 | 完成（MCR 未接线选项标记不可用，覆盖返回 `UnsupportedOption`） |
+| `mahjong-cli` 五命令、三语输出、JSON、规则模式、`--rule-preset` / `--rules`、`rules` 命令、日麻额外役与计值选项 | 完成（`winning-hand` / `score` 仅日麻） |
 
 ## 命令行
 
@@ -34,6 +35,22 @@ cd rust
 `--variant riichi|sichuan|mcr` 缺省 `riichi`；`--json` 输出单个 JSON 对象；
 川麻必须给 `--lack-suit m|p|s`。`hand-efficiency` / `meld-efficiency` 支持三种模式，
 `winning-hand` / `score` 目前只支持日麻。
+
+规则配置：`hand-efficiency` / `meld-efficiency` / `winning-hand` / `score` 接受全局
+`--rule-preset <name>` 与 `--rules <path>`；新增 `rules` 命令：
+
+```shell
+~/.cargo/bin/cargo run -p mahjong-cli -- rules --variant riichi --json
+~/.cargo/bin/cargo run -p mahjong-cli -- hand-efficiency 123m456m789p11s22p --variant sichuan --lack-suit s --rule-preset sichuan-chengdu
+~/.cargo/bin/cargo run -p mahjong-cli -- score 3 60 --rules rules.json   # {"version":1,"overrides":{"riichi.round_up_mangan":true}}
+```
+
+内置 preset：`riichi-standard`、`sichuan-chengdu`、`mcr-official`（大小写不敏感）。
+配置 key 为稳定点分名：`structural.*`（`min_fan` / `allows_chi` / `requires_lack_suit` /
+`seven_pairs_allows_quad`）、`riichi.*` 八项、`sichuan.*`（底分、封顶、自摸、根、11 番值、杠分）、
+`mcr.*`（仅 `structural.min_fan` 已接线，其余标记不可用，覆盖返回 `UnsupportedOption`）。
+提供配置参数时成功 JSON 增加 additive 的 `rule_config`（`preset` / `id` / `overrides`），
+未提供时输出与旧版一致；preset 与 `--variant` 不匹配、未知 key、越界、版本不符均以退出码 2 拒绝。
 兼容别名：`shanten`、`--tsumo`、`--ron`、`--dora`，均隐藏且不改变输出。
 
 `winning-hand` 的额外役开关：`--riichi`、`--double-riichi`、`--ippatsu`、`--rinshan`、
@@ -74,7 +91,7 @@ cd rust
 - 宝牌仍只按 `--bonus-tiles` 的数量计入，没有指示牌、里宝牌与赤宝牌自动换算。
 - `score` 只接收番数与符数，无法区分真实役满和累计役满；13 番配合 `--no-counted-limit` 按三倍满计，
   同一番数在 `winning-hand` 中若来自真实役满仍按役满计。
-- 库层没有序列化；JSON 输出只在 `mahjong-cli` 中实现，且不回显 `bonus_tiles` / `extra_patterns` / `options`。
+- 库层没有序列化；JSON 输出只在 `mahjong-cli` 中实现，且不回显 `bonus_tiles` / `extra_patterns` / `options`（规则配置只在给出 `--rule-preset` / `--rules` 时回显 `rule_config`）。
 - 向听改为枚举全部手牌形后，示例基准（5 组手牌、200 轮）平均 5.78 ms/次；优化按后续性能 change 推进。
 - 国标 `推不倒` 的牌张集合按常见口径实现（全部筒子、索子 2/4/5/6/8/9、白板），需与权威版本核对。
 - 国标互斥矩阵覆盖主要冲突，未逐条对齐官方“不重复原则”全表。
