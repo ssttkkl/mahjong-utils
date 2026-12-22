@@ -167,7 +167,10 @@ impl ScoringEngine for SichuanEngine {
         "sichuan"
     }
 
-    fn score(&self, shape: &WinningShape, _ctx: &ScoreContext) -> Result<Vec<ScoreResult>, Error> {
+    fn score(&self, shape: &WinningShape, ctx: &ScoreContext) -> Result<Vec<ScoreResult>, Error> {
+        if ctx.flower_count > 0 {
+            return Err(Error::FlowersNotAllowed);
+        }
         let hits = collect(shape, &self.rules);
         let total: u8 = hits.iter().map(|hit| hit.fan as u8).sum();
         let total = if self.rules.cap > 0 {
@@ -180,6 +183,9 @@ impl ScoringEngine for SichuanEngine {
             engine: "sichuan",
             patterns: hits,
             fan: u16::from(total),
+            counted_fan: u16::from(total),
+            minimum_fan: None,
+            minimum_fan_met: true,
             minipoints: None,
             points: None,
         }])

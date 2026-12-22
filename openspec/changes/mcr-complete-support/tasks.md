@@ -83,21 +83,21 @@
 
 ### 4.6 起和、花牌与结果
 
-- [ ] 4.6.1 先加失败测试：2 张花牌 + 2 番手牌 → `fan=4`、`counted_fan=2`、`minimum_fan_met=false`。
-- [ ] 4.6.2 先加失败测试：只有花牌 → 无番和 8 + 花牌；无番和 8 满足起和；低于 8 番的普通手牌不满足。
-- [ ] 4.6.3 扩展 `ScoreContext.flower_count`、`ScoreResult` 字段与排序键；三个引擎统一填值。
-- [ ] 4.6.4 实现 `McrEngine` 的花牌单位、无番和判定、起和判定；删除 `McrContext.self_draw`。
-- [ ] 4.6.5 日麻/川麻引擎在 `flower_count > 0` 时返回 `FlowersNotAllowed`；日麻/川麻 `counted_fan = fan`。
-- [ ] 4.6.6 接 `mcr-config` 的 `mcr.flower_value`、`mcr.no_fan_hand_value`、可选杠番：改为可用，删除 `UnsupportedOption`，并与本 change 默认值对拍。
+- [x] 4.6.1 先加失败测试：2 张花牌 + 2 番手牌 → `fan=4`、`counted_fan=2`、`minimum_fan_met=false`。
+- [x] 4.6.2 先加失败测试：只有花牌 → 无番和 8 + 花牌；无番和 8 满足起和；低于 8 番的普通手牌不满足。
+- [x] 4.6.3 扩展 `ScoreContext.flower_count`、`ScoreResult` 字段与排序键；三个引擎统一填值。
+- [x] 4.6.4 实现 `McrEngine` 的花牌单位、无番和判定、起和判定；删除 `McrContext.self_draw`。
+- [x] 4.6.5 日麻/川麻引擎在 `flower_count > 0` 时返回 `FlowersNotAllowed`；日麻/川麻 `counted_fan = fan`。
+- [x] 4.6.6 接 `mcr-config` 的 `mcr.flower_value`、`mcr.no_fan_hand_value`、可选杠番：改为可用，删除 `UnsupportedOption`，并与本 change 默认值对拍。
 
 ### 4.7 高层入口
 
-- [ ] 4.7.1 先加失败测试：`winning_hand_with_variant(&Variant::mcr(), ...)` 返回 MCR 番种、总番、起和、花牌，`minipoints/points` 为 `None`。
-- [ ] 4.7.2 先加失败测试：低于 8 番时便捷入口返回 `BelowMinimumFan`，分析接口保留候选。
-- [ ] 4.7.3 实现 `winning_hand_with_variant`，`winning_hand` 委托日麻；`WinningHandArgs::validate` 按非花牌计数，拒绝花牌和牌张。
-- [ ] 4.7.3a 给 `WinningHandArgs` 增加 `mcr_context`；MCR 下 `bonus_tiles`/额外役种/日麻选项非默认时返回 `Unsupported`。
-- [ ] 4.7.4 扩展 `WinningHand` 字段；迁移日麻 30+ 处 `minipoints/points` 断言为 `Option`，数值不变。
-- [ ] 4.7.5 先加失败测试：`tiles` 中混入 `1f2f` 时花牌进入 `flowers`，不增加手牌张数，不影响分解。
+- [x] 4.7.1 先加失败测试：`winning_hand_with_variant(&Variant::mcr(), ...)` 返回 MCR 番种、总番、起和、花牌，`minipoints/points` 为 `None`。
+- [x] 4.7.2 先加失败测试：低于 8 番时便捷入口返回 `BelowMinimumFan`，分析接口保留候选。
+- [x] 4.7.3 实现 `winning_hand_with_variant`，`winning_hand` 委托日麻；`WinningHandArgs::validate` 按非花牌计数，拒绝花牌和牌张。
+- [x] 4.7.3a 给 `WinningHandArgs` 增加 `mcr_context`；MCR 下 `bonus_tiles`/额外役种/日麻选项非默认时返回 `Unsupported`。
+- [x] 4.7.4 扩展 `WinningHand` 字段；迁移日麻 30+ 处 `minipoints/points` 断言为 `Option`，数值不变。
+- [x] 4.7.5 先加失败测试：`tiles` 中混入 `1f2f` 时花牌进入 `flowers`，不增加手牌张数，不影响分解。
 
 ### 4.8 CLI
 

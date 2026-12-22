@@ -87,10 +87,16 @@ fn test1_ready_chinitsu_ittsu_ipe_pinhu_tsumo() {
         yaku_set(&["Richi", "Ittsu", "Chinitsu", "Ipe", "Tsumo", "Pinhu"])
     );
     assert_eq!(winning_hand.fan, 16);
-    assert_eq!(winning_hand.minipoints, 20);
-    assert_eq!(winning_hand.points.dealer_self_draw_each, 16_000);
-    assert_eq!(winning_hand.points.child_self_draw_from_dealer, 16_000);
-    assert_eq!(winning_hand.points.child_self_draw_from_child, 8_000);
+    assert_eq!(winning_hand.minipoints, Some(20));
+    assert_eq!(winning_hand.points.unwrap().dealer_self_draw_each, 16_000);
+    assert_eq!(
+        winning_hand.points.unwrap().child_self_draw_from_dealer,
+        16_000
+    );
+    assert_eq!(
+        winning_hand.points.unwrap().child_self_draw_from_child,
+        8_000
+    );
 }
 
 /// 冻结基线 `TestWinningHand.test2`：九莲宝灯。役满成立时不并入普通役种，也不计宝牌。
@@ -107,9 +113,15 @@ fn test2_churen_is_yakuman() {
 
     assert_eq!(winning_hand.pattern_ids(), yaku_set(&["Churen"]));
     assert_eq!(winning_hand.fan, 13);
-    assert_eq!(winning_hand.points.dealer_self_draw_each, 16_000);
-    assert_eq!(winning_hand.points.child_self_draw_from_dealer, 16_000);
-    assert_eq!(winning_hand.points.child_self_draw_from_child, 8_000);
+    assert_eq!(winning_hand.points.unwrap().dealer_self_draw_each, 16_000);
+    assert_eq!(
+        winning_hand.points.unwrap().child_self_draw_from_dealer,
+        16_000
+    );
+    assert_eq!(
+        winning_hand.points.unwrap().child_self_draw_from_child,
+        8_000
+    );
 }
 
 /// 冻结基线 `TestWinningHand.test3`：副露一气通贯 + 混一色，自摸 3 番 40 符。
@@ -122,10 +134,16 @@ fn test3_ittsu_honitsu_with_chi() {
 
     assert_eq!(winning_hand.pattern_ids(), yaku_set(&["Ittsu", "Honitsu"]));
     assert_eq!(winning_hand.fan, 3);
-    assert_eq!(winning_hand.minipoints, 40);
-    assert_eq!(winning_hand.points.dealer_self_draw_each, 2_600);
-    assert_eq!(winning_hand.points.child_self_draw_from_dealer, 2_600);
-    assert_eq!(winning_hand.points.child_self_draw_from_child, 1_300);
+    assert_eq!(winning_hand.minipoints, Some(40));
+    assert_eq!(winning_hand.points.unwrap().dealer_self_draw_each, 2_600);
+    assert_eq!(
+        winning_hand.points.unwrap().child_self_draw_from_dealer,
+        2_600
+    );
+    assert_eq!(
+        winning_hand.points.unwrap().child_self_draw_from_child,
+        1_300
+    );
 }
 
 /// 冻结基线 `TestWinningHand.test4`：无役。番数与点数都为 0，符数照常计算（30）。
@@ -142,10 +160,10 @@ fn test4_yakunashi_scores_zero() {
 
     assert_eq!(winning_hand.pattern_ids(), yaku_set(&[]));
     assert_eq!(winning_hand.fan, 0);
-    assert_eq!(winning_hand.minipoints, 30);
-    assert_eq!(winning_hand.points.dealer_self_draw_each, 0);
-    assert_eq!(winning_hand.points.child_self_draw_from_dealer, 0);
-    assert_eq!(winning_hand.points.child_self_draw_from_child, 0);
+    assert_eq!(winning_hand.minipoints, Some(30));
+    assert_eq!(winning_hand.points.unwrap().dealer_self_draw_each, 0);
+    assert_eq!(winning_hand.points.unwrap().child_self_draw_from_dealer, 0);
+    assert_eq!(winning_hand.points.unwrap().child_self_draw_from_child, 0);
 }
 
 /// 标准日麻默认拒绝无役和牌；低层引擎仍保留 0 番分析结果。
@@ -203,9 +221,18 @@ fn test5_extra_heavenly_hand_compounds() {
         yaku_set(&["Tsuiso", "Daisushi", "SuankoTanki", "Tenhou"])
     );
     assert_eq!(winning_hand.fan, 13 * 6);
-    assert_eq!(winning_hand.points.dealer_self_draw_each, 16_000 * 6);
-    assert_eq!(winning_hand.points.child_self_draw_from_dealer, 16_000 * 6);
-    assert_eq!(winning_hand.points.child_self_draw_from_child, 8_000 * 6);
+    assert_eq!(
+        winning_hand.points.unwrap().dealer_self_draw_each,
+        16_000 * 6
+    );
+    assert_eq!(
+        winning_hand.points.unwrap().child_self_draw_from_dealer,
+        16_000 * 6
+    );
+    assert_eq!(
+        winning_hand.points.unwrap().child_self_draw_from_child,
+        8_000 * 6
+    );
 }
 
 /// 冻结基线 `TestWinningHand.test6`：四暗杠 + 单骑，四暗刻单骑、四杠子、大四喜、字一色复合。
@@ -226,9 +253,18 @@ fn test6_four_ankans_sukantsu() {
         yaku_set(&["SuankoTanki", "Sukantsu", "Daisushi", "Tsuiso"])
     );
     assert_eq!(winning_hand.fan, 13 * 6);
-    assert_eq!(winning_hand.points.dealer_self_draw_each, 16_000 * 6);
-    assert_eq!(winning_hand.points.child_self_draw_from_dealer, 16_000 * 6);
-    assert_eq!(winning_hand.points.child_self_draw_from_child, 8_000 * 6);
+    assert_eq!(
+        winning_hand.points.unwrap().dealer_self_draw_each,
+        16_000 * 6
+    );
+    assert_eq!(
+        winning_hand.points.unwrap().child_self_draw_from_dealer,
+        16_000 * 6
+    );
+    assert_eq!(
+        winning_hand.points.unwrap().child_self_draw_from_child,
+        8_000 * 6
+    );
 }
 
 /// 冻结基线 `TestWinningHand.test7`：四暗杠 + 单骑绿一色，役种 id 与冻结基线 `Yakus.Lyuiso` 同名。
@@ -249,9 +285,18 @@ fn test7_lyuiso_with_four_ankans() {
         yaku_set(&["Lyuiso", "Sukantsu", "SuankoTanki"])
     );
     assert_eq!(winning_hand.fan, 13 * 4);
-    assert_eq!(winning_hand.points.dealer_self_draw_each, 16_000 * 4);
-    assert_eq!(winning_hand.points.child_self_draw_from_dealer, 16_000 * 4);
-    assert_eq!(winning_hand.points.child_self_draw_from_child, 8_000 * 4);
+    assert_eq!(
+        winning_hand.points.unwrap().dealer_self_draw_each,
+        16_000 * 4
+    );
+    assert_eq!(
+        winning_hand.points.unwrap().child_self_draw_from_dealer,
+        16_000 * 4
+    );
+    assert_eq!(
+        winning_hand.points.unwrap().child_self_draw_from_child,
+        8_000 * 4
+    );
 }
 
 /// 冻结基线 `TestWinningHand.test8`：立直 + 一发 + 三暗刻 + 对对和 + 自风 + 场风 + 白，宝牌 4，
@@ -282,9 +327,9 @@ fn test8_extra_ready_one_shot_counted_limit() {
         ])
     );
     assert_eq!(winning_hand.fan, 13);
-    assert_eq!(winning_hand.minipoints, 60);
-    assert_eq!(winning_hand.points.dealer_discard_win, 48_000);
-    assert_eq!(winning_hand.points.child_discard_win, 32_000);
+    assert_eq!(winning_hand.minipoints, Some(60));
+    assert_eq!(winning_hand.points.unwrap().dealer_discard_win, 48_000);
+    assert_eq!(winning_hand.points.unwrap().child_discard_win, 32_000);
 }
 
 /// 标准日麻口径：四张同顺子计二杯口，并与纯全带幺九复合。
@@ -295,9 +340,9 @@ fn test9_four_identical_shuntsu_are_ryanpeikou() {
     let winning_hand = run(&args);
 
     assert_eq!(winning_hand.fan, 6);
-    assert_eq!(winning_hand.minipoints, 40);
-    assert_eq!(winning_hand.points.dealer_discard_win, 18_000);
-    assert_eq!(winning_hand.points.child_discard_win, 12_000);
+    assert_eq!(winning_hand.minipoints, Some(40));
+    assert_eq!(winning_hand.points.unwrap().dealer_discard_win, 18_000);
+    assert_eq!(winning_hand.points.unwrap().child_discard_win, 12_000);
 }
 
 /// 冻结基线 `TestWinningHand.test10`：三暗杠 + 双东雀头，三暗刻 + 三杠子，荣和 4 番 140 符。
@@ -309,9 +354,9 @@ fn test10_three_ankans_scores_four_han() {
     let winning_hand = run(&args);
 
     assert_eq!(winning_hand.fan, 4);
-    assert_eq!(winning_hand.minipoints, 140);
-    assert_eq!(winning_hand.points.dealer_discard_win, 12_000);
-    assert_eq!(winning_hand.points.child_discard_win, 8_000);
+    assert_eq!(winning_hand.minipoints, Some(140));
+    assert_eq!(winning_hand.points.unwrap().dealer_discard_win, 12_000);
+    assert_eq!(winning_hand.points.unwrap().child_discard_win, 8_000);
 }
 
 /// 冻结基线 `TestWinningHand.test11`：六次 `assertFailsWith<WinningHandArgsValidationException>`。
@@ -392,9 +437,9 @@ fn test12_chitoi_honitsu_is_mangan() {
 
     assert_eq!(winning_hand.pattern_ids(), yaku_set(&["Chitoi", "Honitsu"]));
     assert_eq!(winning_hand.fan, 5);
-    assert_eq!(winning_hand.minipoints, 25);
-    assert_eq!(winning_hand.points.dealer_discard_win, 12_000);
-    assert_eq!(winning_hand.points.child_discard_win, 8_000);
+    assert_eq!(winning_hand.minipoints, Some(25));
+    assert_eq!(winning_hand.points.unwrap().dealer_discard_win, 12_000);
+    assert_eq!(winning_hand.points.unwrap().child_discard_win, 8_000);
 }
 
 /// 冻结基线 `TestWinningHand.test13`：国士无双荣和，13 番 30 符。
@@ -406,9 +451,9 @@ fn test13_kokushi_is_yakuman() {
 
     assert_eq!(winning_hand.pattern_ids(), yaku_set(&["Kokushi"]));
     assert_eq!(winning_hand.fan, 13);
-    assert_eq!(winning_hand.minipoints, 30);
-    assert_eq!(winning_hand.points.dealer_discard_win, 48_000);
-    assert_eq!(winning_hand.points.child_discard_win, 32_000);
+    assert_eq!(winning_hand.minipoints, Some(30));
+    assert_eq!(winning_hand.points.unwrap().dealer_discard_win, 48_000);
+    assert_eq!(winning_hand.points.unwrap().child_discard_win, 32_000);
 }
 
 /// 冻结基线 `TestWinningHand.test14`：平和自摸断幺，原测试只断言役种集合。
@@ -475,7 +520,7 @@ fn option_without_renpuu_jyantou_hu_scores_40_fu() {
         .with_winds(east(), east())
         .with_options(options));
 
-    assert_eq!(winning_hand.minipoints, 40);
+    assert_eq!(winning_hand.minipoints, Some(40));
 }
 
 /// 冻结基线 `TestHoraWithCustomOptions.testNotAllowKuitan`：副露断幺不成立，番数为 0。
@@ -508,7 +553,7 @@ fn option_without_counted_limit_caps_at_sanbaiman() {
         .with_options(options));
 
     // 冻结基线 `ParentPoint.Sanbaiman.self_draw`。
-    assert_eq!(winning_hand.points.dealer_self_draw_each, 12_000);
+    assert_eq!(winning_hand.points.unwrap().dealer_self_draw_each, 12_000);
 }
 
 /// 冻结基线 `TestHoraWithCustomOptions.testHaveKiriageMangan`：4 番 30 符切上满贯。
@@ -525,7 +570,7 @@ fn option_with_round_up_mangan_is_12000() {
         .with_options(options));
 
     // 冻结基线 `ParentPoint.Mangan.ron`。
-    assert_eq!(winning_hand.points.dealer_discard_win, 12_000);
+    assert_eq!(winning_hand.points.unwrap().dealer_discard_win, 12_000);
 }
 
 // ==========================================================================
@@ -551,7 +596,7 @@ fn unlimited_points_1_dealer_tsumo() {
         .with_winds(east(), east())
         .with_options(unlimited_points()));
 
-    assert_eq!(winning_hand.points.dealer_self_draw_each, 82_000);
+    assert_eq!(winning_hand.points.unwrap().dealer_self_draw_each, 82_000);
 }
 
 /// `testAotenjou` 第 2 组：同一手牌南家自摸，`ChildPoint(0, 82000, 41000)`。
@@ -563,8 +608,14 @@ fn unlimited_points_2_child_tsumo() {
         .with_winds(south(), east())
         .with_options(unlimited_points()));
 
-    assert_eq!(winning_hand.points.child_self_draw_from_dealer, 82_000);
-    assert_eq!(winning_hand.points.child_self_draw_from_child, 41_000);
+    assert_eq!(
+        winning_hand.points.unwrap().child_self_draw_from_dealer,
+        82_000
+    );
+    assert_eq!(
+        winning_hand.points.unwrap().child_self_draw_from_child,
+        41_000
+    );
 }
 
 /// `testAotenjou` 第 3 组：国士无双自摸，青天井并入自摸，`ParentPoint(0, 3932200)`。
@@ -576,7 +627,10 @@ fn unlimited_points_3_kokushi_with_tsumo() {
         .with_options(unlimited_points()));
 
     assert_eq!(winning_hand.pattern_ids(), yaku_set(&["Kokushi", "Tsumo"]));
-    assert_eq!(winning_hand.points.dealer_self_draw_each, 3_932_200);
+    assert_eq!(
+        winning_hand.points.unwrap().dealer_self_draw_each,
+        3_932_200
+    );
 }
 
 /// `testAotenjou` 第 4 组：国士无双荣和，宝牌 2 计入，`ChildPoint(15728700, 0, 0)`。
@@ -589,7 +643,7 @@ fn unlimited_points_4_kokushi_ron_with_bonus_tiles() {
         .with_options(unlimited_points()));
 
     assert_eq!(winning_hand.pattern_ids(), yaku_set(&["Kokushi"]));
-    assert_eq!(winning_hand.points.child_discard_win, 15_728_700);
+    assert_eq!(winning_hand.points.unwrap().child_discard_win, 15_728_700);
 }
 
 /// `testAotenjou` 第 5 组：四暗刻不复合三暗刻与对对和。
@@ -816,6 +870,6 @@ fn furo_chi_never_forms_winning_meld() {
     );
     assert_eq!(winning_hand.fan, 2);
     // 20 底 + 役牌明刻 4 + 幺九暗刻 8 = 32 → 40 符；两面听不加符。
-    assert_eq!(winning_hand.minipoints, 40);
-    assert_eq!(winning_hand.points.dealer_discard_win, 3_900);
+    assert_eq!(winning_hand.minipoints, Some(40));
+    assert_eq!(winning_hand.points.unwrap().dealer_discard_win, 3_900);
 }

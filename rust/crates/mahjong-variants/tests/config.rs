@@ -199,29 +199,22 @@ fn requires_lack_suit_needs_support() {
 }
 
 #[test]
-fn mcr_unsupported_options_are_rejected() {
+fn mcr_options_are_available_and_apply() {
     let mut config = RuleConfig::by_preset("mcr-official").unwrap();
     assert_eq!(config.effective()["structural.min_fan"], int(8));
-    for (key, value) in [
-        ("mcr.flower_value", int(2)),
-        ("mcr.no_fan_hand_value", int(4)),
-        ("mcr.one_open_one_concealed_kong_five_fan", boolean(true)),
-    ] {
-        let error = config
-            .apply(&RuleConfigPatch::overrides(&[(key, value.clone())]))
-            .unwrap_err();
-        assert_eq!(error.kind, ConfigErrorKind::UnsupportedOption, "{key}");
-        assert!(error.message.contains(key));
-    }
-    // 不可用选项在 schema 中标记为不可用。
+    // mcr.* 三项已接线，schema 标记可用，覆盖生效而不再返回 UnsupportedOption。
     for key in [
         "mcr.flower_value",
         "mcr.no_fan_hand_value",
         "mcr.one_open_one_concealed_kong_five_fan",
     ] {
         let spec = config.specs().iter().find(|s| s.key == key).unwrap();
-        assert!(!spec.available, "{key} 应标记不可用");
+        assert!(spec.available, "{key} 应标记可用");
     }
+    config
+        .apply(&RuleConfigPatch::overrides(&[("mcr.flower_value", int(2))]))
+        .unwrap();
+    assert_eq!(config.effective()["mcr.flower_value"], int(2));
     assert!(
         config
             .specs()
@@ -321,8 +314,8 @@ fn validate_rejects_mismatched_engine_family() {
 }
 
 #[test]
-fn engine_available_marks_mcr_unavailable() {
+fn engine_available_marks_all_variants_available() {
     assert!(engine_available_for_analysis("riichi"));
     assert!(engine_available_for_analysis("sichuan"));
-    assert!(!engine_available_for_analysis("mcr"));
+    assert!(engine_available_for_analysis("mcr"));
 }

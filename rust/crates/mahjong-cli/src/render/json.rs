@@ -56,6 +56,7 @@ pub fn meld_efficiency(info: &MeldEfficiency) -> Value {
 /// 和牌结果 → JSON。
 pub fn winning_hand(hand: &WinningHand) -> Value {
     json!({
+        "engine": hand.engine,
         "winning_tile": hand.winning_tile().to_string(),
         "self_draw": hand.is_self_draw(),
         "wait": wait_name(hand.shape.wait),
@@ -70,8 +71,12 @@ pub fn winning_hand(hand: &WinningHand) -> Value {
             }))
             .collect::<Vec<_>>(),
         "fan": hand.fan,
+        "counted_fan": hand.counted_fan,
+        "minimum_fan": hand.minimum_fan,
+        "minimum_fan_met": hand.minimum_fan_met,
         "minipoints": hand.minipoints,
-        "points": points(&hand.points),
+        "points": hand.points.as_ref().map(points),
+        "flowers": tiles(&hand.flowers),
     })
 }
 

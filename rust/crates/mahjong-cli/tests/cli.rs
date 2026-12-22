@@ -807,7 +807,7 @@ fn rules_command_marks_mcr_schema_availability() {
     let output = run(&["rules", "--variant", "mcr", "--json"]);
     assert!(output.status.success(), "{}", stderr(&output));
     let value = json(&output);
-    assert_eq!(value["data"]["engine_available"], false);
+    assert_eq!(value["data"]["engine_available"], true);
     let options = value["data"]["options"]
         .as_array()
         .expect("options 应为数组");
@@ -826,7 +826,7 @@ fn rules_command_marks_mcr_schema_availability() {
             .iter()
             .find(|option| option["key"] == key)
             .unwrap_or_else(|| panic!("options 应含 {key}"));
-        assert_eq!(option["available"], false, "{key} 应标记不可用");
+        assert_eq!(option["available"], true, "{key} 应标记可用");
     }
 }
 
@@ -946,7 +946,7 @@ fn rules_file_version_and_unknown_fields_are_rejected() {
 }
 
 #[test]
-fn rules_file_unknown_key_and_unsupported_option_exit_two() {
+fn rules_file_unknown_key_rejected_and_mcr_override_echoed() {
     let unknown_key = write_rules_file(
         "unknown-key",
         r#"{"version": 1, "overrides": {"riichi.unknown": true}}"#,
@@ -972,7 +972,8 @@ fn rules_file_unknown_key_and_unsupported_option_exit_two() {
     );
     assert!(value.get("data").is_none());
 
-    let unsupported = write_rules_file(
+    // mcr.* 选项已接线：覆盖成功并回显，不再返回 UnsupportedOption。
+    let mcr_flower = write_rules_file(
         "mcr-flower",
         r#"{"version": 1, "overrides": {"mcr.flower_value": 2}}"#,
     );
@@ -982,18 +983,16 @@ fn rules_file_unknown_key_and_unsupported_option_exit_two() {
         "--variant",
         "mcr",
         "--rules",
-        &unsupported,
+        &mcr_flower,
         "--json",
     ]);
-    assert_eq!(output.status.code(), Some(2));
-    let message = json(&output)["error"]["message"]
-        .as_str()
+    assert!(output.status.success(), "{}", stderr(&output));
+    let value = json(&output);
+    assert_eq!(value["rule_config"]["id"], "custom");
+    assert!(value["rule_config"]["overrides"]
+        .as_array()
         .unwrap()
-        .to_owned();
-    assert!(
-        message.contains("UnsupportedOption") && message.contains("mcr.flower_value"),
-        "{message}"
-    );
+        .contains(&Value::String("mcr.flower_value".to_owned())));
 }
 
 #[test]

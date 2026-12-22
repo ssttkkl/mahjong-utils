@@ -1,5 +1,5 @@
 use mahjong_core::{analyze, winning_shapes, Hand, HandContext, ScoreContext, Tile, Variant};
-use mahjong_variants::{McrContext, McrEngine};
+use mahjong_variants::McrEngine;
 
 fn tile(text: &str) -> Tile {
     Tile::parse(text).unwrap()
@@ -53,10 +53,7 @@ fn minimum_eight_fan_is_reported() {
 
 #[test]
 fn no_fan_fallback() {
-    let engine = McrEngine {
-        minimum_fan: 8,
-        context: McrContext::default(),
-    };
+    let engine = McrEngine::default();
     let result = score("123m456p789s11z234s", "4s", &engine);
     assert!(result.fan >= 1, "任何和牌都应给出番值，实际 {}", result.fan);
 }

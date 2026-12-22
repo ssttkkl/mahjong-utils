@@ -7,8 +7,6 @@ use mahjong_core::{Error, PatternHit, ScoreContext, ScoreResult, ScoringEngine};
 /// 需要局面信息的番种开关。
 #[derive(Clone, Copy, Default, Debug)]
 pub struct McrContext {
-    /// 自摸。
-    pub self_draw: bool,
     /// 杠上开花。
     pub after_kan: bool,
     /// 抢杠和。
@@ -24,6 +22,12 @@ pub struct McrContext {
 pub struct McrEngine {
     pub minimum_fan: u16,
     pub context: McrContext,
+    /// 每张花牌的番值（`mcr.flower_value`）。
+    pub flower_value: u16,
+    /// 无番和的兜底番值（`mcr.no_fan_hand_value`）。
+    pub no_fan_hand_value: u16,
+    /// “一明杠一暗杠计 5 番”的可选地方口径（`mcr.one_open_one_concealed_kong_five_fan`）。
+    pub one_open_one_concealed_kong_five_fan: bool,
 }
 
 impl Default for McrEngine {
@@ -31,6 +35,9 @@ impl Default for McrEngine {
         McrEngine {
             minimum_fan: 8,
             context: McrContext::default(),
+            flower_value: 1,
+            no_fan_hand_value: 8,
+            one_open_one_concealed_kong_five_fan: false,
         }
     }
 }
@@ -61,11 +68,15 @@ impl Default for McrConfig {
 }
 
 impl McrConfig {
-    /// 以起和番构造现有国标引擎。`minimum_fan` 与 `structural.min_fan` 使用同一来源。
+    /// 以起和番构造国标引擎。`minimum_fan` 与 `structural.min_fan` 使用同一来源；
+    /// 花牌番值、无番和番值与可选杠番口径全部接线。
     pub fn engine(&self, minimum_fan: u16) -> McrEngine {
         McrEngine {
             minimum_fan,
             context: McrContext::default(),
+            flower_value: self.flower_value,
+            no_fan_hand_value: self.no_fan_hand_value,
+            one_open_one_concealed_kong_five_fan: self.one_open_one_concealed_kong_five_fan,
         }
     }
 }
@@ -198,25 +209,54 @@ impl ScoringEngine for McrEngine {
         shape: &WinningShape,
         score_ctx: &ScoreContext,
     ) -> Result<Vec<ScoreResult>, Error> {
-        let mcr_ctx = McrContext {
-            self_draw: shape.self_draw,
-            ..self.context
-        };
-        let units = collect_fan_units(shape, mcr_ctx, score_ctx);
+        // 自摸只由 WinningShape 提供。
+        let mcr_ctx = self.context;
+        let mut units = collect_fan_units(shape, mcr_ctx, score_ctx, self);
+        // “一明一暗杠计 5 番”的可选口径：恰为一明一暗杠时替换为 5 番组合。
+        if self.one_open_one_concealed_kong_five_fan {
+            let open = units
+                .iter()
+                .any(|unit| unit.id == "OpenKong" && unit.count == 1);
+            let concealed = units
+                .iter()
+                .any(|unit| unit.id == "ConcealedKong" && unit.count == 1);
+            if open && concealed {
+                units.retain(|unit| unit.id != "OpenKong" && unit.id != "ConcealedKong");
+                units.push(FanUnit::custom("OneOpenOneConcealedKong", "一明一暗杠", 5));
+            }
+        }
         let selected = select_max_weight(units)?;
         let mut patterns = aggregate_hits(&selected);
         // 无番和只在“除花牌外没有任何番种”时计入。
         if !patterns.iter().any(|hit| hit.id != "Flower") {
             let no_fan = spec("NoFan");
-            patterns.push(PatternHit::new(no_fan.id, no_fan.name, no_fan.value));
+            patterns.push(PatternHit::new(
+                no_fan.id,
+                no_fan.name,
+                self.no_fan_hand_value,
+            ));
         }
         patterns.sort_by(|a, b| b.fan.cmp(&a.fan).then_with(|| a.id.cmp(b.id)));
         let total: u16 = patterns.iter().map(|hit| hit.fan).sum();
+        let flower_fan: u16 = patterns
+            .iter()
+            .find(|hit| hit.id == "Flower")
+            .map(|hit| hit.fan)
+            .unwrap_or(0);
+        let counted_fan = total.saturating_sub(flower_fan);
+        let minimum_fan = (self.minimum_fan > 0).then_some(self.minimum_fan);
+        let minimum_fan_met = match minimum_fan {
+            Some(minimum) => counted_fan >= minimum,
+            None => true,
+        };
 
         Ok(vec![ScoreResult {
             engine: "mcr",
             patterns,
             fan: total,
+            counted_fan,
+            minimum_fan,
+            minimum_fan_met,
             minipoints: None,
             points: None,
         }])
@@ -229,6 +269,8 @@ impl ScoringEngine for McrEngine {
 #[derive(Clone, Debug)]
 struct FanUnit {
     id: &'static str,
+    /// 显示名；默认取番表，配置型番种可自定义。
+    name: &'static str,
     /// 该单位的命中次数。
     count: u16,
     /// 总番值 = value × count。
@@ -245,11 +287,26 @@ struct FanUnit {
 
 impl FanUnit {
     fn simple(id: &'static str, count: u16) -> FanUnit {
-        let value = spec(id).value;
+        let spec = spec(id);
         FanUnit {
             id,
+            name: spec.name,
             count,
-            fan: value.saturating_mul(count),
+            fan: spec.value.saturating_mul(count),
+            claims: Vec::new(),
+            excludes: Vec::new(),
+            covers: Vec::new(),
+            low: false,
+        }
+    }
+
+    /// 配置型番种（不在 81 项番表内，如可选杠番口径）。
+    fn custom(id: &'static str, name: &'static str, fan: u16) -> FanUnit {
+        FanUnit {
+            id,
+            name,
+            count: 1,
+            fan,
             claims: Vec::new(),
             excludes: Vec::new(),
             covers: Vec::new(),
@@ -287,11 +344,21 @@ fn aggregate_hits(units: &[FanUnit]) -> Vec<PatternHit> {
             by_id.push((unit.id, unit.count, unit.fan));
         }
     }
+    let mut names: Vec<(&'static str, &'static str)> = Vec::new();
+    for unit in units {
+        if !names.iter().any(|(id, _)| *id == unit.id) {
+            names.push((unit.id, unit.name));
+        }
+    }
     by_id
         .into_iter()
         .map(|(id, count, fan)| {
-            let spec = spec(id);
-            PatternHit::new(spec.id, spec.name, fan).with_count(count)
+            let name = names
+                .iter()
+                .find(|(name_id, _)| *name_id == id)
+                .map(|(_, name)| *name)
+                .unwrap_or_else(|| spec(id).name);
+            PatternHit::new(id, name, fan).with_count(count)
         })
         .collect()
 }
@@ -1171,7 +1238,13 @@ fn is_reversible_tile(kind: TileKind) -> bool {
 
 // ===== 番种收集 =====
 
-fn collect_fan_units(shape: &WinningShape, ctx: McrContext, score: &ScoreContext) -> Vec<FanUnit> {
+fn collect_fan_units(
+    shape: &WinningShape,
+    ctx: McrContext,
+    score: &ScoreContext,
+    engine: &McrEngine,
+) -> Vec<FanUnit> {
+    let self_draw = shape.self_draw;
     let mut units: Vec<FanUnit> = Vec::new();
     let tiles = shape.all_tiles();
     let suits = shape.suits_used();
@@ -1406,7 +1479,7 @@ fn collect_fan_units(shape: &WinningShape, ctx: McrContext, score: &ScoreContext
         units.push(FanUnit::simple("RobbingKong", 1));
     }
     if ctx.last_tile {
-        if ctx.self_draw {
+        if self_draw {
             units.push(FanUnit::simple("LastTileDraw", 1));
         } else {
             units.push(FanUnit::simple("LastTileDiscard", 1));
@@ -1428,7 +1501,7 @@ fn collect_fan_units(shape: &WinningShape, ctx: McrContext, score: &ScoreContext
     }
     // 全求人：4 组副露全部为吃/碰/明杠（暗杠为门内，不在此列），且荣和单钓。
     if standard4
-        && !ctx.self_draw
+        && !self_draw
         && shape.wait == Wait::Pair
         && melds.iter().all(|meld| meld.source == MeldSource::Melded)
     {
@@ -1454,7 +1527,7 @@ fn collect_fan_units(shape: &WinningShape, ctx: McrContext, score: &ScoreContext
     {
         units.push(FanUnit::simple("TerminalHonorsEachSet", 1));
     }
-    if is_concealed && ctx.self_draw && !is_no_pair && !is_seven_pairs && !is_thirteen_orphans {
+    if is_concealed && self_draw && !is_no_pair && !is_seven_pairs && !is_thirteen_orphans {
         units.push(FanUnit::simple("FullyConcealedSelfDraw", 1));
     }
     if open_kans == 2 {
@@ -1482,7 +1555,7 @@ fn collect_fan_units(shape: &WinningShape, ctx: McrContext, score: &ScoreContext
             units.push(FanUnit::simple("RoundWind", 1).with_excludes(vec![round]));
         }
     }
-    if is_concealed && !ctx.self_draw && !is_no_pair && !is_seven_pairs && !is_thirteen_orphans {
+    if is_concealed && !self_draw && !is_no_pair && !is_seven_pairs && !is_thirteen_orphans {
         units.push(FanUnit::simple("ConcealedHand", 1));
     }
     if is_pinfu_mcr(shape) {
@@ -1543,12 +1616,23 @@ fn collect_fan_units(shape: &WinningShape, ctx: McrContext, score: &ScoreContext
             _ => {}
         }
     }
-    if ctx.self_draw {
+    if self_draw {
         units.push(FanUnit::simple("SelfDrawn", 1));
     }
-    // 花牌：每张 1 番，不计入起和（起和判定在 4.6 由 ScoreResult 承担）。
+    // 花牌：每张 `flower_value` 番，不计入起和（起和判定由 ScoreResult 承担）。
     if score.flower_count > 0 {
-        units.push(FanUnit::simple("Flower", u16::from(score.flower_count)));
+        let flower_spec = spec("Flower");
+        let count = u16::from(score.flower_count);
+        units.push(FanUnit {
+            id: flower_spec.id,
+            name: flower_spec.name,
+            count,
+            fan: engine.flower_value.saturating_mul(count),
+            claims: Vec::new(),
+            excludes: Vec::new(),
+            covers: Vec::new(),
+            low: false,
+        });
     }
 
     units

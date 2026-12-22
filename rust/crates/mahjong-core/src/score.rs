@@ -53,8 +53,14 @@ pub struct Points {
 pub struct ScoreResult {
     pub engine: &'static str,
     pub patterns: Vec<PatternHit>,
-    /// 番数或总番值。超过 `u16` 时饱和到 `u16::MAX`。
+    /// 总番，含花牌加分。超过 `u16` 时饱和到 `u16::MAX`。
     pub fan: u16,
+    /// 计入起和的番；不含花牌。无起和线的规则等于总番。
+    pub counted_fan: u16,
+    /// 起和线；`None` 表示无起和限制。
+    pub minimum_fan: Option<u16>,
+    /// `counted_fan >= minimum_fan`；无起和线时为 `true`。
+    pub minimum_fan_met: bool,
     /// 仅日麻使用。
     pub minipoints: Option<u8>,
     /// 仅日麻使用。
@@ -62,8 +68,8 @@ pub struct ScoreResult {
 }
 
 impl ScoreResult {
-    pub fn sort_key(&self) -> (u16, u8) {
-        (self.fan, self.minipoints.unwrap_or(0))
+    pub fn sort_key(&self) -> (u16, u16, u8) {
+        (self.fan, self.counted_fan, self.minipoints.unwrap_or(0))
     }
 }
 
@@ -112,12 +118,12 @@ pub fn analyze(
             .results
             .first()
             .map(|result| result.sort_key())
-            .unwrap_or((0, 0));
+            .unwrap_or((0, 0, 0));
         let right = b
             .results
             .first()
             .map(|result| result.sort_key())
-            .unwrap_or((0, 0));
+            .unwrap_or((0, 0, 0));
         right.cmp(&left)
     });
 

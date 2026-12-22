@@ -204,9 +204,13 @@ pub fn winning_hand(
     }
     out.push('\n');
     out.push_str(&format!("{}: {}\n", msg.fan, hand.fan));
-    out.push_str(&format!("{}: {}\n", msg.minipoints, hand.minipoints));
+    if let Some(minipoints) = hand.minipoints {
+        out.push_str(&format!("{}: {}\n", msg.minipoints, minipoints));
+    }
     out.push('\n');
-    append_points(&mut out, &hand.points, hand.shape.self_draw, msg);
+    if let Some(points) = &hand.points {
+        append_points(&mut out, points, hand.shape.self_draw, msg);
+    }
     out
 }
 

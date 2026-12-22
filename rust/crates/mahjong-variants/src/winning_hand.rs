@@ -10,6 +10,7 @@ use mahjong_core::{
 };
 
 use crate::config::RuleConfig;
+use crate::mcr::{McrContext, McrEngine};
 use crate::riichi::{is_limit_id, ExtraPatterns, RiichiEngine, WinningHandOptions};
 
 /// 副露组数上限，对应 冻结基线 `WinningHandArgs.validate` 的 `melds.size > 4` 判定。
@@ -45,6 +46,8 @@ pub struct WinningHandArgs<'a> {
     pub extra_patterns: ExtraPatterns,
     /// 规则选项。
     pub options: WinningHandOptions,
+    /// 国标局面信息（杠上开花、抢杠和、海底/妙手、和绝张）；日麻/川麻忽略。
+    pub mcr_context: McrContext,
 }
 
 impl<'a> WinningHandArgs<'a> {
@@ -65,7 +68,14 @@ impl<'a> WinningHandArgs<'a> {
             round_wind: None,
             extra_patterns: ExtraPatterns::default(),
             options: WinningHandOptions::default(),
+            mcr_context: McrContext::default(),
         }
+    }
+
+    /// 设置国标局面信息。
+    pub fn with_mcr_context(mut self, mcr_context: McrContext) -> WinningHandArgs<'a> {
+        self.mcr_context = mcr_context;
+        self
     }
 
     /// 设置宝牌数目。
@@ -97,9 +107,17 @@ impl<'a> WinningHandArgs<'a> {
         self
     }
 
-    /// 由参数拼出手牌：花牌通道留空，副露与门清牌分列。
+    /// 由参数拼出手牌：`tiles` 中的花牌自动归入花牌通道，不占门清张数。
     pub fn hand(&self) -> Hand {
         Hand::new(self.tiles.to_vec(), self.melds.to_vec(), Vec::new())
+    }
+
+    /// 门清牌张数（不含花牌）。
+    fn concealed_len(&self) -> usize {
+        self.tiles
+            .iter()
+            .filter(|tile| !tile.kind().is_flower())
+            .count()
     }
 
     /// 参数校验，顺序与冻结基线 `WinningHandArgs.validate` 的 `tiles` 分支一致。
@@ -123,8 +141,12 @@ impl<'a> WinningHandArgs<'a> {
 
     /// 按指定规则校验参数；牌集随规则变化，其余校验顺序不变。
     pub fn validate_with(&self, variant: &Variant) -> Result<(), Error> {
-        if self.tiles.is_empty() {
+        if self.concealed_len() == 0 {
             return Err(Error::InvalidTileCount(0));
+        }
+
+        if self.winning_tile.kind().is_flower() {
+            return Err(Error::InvalidTileText(self.winning_tile.to_string()));
         }
 
         if self.melds.len() > MAX_MELDS {
@@ -134,7 +156,7 @@ impl<'a> WinningHandArgs<'a> {
             });
         }
 
-        let normalized = self.tiles.len() + self.melds.len() * 3;
+        let normalized = self.concealed_len() + self.melds.len() * 3;
         if normalized != HAND_SIZE && normalized != READY_HAND_SIZE {
             return Err(Error::InvalidTileCount(normalized));
         }
@@ -162,18 +184,28 @@ impl<'a> WinningHandArgs<'a> {
 /// 和牌分析结果，对应 冻结基线 `Hora`。
 #[derive(Clone, Debug)]
 pub struct WinningHand {
+    /// 计分引擎标识（`riichi` / `mcr`）。
+    pub engine: &'static str,
     /// 和牌形（分解、和牌张、自摸、听牌形）。
     pub shape: WinningShape,
-    /// 役种集合。
+    /// 役种或番种集合。
     pub patterns: Vec<PatternHit>,
     /// 是否含役满役种。
     pub has_limit: bool,
-    /// 番。超过 `u16` 时饱和到 `u16::MAX`（冻结基线侧为 `Int`），青天井极端复合会触发。
+    /// 总番，含花牌加分。
     pub fan: u16,
-    /// 符。
-    pub minipoints: u8,
-    /// 庄闲点数；五个档位一次给出，未发生的档位同样填值，由调用方按和牌方式选取。
-    pub points: Points,
+    /// 计入起和的番，不含花牌。
+    pub counted_fan: u16,
+    /// 起和线；`None` 表示无起和限制。
+    pub minimum_fan: Option<u16>,
+    /// 是否达到起和线。
+    pub minimum_fan_met: bool,
+    /// 符；仅日麻有值。
+    pub minipoints: Option<u8>,
+    /// 庄闲点数；仅日麻有值。
+    pub points: Option<Points>,
+    /// 花牌；仅允许花牌的规则有值。
+    pub flowers: Vec<Tile>,
 }
 
 impl WinningHand {
@@ -202,22 +234,128 @@ impl WinningHand {
 ///
 /// 手牌不构成和牌形时返回 [`Error::Unsupported`]，对应 冻结基线的 `shantenNotWinningHand`。
 pub fn winning_hand(args: &WinningHandArgs) -> Result<WinningHand, Error> {
-    analyze_with(args, &Variant::riichi(), args.options)
+    winning_hand_with_variant(&Variant::riichi(), args)
+}
+
+/// 按规则选择的和牌分析高层入口；`winning_hand` 是其日麻便捷入口。
+///
+/// 结构（牌集、和牌形态）取 `variant`，计分引擎按规则选择：
+/// 日麻走 [`RiichiEngine`]，国标走 [`McrEngine`]，川麻返回 [`Error::Unsupported`]。
+/// 国标下 `bonus_tiles`、额外役种与日麻规则选项非默认时 MUST 返回可识别错误；
+/// 最优结果未达到起和线时返回 [`Error::BelowMinimumFan`]。
+pub fn winning_hand_with_variant(
+    variant: &Variant,
+    args: &WinningHandArgs,
+) -> Result<WinningHand, Error> {
+    match variant.name {
+        "mcr" => analyze_mcr(args, variant, &McrEngine::default()),
+        "riichi" => analyze_with(args, variant, args.options),
+        other => Err(Error::Unsupported(format!(
+            "规则模式 {other} 暂无和牌高层入口"
+        ))),
+    }
 }
 
 /// 按规则配置的和牌分析。
 ///
 /// 结构（牌集、和牌形态、七对四张同牌等）取 `config.variant`，计分开关取
-/// `config` 的 `RiichiConfig`；`args.options` 不再生效。变种不匹配时返回
-/// [`Error::Unsupported`]，不会静默回退到默认配置。
+/// `config` 的变种计分配置；`args.options` 在日麻下生效、在国标下非默认时拒绝。
+/// 变种不匹配时返回 [`Error::Unsupported`]，不会静默回退到默认配置。
 pub fn winning_hand_with_config(
     args: &WinningHandArgs,
     config: &RuleConfig,
 ) -> Result<WinningHand, Error> {
-    let riichi = config
-        .riichi_config()
-        .map_err(|error| Error::Unsupported(error.message))?;
-    analyze_with(args, config.variant(), riichi.to_options())
+    match config.variant().name {
+        "mcr" => {
+            let engine = config
+                .mcr_engine()
+                .map_err(|error| Error::Unsupported(error.message))?;
+            analyze_mcr(args, config.variant(), &engine)
+        }
+        "riichi" => {
+            let riichi = config
+                .riichi_config()
+                .map_err(|error| Error::Unsupported(error.message))?;
+            analyze_with(args, config.variant(), riichi.to_options())
+        }
+        other => Err(Error::Unsupported(format!(
+            "规则模式 {other} 暂无和牌高层入口"
+        ))),
+    }
+}
+
+/// 国标和牌分析：校验国标专属参数、枚举和牌形、按起和线取最优结果。
+fn analyze_mcr(
+    args: &WinningHandArgs,
+    variant: &Variant,
+    engine: &McrEngine,
+) -> Result<WinningHand, Error> {
+    args.validate_with(variant)?;
+    if args.bonus_tiles > 0 {
+        return Err(Error::Unsupported(
+            "国标不使用宝牌；花牌请直接写在手牌中".to_owned(),
+        ));
+    }
+    if args.extra_patterns != ExtraPatterns::default() {
+        return Err(Error::Unsupported("国标不支持日麻额外役种".to_owned()));
+    }
+    if args.options != WinningHandOptions::default() {
+        return Err(Error::Unsupported("国标不支持日麻规则选项".to_owned()));
+    }
+
+    let hand = args.hand();
+    let mut engine = *engine;
+    engine.context = args.mcr_context;
+    let shapes = winning_shapes(
+        &hand,
+        args.winning_tile,
+        args.self_draw,
+        variant,
+        &HandContext::default(),
+    )?;
+    if shapes.is_empty() {
+        return Err(Error::Unsupported("手牌不构成和牌形".to_owned()));
+    }
+
+    let ctx = ScoreContext {
+        bonus_tiles: 0,
+        seat_wind: args.seat_wind,
+        round_wind: args.round_wind,
+        flower_count: hand.flowers().len() as u8,
+    };
+    let analyses = analyze(shapes, &engine, &ctx)?;
+    let best = analyses
+        .into_iter()
+        .next()
+        .ok_or_else(|| Error::Unsupported("手牌不构成和牌形".to_owned()))?;
+    let result = best
+        .results
+        .into_iter()
+        .next()
+        .ok_or_else(|| Error::Unsupported("手牌不构成和牌形".to_owned()))?;
+
+    if let Some(minimum) = result.minimum_fan {
+        if result.counted_fan < minimum {
+            return Err(Error::BelowMinimumFan {
+                counted_fan: result.counted_fan,
+                minimum,
+            });
+        }
+    }
+
+    Ok(WinningHand {
+        engine: result.engine,
+        shape: best.shape,
+        patterns: result.patterns,
+        has_limit: false,
+        fan: result.fan,
+        counted_fan: result.counted_fan,
+        minimum_fan: result.minimum_fan,
+        minimum_fan_met: result.minimum_fan_met,
+        minipoints: None,
+        points: None,
+        flowers: hand.flowers().to_vec(),
+    })
 }
 
 fn analyze_with(
@@ -266,11 +404,16 @@ fn analyze_with(
     }
 
     Ok(WinningHand {
+        engine: result.engine,
         has_limit: result.patterns.iter().any(|hit| is_limit_id(hit.id)),
         shape: best.shape,
         patterns: result.patterns,
         fan: result.fan,
-        minipoints: result.minipoints.unwrap_or(0),
-        points: result.points.unwrap_or_default(),
+        counted_fan: result.counted_fan,
+        minimum_fan: result.minimum_fan,
+        minimum_fan_met: result.minimum_fan_met,
+        minipoints: result.minipoints,
+        points: result.points,
+        flowers: Vec::new(),
     })
 }

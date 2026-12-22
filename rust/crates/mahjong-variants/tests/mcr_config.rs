@@ -1,6 +1,6 @@
 use mahjong_core::{analyze, winning_shapes, Hand, HandContext, ScoreContext, Tile, Variant};
 use mahjong_variants::{
-    engine_available_for_analysis, ConfigErrorKind, ConfigValue, McrConfig, McrEngine, RuleConfig,
+    engine_available_for_analysis, ConfigValue, McrConfig, McrEngine, RuleConfig,
     RuleConfigPatch,
 };
 
@@ -47,31 +47,51 @@ fn mcr_official_preset_loads_with_min_fan_wired() {
 }
 
 #[test]
-fn mcr_unwired_options_return_unsupported_option() {
+fn mcr_options_are_wired_and_change_effective_config() {
     let mut config = RuleConfig::by_preset("mcr-official").unwrap();
-    let before = config.effective();
-    for (key, value) in [
-        ("mcr.flower_value", int(2)),
-        ("mcr.no_fan_hand_value", int(4)),
-        ("mcr.one_open_one_concealed_kong_five_fan", boolean(true)),
-    ] {
-        let error = config
-            .apply(&RuleConfigPatch::overrides(&[(key, value)]))
-            .unwrap_err();
-        assert_eq!(error.kind, ConfigErrorKind::UnsupportedOption, "{key}");
-    }
-    assert_eq!(config.effective(), before, "未接线选项不得改变有效配置");
-    // schema 中标记不可用。
+    // 默认值对拍。
+    assert_eq!(config.effective()["mcr.flower_value"], int(1));
+    assert_eq!(config.effective()["mcr.no_fan_hand_value"], int(8));
+    assert_eq!(
+        config.effective()["mcr.one_open_one_concealed_kong_five_fan"],
+        boolean(false)
+    );
     for spec in config.specs() {
         if spec.key.starts_with("mcr.") {
-            assert!(!spec.available, "{} 应不可用", spec.key);
+            assert!(spec.available, "{} 应可用", spec.key);
         }
     }
+    // 覆盖后生效：不再返回 UnsupportedOption。
+    config
+        .apply(&RuleConfigPatch::overrides(&[("mcr.flower_value", int(2))]))
+        .unwrap();
+    assert_eq!(config.effective()["mcr.flower_value"], int(2));
+    let engine = config.mcr_engine().unwrap();
+    assert_eq!(engine.flower_value, 2);
+    config
+        .apply(&RuleConfigPatch::overrides(&[(
+            "mcr.no_fan_hand_value",
+            int(4),
+        )]))
+        .unwrap();
+    assert_eq!(config.mcr_engine().unwrap().no_fan_hand_value, 4);
+    config
+        .apply(&RuleConfigPatch::overrides(&[(
+            "mcr.one_open_one_concealed_kong_five_fan",
+            boolean(true),
+        )]))
+        .unwrap();
+    assert!(
+        config
+            .mcr_engine()
+            .unwrap()
+            .one_open_one_concealed_kong_five_fan
+    );
 }
 
 #[test]
 fn mcr_config_does_not_change_engine_results() {
-    // 7.2.3 记录行为：配置层不接 MCR 计分引擎，分析结果与默认引擎一致。
+    // 配置默认值与默认引擎一致。
     let config = RuleConfig::by_preset("mcr-official").unwrap();
     let engine = config.mcr_engine().unwrap();
     let via_config = score("555z666z777z123m11p", "1p", &engine);
@@ -96,8 +116,8 @@ fn mcr_config_does_not_change_engine_results() {
 }
 
 #[test]
-fn mcr_engine_unavailable_for_cli_analysis() {
-    assert!(!engine_available_for_analysis("mcr"));
+fn mcr_engine_available_for_cli_analysis() {
+    assert!(engine_available_for_analysis("mcr"));
     assert!(engine_available_for_analysis("riichi"));
     assert!(engine_available_for_analysis("sichuan"));
 }

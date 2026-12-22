@@ -614,9 +614,9 @@ fn int_value(value: &ConfigValue) -> i64 {
     }
 }
 
-/// CLI 分析入口是否支持该变种的计分引擎（国标暂不支持）。
-pub fn engine_available_for_analysis(variant_name: &str) -> bool {
-    variant_name != "mcr"
+/// CLI 分析入口是否支持该变种的计分引擎（riichi / sichuan / mcr 均可用）。
+pub fn engine_available_for_analysis(_variant_name: &str) -> bool {
+    true
 }
 
 /// 按规则配置的向听分析：结构字段（七对四张同牌等）取 `config.variant`。
@@ -906,7 +906,7 @@ pub const SICHUAN_SPECS: &[RuleOptionSpec] = &[
     },
 ];
 
-/// 国标选项 schema（含 `structural.*`）。`mcr.*` 三项已声明但尚未接线，标记不可用。
+/// 国标选项 schema（含 `structural.*`）。`mcr.*` 三项均已接线。
 pub const MCR_SPECS: &[RuleOptionSpec] = &[
     RuleOptionSpec {
         key: KEY_MIN_FAN,
@@ -940,21 +940,21 @@ pub const MCR_SPECS: &[RuleOptionSpec] = &[
         key: "mcr.flower_value",
         kind: INT_U16_RANGE,
         default: ConfigValue::Int(1),
-        description: "每张花牌番值；MCR 计分尚未读取花牌，暂不可用",
-        available: false,
+        description: "每张花牌番值；只影响花牌计分，不进入和牌形与向听",
+        available: true,
     },
     RuleOptionSpec {
         key: "mcr.no_fan_hand_value",
         kind: INT_U16_RANGE,
         default: ConfigValue::Int(8),
-        description: "无番和兜底番值；引擎回退尚未接线，暂不可用",
-        available: false,
+        description: "无番和兜底番值；只在除花牌外没有任何番种时计入",
+        available: true,
     },
     RuleOptionSpec {
         key: "mcr.one_open_one_concealed_kong_five_fan",
         kind: OptionKind::Bool,
         default: ConfigValue::Bool(false),
-        description: "一明杠一暗杠计 5 番的可选口径；番表尚无对应项，暂不可用",
-        available: false,
+        description: "一明杠一暗杠计 5 番的可选口径；默认关闭，按 98 规则计明杠 1 + 暗杠 2",
+        available: true,
     },
 ];

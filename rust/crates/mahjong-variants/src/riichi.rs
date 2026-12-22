@@ -302,6 +302,9 @@ impl ScoringEngine for RiichiEngine {
     }
 
     fn score(&self, shape: &WinningShape, ctx: &ScoreContext) -> Result<Vec<ScoreResult>, Error> {
+        if ctx.flower_count > 0 {
+            return Err(Error::FlowersNotAllowed);
+        }
         let options = self.options;
         let is_concealed = shape.is_concealed();
 
@@ -333,6 +336,9 @@ impl ScoringEngine for RiichiEngine {
             engine: "riichi",
             patterns,
             fan: total,
+            counted_fan: total,
+            minimum_fan: None,
+            minimum_fan_met: true,
             minipoints: Some(minipoints),
             points: Some(points),
         }])

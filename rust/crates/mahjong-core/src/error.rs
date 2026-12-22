@@ -42,6 +42,8 @@ pub enum Error {
     WinningTileNotInHand(Tile),
     /// 无役和牌；高层入口默认拒绝。
     NoYaku,
+    /// 国标等有起和线的规则：最优结果未达到起和番。
+    BelowMinimumFan { counted_fan: u16, minimum: u16 },
     /// 请求了尚未实现的规则或形态。
     Unsupported(String),
 }
@@ -83,6 +85,15 @@ impl fmt::Display for Error {
             Error::InvalidFu(minipoints) => write!(f, "符数不合法：{minipoints}"),
             Error::WinningTileNotInHand(tile) => write!(f, "和牌张不在手牌中：{tile}"),
             Error::NoYaku => write!(f, "无役不能和牌"),
+            Error::BelowMinimumFan {
+                counted_fan,
+                minimum,
+            } => {
+                write!(
+                    f,
+                    "未达到起和番：计入起和 {counted_fan} 番，起和线 {minimum} 番"
+                )
+            }
             Error::Unsupported(what) => write!(f, "尚未实现：{what}"),
         }
     }
