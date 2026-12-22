@@ -1664,3 +1664,50 @@ fn sichuan_hand_efficiency_allows_missing_lack_suit_when_config_disables_it() {
     assert!(output.status.success(), "{}", stderr(&output));
     assert_eq!(json(&output)["variant"], "sichuan");
 }
+
+#[test]
+fn sichuan_cli_matches_library_winning_hand() {
+    use mahjong_core::{parse_tiles, Tile};
+    use mahjong_variants::{winning_hand_with_config, RuleConfig, WinningHandArgs};
+
+    let text = "111m222m333m55m999m";
+    let winning = "9m";
+    let output = run(&[
+        "winning-hand",
+        text,
+        "--winning-tile",
+        winning,
+        "--variant",
+        "sichuan",
+        "--lack-suit",
+        "s",
+        "--json",
+    ]);
+    assert!(output.status.success(), "{}", stderr(&output));
+    let cli = json(&output);
+
+    let tiles = parse_tiles(text).unwrap();
+    let melds: Vec<mahjong_core::Meld> = Vec::new();
+    let args = WinningHandArgs::new(
+        Box::leak(tiles.into_boxed_slice()),
+        Box::leak(melds.into_boxed_slice()),
+        Tile::parse(winning).unwrap(),
+        false,
+    )
+    .with_lack_suit(Some(mahjong_core::Suit::Bamboo));
+    let config = RuleConfig::by_preset("sichuan-chengdu").unwrap();
+    let lib = winning_hand_with_config(&args, &config).unwrap();
+
+    let mut cli_ids: Vec<&str> = cli["data"]["patterns"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|p| p["id"].as_str().unwrap())
+        .collect();
+    cli_ids.sort_unstable();
+    assert_eq!(cli_ids, lib.pattern_ids());
+    assert_eq!(cli["data"]["fan"], lib.fan);
+    assert_eq!(cli["data"]["counted_fan"], lib.counted_fan);
+    assert_eq!(cli["data"]["minipoints"], Value::Null);
+    assert_eq!(cli["data"]["points"], Value::Null);
+}
