@@ -1,0 +1,182 @@
+use crate::args::Lang;
+
+/// 三语文案表，字段语义对齐 Kotlin `mahjongutils.cli.Messages`。
+pub struct Messages {
+    pub code: &'static str,
+    pub variant: &'static str,
+    pub agari: &'static str,
+    pub tenpai: &'static str,
+    pub advance: &'static str,
+    pub advance_tiles: &'static str,
+    pub advance_discard_choice: &'static str,
+    pub good_shape_advance: &'static str,
+    pub improvement: &'static str,
+    pub good_shape_improvement: &'static str,
+    pub discard_choice: &'static str,
+    pub discard: &'static str,
+    pub draw: &'static str,
+    pub patterns: &'static str,
+    pub fan: &'static str,
+    pub minipoints: &'static str,
+    pub parent_tsumo: &'static str,
+    pub child_tsumo: &'static str,
+    pub parent_ron: &'static str,
+    pub child_ron: &'static str,
+    pub parent: &'static str,
+    pub child: &'static str,
+    pub types: &'static str,
+    pub tiles: &'static str,
+    pub points: &'static str,
+    pub winning_tile: &'static str,
+    pub tsumo: &'static str,
+    pub ron: &'static str,
+    pub bonus_tiles: &'static str,
+    pub chance: &'static str,
+    pub pass: &'static str,
+    pub chow: &'static str,
+    pub pung: &'static str,
+    pub open_kong: &'static str,
+}
+
+impl Messages {
+    pub fn get(lang: Lang) -> &'static Messages {
+        match lang {
+            Lang::Zh => &ZH,
+            Lang::En => &EN,
+            Lang::Ja => &JA,
+        }
+    }
+
+    pub fn distance(&self, n: i8) -> String {
+        match self.code {
+            "zh" => format!("{n}向听"),
+            "ja" => format!("{n}向聴"),
+            _ => format!("{n}-shanten"),
+        }
+    }
+}
+
+/// 按 `LANG` / `LC_ALL` 检测语言，与 Kotlin `Language.detect()` 一致。
+pub fn detect_lang() -> Lang {
+    let value = std::env::var("LANG")
+        .or_else(|_| std::env::var("LC_ALL"))
+        .unwrap_or_default();
+    if value.to_ascii_lowercase().starts_with("zh") {
+        Lang::Zh
+    } else if value.to_ascii_lowercase().starts_with("ja") {
+        Lang::Ja
+    } else {
+        Lang::En
+    }
+}
+
+pub static ZH: Messages = Messages {
+    code: "zh",
+    variant: "规则",
+    agari: "和牌",
+    tenpai: "听牌",
+    advance: "进张",
+    advance_tiles: "进张牌",
+    advance_discard_choice: "进张后弃牌",
+    good_shape_advance: "好型进张",
+    improvement: "改良张",
+    good_shape_improvement: "好型改良张",
+    discard_choice: "弃牌选择",
+    discard: "打",
+    draw: "摸",
+    patterns: "番种",
+    fan: "番数",
+    minipoints: "符数",
+    parent_tsumo: "亲家自摸",
+    child_tsumo: "子家自摸",
+    parent_ron: "亲家荣和",
+    child_ron: "子家荣和",
+    parent: "亲",
+    child: "子",
+    types: "种",
+    tiles: "张",
+    points: "点",
+    winning_tile: "和牌张",
+    tsumo: "自摸",
+    ron: "荣和",
+    bonus_tiles: "宝牌",
+    chance: "机会牌",
+    pass: "Pass",
+    chow: "吃",
+    pung: "碰",
+    open_kong: "明杠",
+};
+
+pub static EN: Messages = Messages {
+    code: "en",
+    variant: "Variant",
+    agari: "Winning Hand",
+    tenpai: "Tenpai",
+    advance: "Advance",
+    advance_tiles: "Advance tiles",
+    advance_discard_choice: "After advance discard",
+    good_shape_advance: "Good Shape Advance",
+    improvement: "Improvement",
+    good_shape_improvement: "Good Shape Improvement",
+    discard_choice: "Discard Options",
+    discard: "Discard",
+    draw: "Draw",
+    patterns: "Patterns",
+    fan: "Fan",
+    minipoints: "Minipoints",
+    parent_tsumo: "Parent Tsumo",
+    child_tsumo: "Child Tsumo",
+    parent_ron: "Parent Ron",
+    child_ron: "Child Ron",
+    parent: "Parent",
+    child: "Child",
+    types: "types",
+    tiles: "tiles",
+    points: "points",
+    winning_tile: "Winning tile",
+    tsumo: "Tsumo",
+    ron: "Ron",
+    bonus_tiles: "Dora",
+    chance: "Chance tile",
+    pass: "Pass",
+    chow: "Chow",
+    pung: "Pung",
+    open_kong: "Open Kong",
+};
+
+pub static JA: Messages = Messages {
+    code: "ja",
+    variant: "ルール",
+    agari: "和了",
+    tenpai: "聴牌",
+    advance: "有効牌",
+    advance_tiles: "有効牌",
+    advance_discard_choice: "有効牌後の打牌",
+    good_shape_advance: "良形有効牌",
+    improvement: "改良牌",
+    good_shape_improvement: "良形改良牌",
+    discard_choice: "打牌選択",
+    discard: "打",
+    draw: "摸",
+    patterns: "役",
+    fan: "翻数",
+    minipoints: "符数",
+    parent_tsumo: "親のツモ",
+    child_tsumo: "子のツモ",
+    parent_ron: "親のロン",
+    child_ron: "子のロン",
+    parent: "親",
+    child: "子",
+    types: "種",
+    tiles: "枚",
+    points: "点",
+    winning_tile: "和了牌",
+    tsumo: "ツモ",
+    ron: "ロン",
+    bonus_tiles: "ドラ",
+    chance: "鳴き牌",
+    pass: "スルー",
+    chow: "チー",
+    pung: "ポン",
+    open_kong: "明カン",
+};

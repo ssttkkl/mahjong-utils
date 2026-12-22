@@ -1,0 +1,5 @@
+interface:
+  display_name: "Grill Me"
+  short_description: "需求澄清访谈入口"
+policy:
+  allow_implicit_invocation: false

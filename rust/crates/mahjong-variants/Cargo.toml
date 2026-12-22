@@ -1,0 +1,10 @@
+[package]
+name = "mahjong-variants"
+description = "Riichi, MCR and Sichuan scoring engines"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+mahjong-core = { path = "../mahjong-core" }

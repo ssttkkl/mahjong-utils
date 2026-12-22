@@ -1,0 +1,9 @@
+[workspace]
+resolver = "2"
+members = ["crates/mahjong-core", "crates/mahjong-variants", "crates/mahjong-cli"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+rust-version = "1.75"

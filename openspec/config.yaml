@@ -1,0 +1,46 @@
+schema: spec-driven
+
+context: |
+  Read openspec/project-context.md before creating or changing artifacts.
+
+  Mahjong Utils is a Kotlin Multiplatform library (JVM, JS, Native, Wasm) that
+  models Japanese Riichi mahjong: tile model, shanten analysis, winning-hand
+  decomposition, yaku/fu scoring, and point calculation. It is consumed through
+  several public surfaces that must stay semantically equivalent:
+  Kotlin/Java (Maven Central), a JSON entry protocol (mahjong-utils-entry), the
+  CLI, the Ktor web API, and hand-written Python (python-lib) and TypeScript
+  (js-lib) mirrors.
+
+  Existing behavior baselines are in openspec/specs/. Tile strings ("1m", "0p",
+  "5z"), JSON discriminators, and result field names are public contracts.
+  Preserve current riichi behavior unless the change explicitly states the
+  migration and compatibility decision.
+
+rules:
+  proposal:
+    - Write intent, scope, non-goals, affected capabilities, compatibility and migration decision, and the verification plan.
+    - State explicitly whether the change alters tile encoding, serialized JSON, public Kotlin/Python/JS API, CLI syntax, web API contract, or the supported platform matrix.
+    - Record open decisions that need the user rather than guessing a rules variant or a scoring policy.
+  specs:
+    - Use Chinese prose for new or substantially revised requirement text; keep code identifiers, tile notation, and protocol literals unchanged.
+    - Every requirement must contain MUST or SHALL and at least one WHEN/THEN scenario.
+    - State exact tile shapes, shanten numbers, han/fu or fan values whenever the requirement is about scoring behavior.
+  design:
+    - Record alternatives, algorithm complexity, platform differences, determinism, performance impact, and rollback strategy.
+    - Separate rules-variant concerns from algorithm concerns; list every hardcoded assumption the change removes or introduces.
+    - Name the affected source sets and the affected binding mirrors.
+  tasks:
+    - Arrange failing tests before implementation and include validation evidence as executable checklist items.
+    - Include the multi-platform compile matrix and cross-binding contract checks whenever the touched surface is shared.
+
+operations:
+  apply:
+    guidance:
+      - Work only from the selected change's tasks.md and stop on scope, rules-semantics, encoding, or public-contract ambiguity.
+      - Run the affected tests before and after each implementation slice; update tasks.md immediately.
+      - Do not rewrite openspec/specs/ delta requirements during apply; change the delta first and re-validate.
+  archive:
+    guidance:
+      - Validate artifacts and tasks, synchronize delta specs into openspec/specs/, and preserve the complete change history.
+      - Never archive a change as complete only because its planning artifacts exist.
+      - After archive, re-run openspec validate --all --strict and openspec doctor.

@@ -1,0 +1,190 @@
+use clap::{Parser, Subcommand, ValueEnum};
+use mahjong_core::{Suit, TileKind, Variant};
+
+use crate::error::CliError;
+
+/// 麻将计算命令行：向听、副露机会、和牌与番符点数。
+#[derive(Parser, Debug)]
+#[command(
+    name = "mahjong",
+    version,
+    about = "麻将计算命令行：向听、副露机会、和牌与番符点数"
+)]
+pub struct Cli {
+    #[command(subcommand)]
+    pub command: Command,
+
+    /// 规则模式
+    #[arg(
+        long,
+        global = true,
+        value_enum,
+        ignore_case = true,
+        default_value = "riichi"
+    )]
+    pub variant: VariantName,
+
+    /// 输出语言
+    #[arg(long, global = true, value_enum)]
+    pub lang: Option<Lang>,
+
+    /// 输出单个 JSON 对象
+    #[arg(long, global = true)]
+    pub json: bool,
+}
+
+#[derive(Subcommand, Debug)]
+pub enum Command {
+    /// 向听分析（手牌效率）
+    #[command(name = "hand-efficiency", alias = "shanten")]
+    HandEfficiency {
+        /// 手牌，如 123m456p789s1122z
+        tiles: String,
+        /// 副露，逗号分隔，如 123m,111z
+        #[arg(long = "melds", value_name = "MELDS")]
+        melds: Option<String>,
+        /// 川麻定缺花色
+        #[arg(long = "lack-suit", value_enum, value_name = "SUIT")]
+        lack_suit: Option<SuitArg>,
+    },
+    /// 副露后的手牌效率
+    #[command(name = "meld-efficiency")]
+    MeldEfficiency {
+        /// 手牌，如 8999m
+        tiles: String,
+        /// 别人打出的机会牌
+        #[arg(value_name = "CHANCE_TILE")]
+        chance_tile: String,
+        /// 禁止吃
+        #[arg(long = "no-chow")]
+        no_chow: bool,
+        /// 川麻定缺花色
+        #[arg(long = "lack-suit", value_enum, value_name = "SUIT")]
+        lack_suit: Option<SuitArg>,
+    },
+    /// 和牌分析（日麻）
+    #[command(name = "winning-hand")]
+    WinningHand {
+        /// 手牌，如 123m456p789s1122z
+        tiles: String,
+        /// 和牌张；14 张时缺省取最后一张
+        #[arg(long = "winning-tile", value_name = "TILE")]
+        winning_tile: Option<String>,
+        /// 自摸
+        #[arg(long = "self-draw", alias = "tsumo", conflicts_with = "discard_win")]
+        self_draw: bool,
+        /// 荣和（缺省行为，显式指定用于兼容）
+        #[arg(long = "discard-win", alias = "ron", conflicts_with = "self_draw")]
+        discard_win: bool,
+        /// 宝牌数
+        #[arg(long = "bonus-tiles", alias = "dora", default_value_t = 0)]
+        bonus_tiles: u32,
+        /// 自风：E/S/W/N 或 1z..4z
+        #[arg(long = "seat-wind", value_name = "WIND")]
+        seat_wind: Option<String>,
+        /// 场风：E/S/W/N 或 1z..4z
+        #[arg(long = "round-wind", value_name = "WIND")]
+        round_wind: Option<String>,
+        /// 副露，逗号分隔
+        #[arg(long = "melds", value_name = "MELDS")]
+        melds: Option<String>,
+    },
+    /// 番符点数（日麻）
+    #[command(name = "score")]
+    Score {
+        /// 番数
+        fan: u16,
+        /// 符数
+        minipoints: u8,
+        /// 自摸
+        #[arg(long = "self-draw", alias = "tsumo", conflicts_with = "discard_win")]
+        self_draw: bool,
+        /// 荣和（缺省行为，显式指定用于兼容）
+        #[arg(long = "discard-win", alias = "ron", conflicts_with = "self_draw")]
+        discard_win: bool,
+        /// 只输出庄家档位
+        #[arg(long)]
+        dealer: bool,
+    },
+}
+
+impl Command {
+    pub fn name(&self) -> &'static str {
+        match self {
+            Command::HandEfficiency { .. } => "hand-efficiency",
+            Command::MeldEfficiency { .. } => "meld-efficiency",
+            Command::WinningHand { .. } => "winning-hand",
+            Command::Score { .. } => "score",
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, ValueEnum)]
+pub enum VariantName {
+    Riichi,
+    Sichuan,
+    Mcr,
+}
+
+impl VariantName {
+    pub fn name(self) -> &'static str {
+        match self {
+            VariantName::Riichi => "riichi",
+            VariantName::Sichuan => "sichuan",
+            VariantName::Mcr => "mcr",
+        }
+    }
+
+    pub fn variant(self) -> Variant {
+        Variant::by_name(self.name()).expect("VariantName 与 Variant::by_name 必须同步")
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, ValueEnum)]
+pub enum SuitArg {
+    #[value(name = "m")]
+    Characters,
+    #[value(name = "p")]
+    Dots,
+    #[value(name = "s")]
+    Bamboo,
+}
+
+impl SuitArg {
+    pub fn suit(self) -> Suit {
+        match self {
+            SuitArg::Characters => Suit::Characters,
+            SuitArg::Dots => Suit::Dots,
+            SuitArg::Bamboo => Suit::Bamboo,
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, ValueEnum)]
+pub enum Lang {
+    Zh,
+    En,
+    Ja,
+}
+
+/// 解析风牌：`E/S/W/N`、`EAST/...` 或 `1z..4z`。
+pub fn parse_wind(text: &str) -> Result<TileKind, CliError> {
+    if let Ok(kind) = TileKind::parse(text) {
+        if matches!(kind.rank(), 1..=4) && kind.suit() == Suit::Honor {
+            return Ok(kind);
+        }
+    }
+    let kind = match text.to_ascii_uppercase().as_str() {
+        "E" | "EAST" => 1,
+        "S" | "SOUTH" => 2,
+        "W" | "WEST" => 3,
+        "N" | "NORTH" => 4,
+        _ => {
+            return Err(CliError::usage(format!(
+                "无法识别风牌 `{text}`，可用 E/S/W/N 或 1z..4z"
+            )))
+        }
+    };
+    TileKind::from_parts(Suit::Honor, kind)
+        .ok_or_else(|| CliError::usage(format!("无法识别风牌 `{text}`")))
+}

@@ -1,0 +1,9 @@
+[package]
+name = "mahjong-core"
+description = "Variant-agnostic mahjong core: tiles, deck catalog, rules and hand efficiency analysis"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]

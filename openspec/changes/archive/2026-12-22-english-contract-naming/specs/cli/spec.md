@@ -1,0 +1,123 @@
+## MODIFIED Requirements
+
+### Requirement: CLI 提供四个命令与稳定参数语法
+
+CLI 二进制 MUST 为 `mahjong`，提供 `hand-efficiency`、`meld-efficiency`、`winning-hand`、`score` 四个子命令。
+牌张参数 MUST 使用 `123m456p789s1122z` 分组记法，赤五 MUST 写作 `0m` / `0p` / `0s`；
+副露 MUST 为逗号分隔的 `123m,111z`，暗杠 MUST 为 `0dd0t`（如 `0550m`）。
+
+命令选项 MUST 至少包含：
+
+| 命令 | 位置参数 | 选项 |
+| --- | --- | --- |
+| `hand-efficiency` | `<tiles>` | `--melds`、`--lack-suit` |
+| `meld-efficiency` | `<tiles> <chance-tile>` | `--no-chow`、`--lack-suit` |
+| `winning-hand` | `<tiles>` | `--winning-tile`、`--self-draw`、`--discard-win`、`--bonus-tiles`、`--seat-wind`、`--round-wind`、`--melds` |
+| `score` | `<fan> <minipoints>` | `--self-draw`、`--discard-win`、`--dealer` |
+
+未知子命令、未知选项、缺少必填参数 MUST 在 stderr 输出用法并以退出码 `2` 结束，
+MUST NOT 输出部分计算结果。
+
+兼容别名 MUST 等价于对应 canonical 名，且 MUST 不出现在 `--help` 与 `--json`：
+`shanten` → `hand-efficiency`，`--tsumo` → `--self-draw`，`--ron` → `--discard-win`，`--dora` → `--bonus-tiles`。
+不在此列表的旧名 MUST 报未知命令或未知选项。
+
+#### Scenario: 向听分析
+
+- **WHEN** 执行 `mahjong hand-efficiency 113579m2246p579s`
+- **THEN** stdout MUST 含 `3向听` 与进张牌，退出码 MUST 为 `0`
+
+#### Scenario: 带副露的和牌分析
+
+- **WHEN** 执行 `mahjong winning-hand 123m456p789s1122z --winning-tile 2z --self-draw --bonus-tiles 2`
+- **THEN** stdout MUST 含和牌张、役种、番、符与庄闲点数，退出码 MUST 为 `0`
+
+#### Scenario: 兼容别名
+
+- **WHEN** 执行 `mahjong shanten 113579m2246p579s --tsumo`
+- **THEN** 行为 MUST 等价于 `mahjong hand-efficiency ... --self-draw`，且 `--help` MUST NOT 列出别名
+
+#### Scenario: 未知命令
+
+- **WHEN** 执行 `mahjong unknown 123m`
+- **THEN** stderr MUST 含用法说明，退出码 MUST 为 `2`，stdout MUST NOT 含计算结果
+
+### Requirement: 规则模式在 CLI 上显式选择
+
+`--variant` MUST 接受 `riichi`、`sichuan`、`mcr`，大小写不敏感，缺省 MUST 为 `riichi`。
+成功输出 MUST 回显实际使用的模式。
+
+支持矩阵：
+
+| 命令 | `riichi` | `sichuan` | `mcr` |
+| --- | --- | --- | --- |
+| `hand-efficiency` | 是 | 是 | 是 |
+| `meld-efficiency` | 是 | 是 | 是 |
+| `winning-hand` | 是 | 否 | 否 |
+| `score` | 是 | 否 | 否 |
+
+选择 `sichuan` 时 MUST 提供 `--lack-suit m|p|s`；未提供 MUST 以退出码 `2` 拒绝。
+`--lack-suit` 在非川麻模式或 `winning-hand` / `score` 上 MUST 以退出码 `2` 拒绝。
+不支持的「命令 + 模式」组合 MUST 以退出码 `2` 结束，并在 stderr 指明命令与模式，
+MUST NOT 静默回退到日麻。
+
+#### Scenario: 川麻向听
+
+- **WHEN** 执行 `mahjong hand-efficiency 123m456m789p11s22p --variant sichuan --lack-suit s`
+- **THEN** 结果 MUST 按川麻牌集计算，缺门进张 MUST 被排除，且输出 MUST 标明 `sichuan`
+
+#### Scenario: 日麻和牌拒绝国标模式
+
+- **WHEN** 执行 `mahjong winning-hand 123m456p789s1122z --variant mcr`
+- **THEN** 退出码 MUST 为 `2`，stderr MUST 说明该命令不支持 `mcr`
+
+#### Scenario: 未知规则模式
+
+- **WHEN** 传入 `--variant unknown`
+- **THEN** 退出码 MUST 为 `2`，stdout MUST NOT 含部分结果
+
+### Requirement: 输出、JSON 与退出码稳定
+
+默认输出 MUST 为人类可读文本，并按 `--lang zh|en|ja` 选择文案；
+未给出 `--lang` 时 MUST 读取 `LANG` / `LC_ALL`：`zh*` 用中文、`ja*` 用日文、其余英文。
+
+`--json` MUST 向 stdout 写入恰好一个 JSON 对象，MUST NOT 混入日志、提示或用法文本。
+成功对象 MUST 为 `{"command","variant","ok":true,"data"}`；
+失败对象 MUST 为 `{"command","variant","ok":false,"error":{"kind","message"}}`，
+`kind` MUST 为 `usage` 或 `runtime`。
+`data` MUST 使用下划线字段名，至少覆盖对应库结果的公开字段（距离、进张、弃牌表、改良、副露机会、
+番种、fan、minipoints、点数）；距离字段 MUST 为 `distance`，结构距离 MUST 为 `structural_distance`，
+弃牌表 MUST 为 `discard_to_distance`，番种命中值 MUST 为 `fan`。
+
+退出码 MUST 为：成功 `0`；参数、牌张、规则校验失败 `2`；运行期失败 `1`。
+
+#### Scenario: JSON 输出
+
+- **WHEN** 执行 `mahjong hand-efficiency 113579m2246p579s --json`
+- **THEN** stdout MUST 可被解析为单个 JSON 对象，`ok` 为 `true`，`data.distance` MUST 为 `3`
+
+#### Scenario: 校验失败
+
+- **WHEN** 执行 `mahjong hand-efficiency 123m --json`
+- **THEN** 退出码 MUST 为 `2`，stdout 的 `ok` MUST 为 `false`，`error.kind` MUST 为 `usage`
+
+#### Scenario: 语言检测
+
+- **WHEN** 未给出 `--lang` 且 `LANG=ja_JP.UTF-8`
+- **THEN** 文本输出 MUST 使用日语文案
+
+### Requirement: 日麻文本输出与 Kotlin CLI 字段等价
+
+同一日麻牌例下，文本输出 MUST 覆盖 Kotlin CLI 的对应字段：向听数、听牌/和牌状态、进张种类与张数、
+逐张进张后的最佳弃牌、好型进张、改良张、副露机会的 Pass/吃/碰/明杠、役种、番、符、庄闲支付。
+允许空白、换行与排序差异，MUST NOT 缺少字段或给出不同数值；牌张记法 MUST 保持一致。
+
+#### Scenario: 向听输出
+
+- **WHEN** 执行 `mahjong hand-efficiency 34568m235p68s --lang zh`
+- **THEN** stdout MUST 含 `2向听`、进张张数与进张牌，且牌张使用 `m/p/s/z` 记法
+
+#### Scenario: 和牌输出
+
+- **WHEN** 执行 `mahjong winning-hand 123m456p789s1122z --winning-tile 2z --self-draw --lang zh`
+- **THEN** stdout MUST 含役种列表、番数、符数与亲家/子家自摸点数

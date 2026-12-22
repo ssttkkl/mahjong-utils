@@ -1,0 +1,129 @@
+use mahjong_core::{EfficiencyInfo, Improvement, MeldEfficiency, Points, Tile, Wait};
+use mahjong_variants::WinningHand;
+use serde_json::{json, Value};
+
+use super::text::partial_set_text;
+
+/// 牌张数组 → JSON 字符串数组。
+pub fn tiles(tiles: &[Tile]) -> Value {
+    Value::Array(
+        tiles
+            .iter()
+            .map(|tile| Value::String(tile.to_string()))
+            .collect(),
+    )
+}
+
+/// 手牌效率结果 → JSON。
+pub fn efficiency_info(info: &EfficiencyInfo) -> Value {
+    json!({
+        "distance": info.distance,
+        "structural_distance": info.structural_distance,
+        "dead_tiles": info.dead_tiles,
+        "advance": tiles(&info.advance),
+        "advance_count": info.advance_count,
+        "good_shape_advance": info.good_shape_advance.as_ref().map(|list| tiles(list)),
+        "good_shape_advance_count": info.good_shape_advance_count,
+        "improvement": info.improvement.as_ref().map(|map| improvements(map)),
+        "improvement_count": info.improvement_count,
+        "good_shape_improvement": info.good_shape_improvement.as_ref().map(|map| improvements(map)),
+        "good_shape_improvement_count": info.good_shape_improvement_count,
+        "discard_to_distance": info.discard_to_distance.as_ref().map(|list| discards(list)),
+        "concealed_quad_to_advance": info.concealed_quad_to_advance.as_ref().map(|list| discards(list)),
+    })
+}
+
+/// 副露机会结果 → JSON。
+pub fn meld_efficiency(info: &MeldEfficiency) -> Value {
+    json!({
+        "distance": info.distance,
+        "structural_distance": info.structural_distance,
+        "can_discard_win": info.can_discard_win,
+        "pass": info.pass.as_ref().map(efficiency_info),
+        "chows": info
+            .chows
+            .iter()
+            .map(|(partial_set, sub)| json!({
+                "partial_set": partial_set_text(*partial_set),
+                "info": efficiency_info(sub),
+            }))
+            .collect::<Vec<_>>(),
+        "pungs": info.pungs.as_ref().map(efficiency_info),
+        "open_kongs": info.open_kongs.as_ref().map(efficiency_info),
+    })
+}
+
+/// 和牌结果 → JSON。
+pub fn winning_hand(hand: &WinningHand) -> Value {
+    json!({
+        "winning_tile": hand.winning_tile().to_string(),
+        "self_draw": hand.is_self_draw(),
+        "wait": wait_name(hand.shape.wait),
+        "patterns": hand
+            .patterns
+            .iter()
+            .map(|hit| json!({
+                "id": hit.id,
+                "name": hit.name,
+                "fan": hit.fan,
+            }))
+            .collect::<Vec<_>>(),
+        "fan": hand.fan,
+        "minipoints": hand.minipoints,
+        "points": points(&hand.points),
+    })
+}
+
+/// 庄闲支付 → JSON。
+pub fn points(points: &Points) -> Value {
+    json!({
+        "dealer_discard_win": points.dealer_discard_win,
+        "dealer_self_draw_each": points.dealer_self_draw_each,
+        "child_discard_win": points.child_discard_win,
+        "child_self_draw_from_dealer": points.child_self_draw_from_dealer,
+        "child_self_draw_from_child": points.child_self_draw_from_child,
+    })
+}
+
+fn improvements(map: &[(Tile, Vec<Improvement>)]) -> Value {
+    Value::Array(
+        map.iter()
+            .map(|(tile, list)| {
+                json!({
+                    "tile": tile.to_string(),
+                    "options": list
+                        .iter()
+                        .map(|item| json!({
+                            "discard": item.discard.to_string(),
+                            "advance": tiles(&item.advance),
+                            "advance_count": item.advance_count,
+                        }))
+                        .collect::<Vec<_>>(),
+                })
+            })
+            .collect(),
+    )
+}
+
+fn discards(list: &[(Tile, EfficiencyInfo)]) -> Value {
+    Value::Array(
+        list.iter()
+            .map(|(tile, info)| {
+                json!({
+                    "tile": tile.to_string(),
+                    "info": efficiency_info(info),
+                })
+            })
+            .collect(),
+    )
+}
+
+fn wait_name(wait: Wait) -> &'static str {
+    match wait {
+        Wait::Pair => "pair",
+        Wait::DoublePair => "double_pair",
+        Wait::TwoSided => "two_sided",
+        Wait::Inside => "inside",
+        Wait::Edge => "edge",
+    }
+}
