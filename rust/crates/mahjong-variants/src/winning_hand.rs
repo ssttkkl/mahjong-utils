@@ -267,8 +267,10 @@ pub fn winning_hand_with_variant(
     match variant.name {
         "mcr" => {
             validate_non_riichi_args(args, "国标")?;
-            let mut engine = McrEngine::default();
-            engine.context = args.mcr_context;
+            let engine = McrEngine {
+                context: args.mcr_context,
+                ..McrEngine::default()
+            };
             let ctx = mcr_score_context(args);
             analyze_inner(args, variant, &engine, &ctx, true, true)
         }
@@ -321,10 +323,12 @@ pub fn winning_hand_with_config(
     match config.variant().name {
         "mcr" => {
             validate_non_riichi_args(args, "国标")?;
-            let mut engine = config
-                .mcr_engine()
-                .map_err(|error| Error::Unsupported(error.message))?;
-            engine.context = args.mcr_context;
+            let engine = McrEngine {
+                context: args.mcr_context,
+                ..config
+                    .mcr_engine()
+                    .map_err(|error| Error::Unsupported(error.message))?
+            };
             let ctx = mcr_score_context(args);
             analyze_inner(args, config.variant(), &engine, &ctx, true, true)
         }
@@ -382,8 +386,10 @@ pub fn analyze_winning_hand_with_variant(
     match variant.name {
         "mcr" => {
             validate_non_riichi_args(args, "国标")?;
-            let mut engine = McrEngine::default();
-            engine.context = args.mcr_context;
+            let engine = McrEngine {
+                context: args.mcr_context,
+                ..McrEngine::default()
+            };
             let ctx = mcr_score_context(args);
             analyze_inner(args, variant, &engine, &ctx, false, true)
         }
@@ -432,10 +438,12 @@ pub fn analyze_winning_hand_with_config(
     match config.variant().name {
         "mcr" => {
             validate_non_riichi_args(args, "国标")?;
-            let mut engine = config
-                .mcr_engine()
-                .map_err(|error| Error::Unsupported(error.message))?;
-            engine.context = args.mcr_context;
+            let engine = McrEngine {
+                context: args.mcr_context,
+                ..config
+                    .mcr_engine()
+                    .map_err(|error| Error::Unsupported(error.message))?
+            };
             let ctx = mcr_score_context(args);
             analyze_inner(args, config.variant(), &engine, &ctx, false, true)
         }
