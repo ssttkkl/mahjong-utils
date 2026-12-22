@@ -41,6 +41,11 @@ MUST NOT 静默回退到日麻。
 - **WHEN** 执行 `mahjong score 8 30 --variant mcr`
 - **THEN** 退出码 MUST 为 `2`，stderr MUST 说明 `score` 不支持 `mcr`
 
+#### Scenario: 和牌命令拒绝川麻模式
+
+- **WHEN** 执行 `mahjong winning-hand 123m456p789s1122z --variant sichuan`
+- **THEN** 退出码 MUST 为 `2`，stderr MUST 说明该命令不支持 `sichuan`
+
 #### Scenario: 未知规则模式
 
 - **WHEN** 传入 `--variant unknown`

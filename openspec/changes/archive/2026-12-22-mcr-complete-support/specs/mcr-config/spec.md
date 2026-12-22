@@ -33,6 +33,11 @@
 - **WHEN** 开启 `mcr.one_open_one_concealed_kong_five_fan`，手牌含一明杠一暗杠
 - **THEN** MUST 以「一明一暗杠」5 番单位代替分开的明杠 2 番与暗杠 4 番
 
+#### Scenario: 修改起和番
+
+- **WHEN** 设置 `structural.min_fan = 6`
+- **THEN** `McrEngine::minimum_fan` MUST 为 6，低于 6 番的结果 MUST 标记未达起和
+
 ### Requirement: 未实现选项不伪造结果
 
 MCR 计分引擎尚未读取的配置项 MUST 在 `rules` schema 中标记为不可用。
@@ -42,3 +47,9 @@ MCR 计分引擎尚未读取的配置项 MUST 在 `rules` schema 中标记为不
 
 - **WHEN** 执行 `mahjong rules --variant mcr --json`
 - **THEN** 输出 MUST 列出全部 MCR 选项，且四项均标明 `available: true`
+
+#### Scenario: 分析命令保持支持矩阵
+
+- **WHEN** 执行 `mahjong winning-hand ... --variant mcr`
+- **THEN** 行为 MUST 与未引入配置层时一致，由 `mcr-complete-support` 决定是否支持
+

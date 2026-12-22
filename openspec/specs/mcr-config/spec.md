@@ -5,12 +5,10 @@
 定义国标规则配置的契约：`structural.min_fan`、`mcr.flower_value`、`mcr.no_fan_hand_value` 与
 `mcr.one_open_one_concealed_kong_five_fan` 全部接入 `McrEngine`，覆盖即生效；
 尚未实现的选项标记不可用并以 `UnsupportedOption` 拒绝覆盖。
-
 ## Requirements
-
 ### Requirement: 国标配置契约与现有引擎对齐
 
-`McrConfig` MUST 至少定义以下选项，并标明当前可用性：
+`McrConfig` MUST 至少定义以下选项，并全部标明为当前可用：
 
 | key | 类型 | 默认 | 当前可用 |
 | --- | --- | --- | --- |
@@ -19,17 +17,12 @@
 | `mcr.no_fan_hand_value` | Int 0..=u16::MAX | 8 | 是 |
 | `mcr.one_open_one_concealed_kong_five_fan` | Bool | `false` | 是 |
 
-`structural.min_fan` MUST 与 `McrEngine::minimum_fan` 使用同一来源。
-`mcr.flower_value` MUST 只影响花牌番值，MUST NOT 让花牌进入和牌形、向听或分解，
-且 MUST NOT 计入起和番。
-`mcr.no_fan_hand_value` MUST 只用于无番和兜底（除花牌外没有任何番种时计该番）。
-`mcr.one_open_one_concealed_kong_five_fan` 默认关闭；开启时一明一暗杠按 5 番计，
-默认关闭时明杠与暗杠分开计。
+覆盖以上任一选项 MUST NOT 返回 `UnsupportedOption`，MUST 按覆盖值生效。
 
-#### Scenario: 修改起和番
+#### Scenario: 默认值与 98 规则对拍
 
-- **WHEN** 设置 `structural.min_fan = 6`
-- **THEN** `McrEngine::minimum_fan` MUST 为 6，低于 6 番的结果 MUST 标记未达起和
+- **WHEN** 不覆盖任何 `mcr.*` 选项
+- **THEN** 花牌每张 MUST 计 1 番且不计入起和番；无番和 MUST 计 8 番；一明一暗杠 MUST 按 3 番（分开计刻杠）
 
 #### Scenario: 花牌分值覆盖生效
 
@@ -44,18 +37,22 @@
 #### Scenario: 一明一暗杠五番覆盖生效
 
 - **WHEN** 开启 `mcr.one_open_one_concealed_kong_five_fan`，手牌含一明杠一暗杠
-- **THEN** MUST 以「一明一暗杠」5 番单位代替分开的明杠与暗杠番
+- **THEN** MUST 以「一明一暗杠」5 番单位代替分开的明杠 2 番与暗杠 4 番
+
+#### Scenario: 修改起和番
+
+- **WHEN** 设置 `structural.min_fan = 6`
+- **THEN** `McrEngine::minimum_fan` MUST 为 6，低于 6 番的结果 MUST 标记未达起和
 
 ### Requirement: 未实现选项不伪造结果
 
 MCR 计分引擎尚未读取的配置项 MUST 在 `rules` schema 中标记为不可用。
 覆盖不可用选项 MUST 返回 `UnsupportedOption`，MUST NOT 静默忽略或返回零分。
-分析命令 MUST NOT 因配置层而放宽 MCR 支持矩阵。
 
 #### Scenario: schema 可见
 
 - **WHEN** 执行 `mahjong rules --variant mcr --json`
-- **THEN** 输出 MUST 列出全部 MCR 选项，且已接线的四项均标明 `available: true`
+- **THEN** 输出 MUST 列出全部 MCR 选项，且四项均标明 `available: true`
 
 #### Scenario: 分析命令保持支持矩阵
 
