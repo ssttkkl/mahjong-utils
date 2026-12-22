@@ -9,8 +9,8 @@ use mahjong_core::{
 };
 use mahjong_variants::{
     analyze_winning_hand_with_config, winning_hand_with_config, winning_hand_with_variant,
-    ConfigValue, ExtraPatterns, RuleConfig, RuleConfigPatch, SichuanEngine, WinningHandArgs,
-    WinningHandOptions,
+    ConfigValue, ExtraPatterns, LackSuitSource, RuleConfig, RuleConfigPatch, SichuanEngine,
+    WinningHandArgs, WinningHandOptions,
 };
 
 /// 平胡自摸手牌（不含索子，定缺 `s`）：`123m456m789m123p11p` + `1p`。
@@ -44,7 +44,7 @@ fn sichuan_variant_returns_patterns_and_fan_without_points() {
 }
 
 #[test]
-fn sichuan_requires_lack_suit_by_default() {
+fn sichuan_missing_lack_suit_is_enumerated() {
     let tiles = parse_tiles("123m456m789m123p11p").unwrap();
     let args = WinningHandArgs::new(
         Box::leak(tiles.into_boxed_slice()),
@@ -52,8 +52,12 @@ fn sichuan_requires_lack_suit_by_default() {
         Tile::parse("1p").unwrap(),
         true,
     );
-    let error = winning_hand_with_variant(&Variant::sichuan(), &args).unwrap_err();
-    assert_eq!(error, Error::LackSuitRequired);
+    let result = winning_hand_with_variant(&Variant::sichuan(), &args).unwrap();
+    assert_eq!(result.inputs.lack_suit, Some(Suit::Bamboo));
+    assert_eq!(
+        result.inputs.lack_suit_source,
+        Some(LackSuitSource::Enumerated)
+    );
 }
 
 #[test]
@@ -71,8 +75,9 @@ fn sichuan_rejects_hand_containing_lack_suit() {
     assert!(matches!(error, Error::Unsupported(_)), "{error:?}");
 }
 
+/// `structural.requires_lack_suit` 只是牌局层元数据：取 `false` 不改变分析，缺省仍枚举。
 #[test]
-fn sichuan_config_can_disable_required_lack_suit() {
+fn sichuan_config_requires_lack_suit_does_not_gate_analysis() {
     let mut config = RuleConfig::by_preset("sichuan-chengdu").unwrap();
     config
         .apply(&RuleConfigPatch::overrides(&[(

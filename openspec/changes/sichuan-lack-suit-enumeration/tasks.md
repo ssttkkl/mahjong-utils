@@ -32,24 +32,24 @@
 
 ## 4. 构建：和牌枚举
 
-- [ ] 4.1.1 先写失败测试：无索子手牌缺省时用 `s`，来源 `enumerated`，候选 `["s"]`
-- [ ] 4.1.2 先写失败测试：单门手牌 `p`/`s` 都满足，只返回一份，候选含两者
-- [ ] 4.1.3 先写失败测试：三门齐全返回 `NoLackSuitSolution`，信息含三门张数
-- [ ] 4.1.4 先写失败测试：显式定缺优先，来源 `explicit`，候选为空
-- [ ] 4.1.5 先写失败测试：枚举到 `s` 与显式 `s` 逐字段一致
-- [ ] 4.1.6 增加 `LackSuitSource`、`LackSuitChoice`、`WinningHandInputs` 新字段
-- [ ] 4.1.7 实现候选筛选与无解错误
-- [ ] 4.1.8 `validate_with` 不再因缺定缺返回 `LackSuitRequired`
-- [ ] 4.1.9 跑 `mahjong-variants` 受影响测试
+- [x] 4.1.1 先写失败测试：无索子手牌缺省时用 `s`，来源 `enumerated`，候选 `["s"]`
+- [x] 4.1.2 先写失败测试：单门手牌 `p`/`s` 都满足，只返回一份，候选含两者
+- [x] 4.1.3 先写失败测试：三门齐全返回 `NoLackSuitSolution`，信息含三门张数
+- [x] 4.1.4 先写失败测试：显式定缺优先，来源 `explicit`，候选为空
+- [x] 4.1.5 先写失败测试：枚举到 `s` 与显式 `s` 逐字段一致
+- [x] 4.1.6 增加 `LackSuitSource`、`LackSuitChoice`、`WinningHandInputs` 新字段
+- [x] 4.1.7 实现候选筛选与无解错误
+- [x] 4.1.8 `validate_with` 不再因缺定缺返回 `LackSuitRequired`
+- [x] 4.1.9 跑 `mahjong-variants` 受影响测试
 
 ## 5. 构建：向听枚举
 
-- [ ] 5.1.1 先写失败测试：缺省结果等于分别显式 `m`/`p`/`s` 的最优
-- [ ] 5.1.2 先写失败测试：显式结果与单门分析逐字段一致
-- [ ] 5.1.3 先写失败测试：并列时按 `m` < `p` < `s`
-- [ ] 5.1.4 实现 `hand_efficiency_with_lack_enumeration`
-- [ ] 5.1.5 实现 `meld_efficiency_with_lack_enumeration`
-- [ ] 5.1.6 跑 `mahjong-variants` 受影响测试
+- [x] 5.1.1 先写失败测试：缺省结果等于分别显式 `m`/`p`/`s` 的最优
+- [x] 5.1.2 先写失败测试：显式结果与单门分析逐字段一致
+- [x] 5.1.3 先写失败测试：并列时按 `m` < `p` < `s`
+- [x] 5.1.4 实现 `hand_efficiency_with_lack_enumeration`
+- [x] 5.1.5 实现 `meld_efficiency_with_lack_enumeration`
+- [x] 5.1.6 跑 `mahjong-variants` 受影响测试
 
 ## 6. 构建：CLI 三入口
 

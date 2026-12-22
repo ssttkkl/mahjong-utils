@@ -34,8 +34,10 @@ pub enum Error {
     EmptyHand,
     /// 定缺花色出现在副露中。
     LackSuitInMeld(Suit),
-    /// 当前规则要求声明定缺，但未提供。
+    /// 历史错误：旧实现要求声明定缺。分析路径不再产生，保留以兼容下游匹配。
     LackSuitRequired,
+    /// 川麻枚举三门定缺后仍无解：三门都出现在手牌里。
+    NoLackSuitSolution { counts: [u32; 3] },
     /// 规则校验失败，包含全部命中的错误项。
     Validation(Vec<Error>),
     /// 番数不在合法范围。
@@ -83,6 +85,15 @@ impl fmt::Display for Error {
             }
             Error::LackSuitRequired => {
                 write!(f, "当前规则要求声明定缺花色（lack_suit），但未提供")
+            }
+            Error::NoLackSuitSolution { counts } => {
+                let [m, p, s] = *counts;
+                write!(
+                    f,
+                    "缺一门无解：m {m} 张、p {p} 张、s {s} 张；\
+                     定缺 m 不成立（仍有 {m} 张 m）、定缺 p 不成立（仍有 {p} 张 p）、\
+                     定缺 s 不成立（仍有 {s} 张 s）"
+                )
             }
             Error::Validation(errors) => {
                 let text = errors

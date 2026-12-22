@@ -10,6 +10,7 @@ use mahjong_core::{
 };
 
 use crate::config::RuleConfig;
+use crate::lack_suit::{winning_lack_choice, LackSuitSource};
 use crate::mcr::{McrContext, McrEngine};
 use crate::riichi::{is_limit_id, ExtraPatterns, RiichiEngine, WinningHandOptions};
 use crate::sichuan::SichuanEngine;
@@ -69,8 +70,12 @@ pub struct WinningHandInputs {
     pub extra_patterns: ExtraPatterns,
     /// 国标局面信息。
     pub mcr_context: McrContext,
-    /// 定缺花色；未声明时为 `None`。
+    /// 本次生效的定缺花色；可能是枚举采用值。
     pub lack_suit: Option<Suit>,
+    /// 定缺来源；非川麻时为空。
+    pub lack_suit_source: Option<LackSuitSource>,
+    /// 满足缺一门的候选花色；显式与非和牌路径为空。
+    pub lack_suit_candidates: Vec<Suit>,
 }
 
 /// 和牌分析参数，对应 冻结基线 `WinningHandArgs` 的 `tiles` 形态。
@@ -172,6 +177,15 @@ impl<'a> WinningHandArgs<'a> {
         Hand::new(self.tiles.to_vec(), self.melds.to_vec(), Vec::new())
     }
 
+    /// 定缺候选用的手牌：13 张输入会把和牌张计入，因为成和时它已进入手牌。
+    fn lack_hand(&self) -> Hand {
+        let mut tiles = self.tiles.to_vec();
+        if self.concealed_len() + self.melds.len() * 3 == READY_HAND_SIZE {
+            tiles.push(self.winning_tile);
+        }
+        Hand::new(tiles, self.melds.to_vec(), Vec::new())
+    }
+
     /// 缺失输入及其影响：只看手牌与副露里实际出现的风牌。
     ///
     /// 风牌要进入和牌形，手牌或副露里至少已有一张同种风牌（和牌张本身也在手牌中，
@@ -258,10 +272,7 @@ impl<'a> WinningHandArgs<'a> {
             });
         }
 
-        // 定缺：规则要求定缺时必须声明；声明的定缺必须被规则支持且在牌集中。
-        if variant.requires_lack_suit && self.lack_suit.is_none() {
-            return Err(Error::LackSuitRequired);
-        }
+        // 定缺可省略：分析入口枚举三门；显式值仍须被规则支持且在牌集中。
         variant.validate_lack_suit(self.lack_suit)?;
 
         Ok(())
@@ -727,10 +738,18 @@ fn analyze_inner(
         validate_non_riichi_args(args, label)?;
     }
 
-    let hand = args.hand();
-    let hand_ctx = HandContext {
-        lack_suit: args.lack_suit,
+    let (lack_suit, lack_suit_source, lack_suit_candidates) = if let Some(suit) = args.lack_suit {
+        variant.validate_lack_suit(Some(suit))?;
+        (Some(suit), Some(LackSuitSource::Explicit), Vec::new())
+    } else if variant.supports_lack_suit {
+        let choice = winning_lack_choice(&args.lack_hand())?;
+        (choice.suit, choice.source, choice.candidates)
+    } else {
+        (None, None, Vec::new())
     };
+
+    let hand = args.hand();
+    let hand_ctx = HandContext { lack_suit };
     let shapes = winning_shapes(&hand, args.winning_tile, args.self_draw, variant, &hand_ctx)?;
     if shapes.is_empty() {
         return Err(Error::Unsupported("手牌不构成和牌形".to_owned()));
@@ -777,7 +796,9 @@ fn analyze_inner(
         round_wind: args.round_wind,
         extra_patterns: args.extra_patterns,
         mcr_context: args.mcr_context,
-        lack_suit: args.lack_suit,
+        lack_suit,
+        lack_suit_source,
+        lack_suit_candidates,
     };
 
     Ok(WinningHand {

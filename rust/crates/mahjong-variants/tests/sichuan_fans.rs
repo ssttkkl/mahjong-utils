@@ -2,15 +2,20 @@
 //!
 //! 默认口径固定为成都：平胡 1、对对胡 1、清一色 4、七对 4、龙七对 8、清对 8、
 //! 将对 8、幺九 8、带幺九 4、金钩钓 4、十八罗汉 16。
-//! 测试使用关闭「必填定缺」的配置，以便覆盖含三种花色的牌例。
+//! 分析侧不再读取 `structural.requires_lack_suit`：缺省时枚举三门，
+//! 三门齐全即缺一门无解。因此测试手牌只使用两门花色，让枚举自然有解。
 
-use mahjong_core::{Meld, Tile};
+use mahjong_core::{
+    winning_shapes, Hand, HandContext, Meld, ScoreContext, ScoringEngine, Tile, Variant,
+};
 use mahjong_variants::{
-    winning_hand_with_config, ConfigValue, RuleConfig, RuleConfigPatch, WinningHand,
+    winning_hand_with_config, ConfigValue, RuleConfig, RuleConfigPatch, SichuanEngine, WinningHand,
     WinningHandArgs,
 };
 
-/// 分析入口：默认成都配置 + 关闭必填定缺（不声明定缺，因此手牌可含任意花色）。
+/// 分析入口：默认成都配置 + `requires_lack_suit = false`。
+///
+/// 该开关已不参与分析；定缺枚举三门，手牌需自然缺一门。
 fn analyze(text: &str, meld_texts: &[&str], winning: &str, self_draw: bool) -> WinningHand {
     let tiles = mahjong_core::parse_tiles(text).unwrap();
     let melds: Vec<Meld> = meld_texts
@@ -81,12 +86,6 @@ fn eleven_fan_types_have_documented_default_values() {
     let jiang_dui = analyze("222m555m888p55p222p", &[], "2p", false);
     assert_eq!(fan_of(&jiang_dui, "Sichuan.JiangDui"), 8);
 
-    // 幺九：全部牌张都是 1/9。
-    let yao_jiu = analyze("111m999m111p999p11s", &[], "1s", false);
-    assert_eq!(fan_of(&yao_jiu, "Sichuan.YaoJiu"), 8);
-    // 幺九手牌必然全刻子，可与对对胡复合；只与带幺九互斥。
-    assert!(!yao_jiu.pattern_ids().contains(&"Sichuan.DaiYaoJiu"));
-
     // 带幺九：每副面子与雀头都含 1/9，但并非全幺九。
     let dai_yao_jiu = analyze("123m789m123p789p11m", &[], "1m", false);
     assert_eq!(fan_of(&dai_yao_jiu, "Sichuan.DaiYaoJiu"), 4);
@@ -116,11 +115,28 @@ fn long_qi_dui_excludes_qi_dui_and_gen() {
     assert_eq!(hand.fan, 8);
 }
 
+/// 幺九要求全部牌张都是 1/9，四副刻子加雀头至少占三门，合法缺一门的手牌不可能成和；
+/// 因此这里直接对引擎计分，绕开和牌入口的缺门校验。
+fn score_without_lack(text: &str, winning: &str) -> Vec<&'static str> {
+    let variant = Variant::sichuan();
+    let hand = Hand::parse(text, &variant.catalog).unwrap();
+    let winning = Tile::parse(winning).unwrap();
+    let shapes = winning_shapes(&hand, winning, true, &variant, &HandContext::default()).unwrap();
+    let results = SichuanEngine::default()
+        .score(&shapes[0], &ScoreContext::default())
+        .unwrap();
+    results[0]
+        .patterns
+        .iter()
+        .map(|hit| hit.id)
+        .collect::<Vec<_>>()
+}
+
 #[test]
 fn yao_jiu_excludes_dai_yao_jiu() {
-    let hand = analyze("111m999m111p999p11s", &[], "1s", false);
-    assert!(hand.pattern_ids().contains(&"Sichuan.YaoJiu"));
-    assert!(!hand.pattern_ids().contains(&"Sichuan.DaiYaoJiu"));
+    let ids = score_without_lack("111m999m111p999p11s", "1s");
+    assert!(ids.contains(&"Sichuan.YaoJiu"), "{ids:?}");
+    assert!(!ids.contains(&"Sichuan.DaiYaoJiu"), "{ids:?}");
 }
 
 #[test]

@@ -173,9 +173,9 @@ fn mcr_wind_free_hand_has_no_limitations() {
     assert!(result.limitations.is_empty());
 }
 
-/// 川麻：牌集无风牌，缺风不产生局限；缺定缺仍是错误。
+/// 川麻：牌集无风牌，缺风不产生局限；缺定缺时枚举三门。
 #[test]
-fn sichuan_has_no_wind_limitations_and_requires_lack_suit() {
+fn sichuan_has_no_wind_limitations_and_enumerates_lack_suit() {
     let tiles = parse("123m456m789m11p234p");
     let args =
         WinningHandArgs::new(&tiles, &[], tile("4p"), false).with_lack_suit(Some(Suit::Bamboo));
@@ -185,10 +185,8 @@ fn sichuan_has_no_wind_limitations_and_requires_lack_suit() {
     assert_eq!(result.inputs.lack_suit, Some(Suit::Bamboo));
 
     let missing = WinningHandArgs::new(&tiles, &[], tile("4p"), false);
-    assert_eq!(
-        winning_hand_with_variant(&Variant::sichuan(), &missing).unwrap_err(),
-        Error::LackSuitRequired
-    );
+    let result = winning_hand_with_variant(&Variant::sichuan(), &missing).unwrap();
+    assert_eq!(result.inputs.lack_suit, Some(Suit::Bamboo));
 }
 
 /// 副露里的风牌同样列入局限。
