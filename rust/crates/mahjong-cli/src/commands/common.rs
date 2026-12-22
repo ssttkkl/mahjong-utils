@@ -173,16 +173,11 @@ fn parse_rules_file(text: &str, source: &str) -> Result<RuleConfigPatch, CliErro
     Ok(RuleConfigPatch { preset, overrides })
 }
 
-/// 解析命令的规则模式与定缺约束。
+/// 第一步：命令与规则模式的合法性检查。
 ///
-/// - `score` 只支持日麻；`winning-hand` 支持日麻与国标；
-/// - 川麻必须给出 `--lack-suit`；
-/// - 其他模式给出 `--lack-suit` 一律拒绝。
-pub fn resolve(
-    cli: &Cli,
-    lack: Option<SuitArg>,
-    command: &'static str,
-) -> Result<(Variant, Option<Suit>), CliError> {
+/// `score` 只支持日麻；其余分析命令支持 `riichi`、`sichuan`、`mcr`。
+/// 不支持的组合以 usage 错误拒绝（退出码 2），不静默回退到日麻。
+pub fn resolve_command(cli: &Cli, command: &'static str) -> Result<Variant, CliError> {
     if command == "score" {
         if cli.variant != VariantName::Riichi {
             return Err(CliError::usage(format!(
@@ -190,31 +185,49 @@ pub fn resolve(
                 cli.variant.name()
             )));
         }
-        return Ok((Variant::riichi(), None));
+        return Ok(Variant::riichi());
     }
-    if command == "winning-hand" && cli.variant == VariantName::Sichuan {
-        return Err(CliError::usage(
-            "命令 `winning-hand` 不支持规则模式 `sichuan`，支持 `riichi` 与 `mcr`",
-        ));
+    Ok(cli.variant.variant())
+}
+
+/// 第二步：按最终生效的 `RuleConfig` 解析定缺。
+///
+/// 是否必填由 `config.variant().requires_lack_suit` 决定，而不是基础
+/// `Variant::sichuan()`，因此 `structural.requires_lack_suit = false` 时
+/// 允许省略 `--lack-suit`。非川麻模式给出 `--lack-suit` 一律拒绝。
+pub fn resolve_lack(
+    cli: &Cli,
+    config: &RuleConfig,
+    lack: Option<SuitArg>,
+    command: &'static str,
+) -> Result<Option<Suit>, CliError> {
+    if command == "score" {
+        if lack.is_some() {
+            return Err(CliError::usage("--lack-suit 只在 --variant sichuan 下可用"));
+        }
+        return Ok(None);
     }
 
-    let lack = match cli.variant {
+    match cli.variant {
         VariantName::Sichuan => {
-            let suit = lack
-                .ok_or_else(|| CliError::usage("川麻模式必须用 --lack-suit m|p|s 指定定缺花色"))?;
-            Some(suit.suit())
+            let Some(suit) = lack else {
+                if config.variant().requires_lack_suit {
+                    return Err(CliError::usage(
+                        "川麻模式必须用 --lack-suit m|p|s 指定定缺花色（当前配置要求定缺；可用 structural.requires_lack_suit = false 关闭）",
+                    ));
+                }
+                return Ok(None);
+            };
+            config.variant().validate_lack_suit(Some(suit.suit()))?;
+            Ok(Some(suit.suit()))
         }
         _ => {
             if lack.is_some() {
                 return Err(CliError::usage("--lack-suit 只在 --variant sichuan 下可用"));
             }
-            None
+            Ok(None)
         }
-    };
-
-    let variant = cli.variant.variant();
-    variant.validate_lack_suit(lack)?;
-    Ok((variant, lack))
+    }
 }
 
 /// 解析逗号分隔的副露文本；空串视为无副露。

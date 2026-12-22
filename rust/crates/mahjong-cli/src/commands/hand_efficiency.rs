@@ -15,8 +15,10 @@ pub fn run(
     lack: Option<SuitArg>,
     messages: &Messages,
 ) -> Result<Output, CliError> {
-    let (_, lack) = common::resolve(cli, lack, "hand-efficiency")?;
+    // 先解析配置，再由最终 `RuleConfig` 决定 `--lack-suit` 是否必填。
     let (config, echo) = common::resolve_rule_config(cli)?;
+    common::resolve_command(cli, "hand-efficiency")?;
+    let lack = common::resolve_lack(cli, &config, lack, "hand-efficiency")?;
     let variant = config.variant().clone();
     let melds = common::parse_melds(melds)?;
     let hand = Hand::parse(tiles, &variant.catalog)?.with_melds(melds);

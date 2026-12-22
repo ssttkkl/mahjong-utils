@@ -116,10 +116,15 @@ fn winning_hand_text_reports_patterns_and_points() {
 }
 
 #[test]
-fn winning_hand_rejects_sichuan_variant() {
+fn winning_hand_supports_sichuan_variant() {
+    // 川麻改变支持矩阵：winning-hand 不再拒绝 sichuan，缺定缺时按配置报错。
     let output = run(&["winning-hand", "123m456p789s1122z", "--variant", "sichuan"]);
     assert_eq!(output.status.code(), Some(2));
-    assert!(stderr(&output).contains("sichuan"), "{}", stderr(&output));
+    assert!(
+        stderr(&output).contains("--lack-suit"),
+        "{}",
+        stderr(&output)
+    );
     assert!(stdout(&output).trim().is_empty());
 }
 
@@ -1483,4 +1488,179 @@ fn mcr_context_flags_do_not_change_default_result() {
     ]));
     assert_eq!(plain["data"]["fan"], value["data"]["fan"]);
     assert_eq!(plain["data"]["patterns"], value["data"]["patterns"]);
+}
+
+#[test]
+fn sichuan_winning_hand_reports_patterns_and_null_points() {
+    let output = run(&[
+        "winning-hand",
+        "123m456m789m123p11p",
+        "--winning-tile",
+        "1p",
+        "--variant",
+        "sichuan",
+        "--lack-suit",
+        "s",
+        "--json",
+    ]);
+    assert!(output.status.success(), "{}", stderr(&output));
+    let value = json(&output);
+    assert_eq!(value["variant"], "sichuan");
+    assert_eq!(value["data"]["engine"], "sichuan");
+    assert_eq!(value["data"]["minipoints"], Value::Null);
+    assert_eq!(value["data"]["points"], Value::Null);
+    assert_eq!(value["data"]["minimum_fan"], Value::Null);
+    assert!(value["data"]["fan"].as_u64().unwrap_or(0) >= 1);
+    let ids: Vec<&str> = value["data"]["patterns"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|p| p["id"].as_str().unwrap())
+        .collect();
+    assert!(ids.contains(&"Sichuan.PingHu"), "{ids:?}");
+}
+
+#[test]
+fn sichuan_winning_hand_requires_lack_suit_by_default() {
+    let output = run(&[
+        "winning-hand",
+        "123m456m789m123p11p",
+        "--winning-tile",
+        "1p",
+        "--variant",
+        "sichuan",
+    ]);
+    assert_eq!(output.status.code(), Some(2));
+    assert!(
+        stderr(&output).contains("--lack-suit"),
+        "{}",
+        stderr(&output)
+    );
+}
+
+#[test]
+fn sichuan_winning_hand_allows_missing_lack_suit_when_config_disables_it() {
+    let path = write_rules_file(
+        "sichuan-no-lack",
+        r#"{"version":1,"preset":"sichuan-chengdu","overrides":{"structural.requires_lack_suit":false}}"#,
+    );
+    let output = run(&[
+        "winning-hand",
+        "123m456m789m123p11p",
+        "--winning-tile",
+        "1p",
+        "--variant",
+        "sichuan",
+        "--rules",
+        &path,
+        "--json",
+    ]);
+    assert!(output.status.success(), "{}", stderr(&output));
+    let value = json(&output);
+    assert_eq!(value["variant"], "sichuan");
+    assert_eq!(value["data"]["engine"], "sichuan");
+    assert_eq!(value["rule_config"]["preset"], "sichuan-chengdu");
+}
+
+#[test]
+fn sichuan_winning_hand_rejects_bonus_tiles_and_riichi_flags() {
+    let bonus = run(&[
+        "winning-hand",
+        "123m456m789m123p11p",
+        "--winning-tile",
+        "1p",
+        "--variant",
+        "sichuan",
+        "--lack-suit",
+        "s",
+        "--bonus-tiles",
+        "2",
+    ]);
+    assert_eq!(bonus.status.code(), Some(2));
+    assert!(stderr(&bonus).contains("宝牌"), "{}", stderr(&bonus));
+
+    let riichi_flag = run(&[
+        "winning-hand",
+        "123m456m789m123p11p",
+        "--winning-tile",
+        "1p",
+        "--variant",
+        "sichuan",
+        "--lack-suit",
+        "s",
+        "--riichi",
+    ]);
+    assert_eq!(riichi_flag.status.code(), Some(2));
+}
+
+#[test]
+fn sichuan_winning_hand_text_lists_patterns_without_fu_or_points() {
+    let output = run(&[
+        "winning-hand",
+        "111m222m333m55m999m",
+        "--winning-tile",
+        "9m",
+        "--variant",
+        "sichuan",
+        "--lack-suit",
+        "s",
+        "--lang",
+        "zh",
+    ]);
+    assert!(output.status.success(), "{}", stderr(&output));
+    let text = stdout(&output);
+    assert!(text.contains("规则: sichuan"), "{text}");
+    assert!(text.contains("清对"), "{text}");
+    assert!(text.contains("番数:"), "{text}");
+    assert!(!text.contains("符数:"), "{text}");
+    assert!(!text.contains("亲家荣和:"), "{text}");
+}
+
+#[test]
+fn lack_suit_still_rejected_outside_sichuan_and_on_score() {
+    let riichi = run(&[
+        "winning-hand",
+        "123m456p789s1122z",
+        "--winning-tile",
+        "2z",
+        "--lack-suit",
+        "s",
+    ]);
+    assert_eq!(riichi.status.code(), Some(2));
+    assert!(
+        stderr(&riichi).contains("--lack-suit"),
+        "{}",
+        stderr(&riichi)
+    );
+
+    let mcr = run(&[
+        "winning-hand",
+        "147m258p369s234m55m",
+        "--winning-tile",
+        "5m",
+        "--variant",
+        "mcr",
+        "--lack-suit",
+        "s",
+    ]);
+    assert_eq!(mcr.status.code(), Some(2));
+}
+
+#[test]
+fn sichuan_hand_efficiency_allows_missing_lack_suit_when_config_disables_it() {
+    let path = write_rules_file(
+        "sichuan-eff-no-lack",
+        r#"{"version":1,"preset":"sichuan-chengdu","overrides":{"structural.requires_lack_suit":false}}"#,
+    );
+    let output = run(&[
+        "hand-efficiency",
+        "123m456m789p11s22p",
+        "--variant",
+        "sichuan",
+        "--rules",
+        &path,
+        "--json",
+    ]);
+    assert!(output.status.success(), "{}", stderr(&output));
+    assert_eq!(json(&output)["variant"], "sichuan");
 }

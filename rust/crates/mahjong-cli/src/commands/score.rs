@@ -20,7 +20,7 @@ pub fn run(
     flags: &ScorePointArgs,
     messages: &Messages,
 ) -> Result<Output, CliError> {
-    let _ = common::resolve(cli, None, "score")?;
+    common::resolve_command(cli, "score")?;
     let (mut config, mut echo) = common::resolve_rule_config(cli)?;
     // score 只接受日麻配置；显式计值开关优先于配置文件。
     let mut flag_overrides: Vec<(&'static str, ConfigValue)> = Vec::new();

@@ -61,14 +61,14 @@
 
 ## 7. 构建：川麻 CLI
 
-- [ ] 7.1.1 先写失败测试：`winning-hand --variant sichuan --lack-suit s` 成功
-- [ ] 7.1.2 先写失败测试：缺少 `--lack-suit` 且 `requires_lack_suit=true` 时退出码 2
-- [ ] 7.1.3 先写失败测试：`requires_lack_suit=false` 时不给 `--lack-suit` 也能分析
-- [ ] 7.1.4 拆分 `common::resolve` 和 `resolve_lack`，用最终 `RuleConfig` 决定是否必填
-- [ ] 7.1.5 `winning-hand` 接受 `--lack-suit`，解析后传入 `WinningHandArgs`
-- [ ] 7.1.6 川麻下拒绝 `--bonus-tiles` 和日麻额外役
-- [ ] 7.1.7 文本与 JSON 输出番型、总番；`minipoints/points` 为 null
-- [ ] 7.1.8 旧日麻/国标命令与退出码回归
+- [x] 7.1.1 先写失败测试：`winning-hand --variant sichuan --lack-suit s` 成功
+- [x] 7.1.2 先写失败测试：缺少 `--lack-suit` 且 `requires_lack_suit=true` 时退出码 2
+- [x] 7.1.3 先写失败测试：`requires_lack_suit=false` 时不给 `--lack-suit` 也能分析
+- [x] 7.1.4 拆分 `common::resolve` 和 `resolve_lack`，用最终 `RuleConfig` 决定是否必填
+- [x] 7.1.5 `winning-hand` 接受 `--lack-suit`，解析后传入 `WinningHandArgs`
+- [x] 7.1.6 川麻下拒绝 `--bonus-tiles` 和日麻额外役
+- [x] 7.1.7 文本与 JSON 输出番型、总番；`minipoints/points` 为 null
+- [x] 7.1.8 旧日麻/国标命令与退出码回归
 
 ## 8. 构建：川麻 11 番型规格与测试
 

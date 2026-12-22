@@ -30,12 +30,16 @@ pub fn run(
     rules: &RuleOptionArgs,
     messages: &Messages,
 ) -> Result<Output, CliError> {
-    let (variant, _) = common::resolve(cli, lack_suit, "winning-hand")?;
+    // 先解析配置，再由最终 `RuleConfig` 决定 `--lack-suit` 是否必填。
     let (mut config, mut echo) = common::resolve_rule_config(cli)?;
+    common::resolve_command(cli, "winning-hand")?;
+    let lack = common::resolve_lack(cli, &config, lack_suit, "winning-hand")?;
+    let variant = config.variant().clone();
     let melds = common::parse_melds(melds)?;
     validate_flags(extra, &melds, self_draw)?;
     let tiles = common::parse_tile_list(tiles)?;
     let is_mcr = cli.variant == VariantName::Mcr;
+    let is_sichuan = cli.variant == VariantName::Sichuan;
     // 国标局面番参数只在 `winning-hand --variant mcr` 可用，且不引入牌局状态。
     if (after_kan || robbing_kan || last_tile || last_copy) && !is_mcr {
         return Err(CliError::usage(
@@ -60,6 +64,16 @@ pub fn run(
     if is_mcr && extra_patterns(extra) != ExtraPatterns::default() {
         return Err(CliError::usage(
             "国标不支持日麻额外役种（--riichi 等开关在 mcr 下不可用）",
+        ));
+    }
+    if is_sichuan && bonus_tiles > 0 {
+        return Err(CliError::usage(
+            "川麻不使用宝牌：--bonus-tiles 在 sichuan 下不可用",
+        ));
+    }
+    if is_sichuan && extra_patterns(extra) != ExtraPatterns::default() {
+        return Err(CliError::usage(
+            "川麻不支持日麻额外役种（--riichi 等开关在 sichuan 下不可用）",
         ));
     }
     let winning_tile = match winning_tile {
@@ -104,7 +118,7 @@ pub fn run(
             echo.id = config.id.clone();
         }
     }
-    let options = if is_mcr {
+    let options = if is_mcr || is_sichuan {
         Default::default()
     } else {
         config
@@ -123,9 +137,10 @@ pub fn run(
             robbing_kan,
             last_tile,
             last_copy,
-        });
-    // CLI 走分析接口：低于起和仍以退出码 0 输出 `minimum_fan_met = false`。
-    let result = if is_mcr {
+        })
+        .with_lack_suit(lack);
+    // 国标/川麻走分析接口：低于起和仍以退出码 0 输出 `minimum_fan_met = false`。
+    let result = if is_mcr || is_sichuan {
         analyze_winning_hand_with_config(&args, &config)?
     } else {
         winning_hand_with_config(&args, &config)?
