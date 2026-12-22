@@ -96,12 +96,31 @@
 - [x] 10.2 工程复核：公共 API、CLI 参数、错误路径、配置优先级
 - [x] 10.3 契约复核：旧 JSON、退出码、默认 preset 行为
 - [x] 10.4 最终 diff 复核：规格、词表、README、测试与代码一致
-- [ ] 10.5 `cargo test --workspace`
-- [ ] 10.6 `cargo fmt --all --check`
-- [ ] 10.7 `cargo clippy --all-targets -- -D warnings`
-- [ ] 10.8 `openspec validate --all --strict`
-- [ ] 10.9 `openspec doctor`
-- [ ] 10.10 `git diff --check`
-- [ ] 10.11 记录 `HEAD`、命令、结果、时间、残余风险
+- [x] 10.5 `cargo test --workspace`
+- [x] 10.6 `cargo fmt --all --check`
+- [x] 10.7 `cargo clippy --all-targets -- -D warnings`
+- [x] 10.8 `openspec validate --all --strict`
+- [x] 10.9 `openspec doctor`
+- [x] 10.10 `git diff --check`
+- [x] 10.11 记录 `HEAD`、命令、结果、时间、残余风险
 - [ ] 10.12 全部任务完成后 `openspec archive hand-analysis-completion --yes`
 - [ ] 10.13 归档后提交并推送
+
+## 11. QA 证据
+
+- 执行时间：2026-12-22T13:14:40Z（UTC），工作树 `HEAD = 4ace59d`，基线 `d3f3029`（374 passed）。
+- `cd rust && ~/.cargo/bin/cargo test --workspace`：420 passed / 0 failed，33 个测试套件全部 `ok`。
+- `~/.cargo/bin/cargo fmt --all --check`：通过（无输出）。
+- `~/.cargo/bin/cargo clippy --all-targets -- -D warnings`：退出 0，`Finished dev profile`。
+- `openspec validate --all --strict`：11 passed / 0 failed（含 change 与 delta 目标规格）。
+- `openspec doctor`：`OpenSpec root: ok`，无 error/warning。
+- `git diff --check`：干净。
+- 默认对拍：日麻 `parity_hora` / `parity_points` / `parity_yaku` / `riichi` 与国标 `mcr_*` / `mcr_fan_corpus` 全绿；
+  川麻 11 番型默认番值由 `tests/sichuan_fans.rs` 固定（1/1/4/4/8/8/8/8/4/4/16）。
+- 新增覆盖：荣和刻子明暗（含幺九符档）、真实役满、国标四参数、川麻高层入口与 CLI、11 番型互斥/根/自摸/封顶、
+  0 番关闭、错误优先级、`rules` schema。
+- 未运行项：仅 `aarch64-apple-darwin` 目标；其他 target 需 `rustup target add` 后补跑 `cargo test --workspace`。
+- 残余风险：川麻复合总番口径（M-1）、`structural.min_fan` 对川麻不参与计分（M-2）、
+  青天井下 `--true-yakuman` 不改变结果（L-2）、「定缺未清空」沿用既有 `Unsupported` 文案（L-6），
+  均已在 `design.md` §11.1 记录；更严格川麻口径另开 change。
+- 工作树中 `docs/` 与 README 的 docs 链接属于并行文档工作流，未纳入本 change 的提交与归档。
