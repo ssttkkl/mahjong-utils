@@ -49,13 +49,13 @@
 
 ## 6. 构建：川麻适配
 
-- [ ] 6.1.1 先写失败测试：默认 `SichuanConfig` 与现有 `SichuanRules` / `SichuanFans` 逐字段相等
-- [ ] 6.1.2 实现 `SichuanConfig` 映射 base、cap、self_draw_fan、gen_fan 和 11 个番值
-- [ ] 6.1.3 实现 `SichuanKongRules` 与直杠/补杠/暗杠配置
-- [ ] 6.1.4 接入川麻结构选项：`min_fan`、`allows_chi`、`requires_lack_suit`、
+- [x] 6.1.1 先写失败测试：默认 `SichuanConfig` 与现有 `SichuanRules` / `SichuanFans` 逐字段相等
+- [x] 6.1.2 实现 `SichuanConfig` 映射 base、cap、self_draw_fan、gen_fan 和 11 个番值
+- [x] 6.1.3 实现 `SichuanKongRules` 与直杠/补杠/暗杠配置
+- [x] 6.1.4 接入川麻结构选项：`min_fan`、`allows_chi`、`requires_lack_suit`、
   `seven_pairs_allows_quad`
-- [ ] 6.1.5 加番值覆盖、封顶、自摸、根、杠分和默认数值对拍测试
-- [ ] 6.1.6 明确不实现血战结算；相关字段和命令不进入本 change
+- [x] 6.1.5 加番值覆盖、封顶、自摸、根、杠分和默认数值对拍测试
+- [x] 6.1.6 明确不实现血战结算；相关字段和命令不进入本 change
 
 ## 7. 构建：CLI 与 MCR
 
