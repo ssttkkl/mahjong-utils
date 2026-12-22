@@ -14,10 +14,11 @@
 //! `0110s` 为暗杠，全部由 `Meld::parse` 解析。
 
 use mahjong_core::{
-    parse_tiles, winning_shapes, Error, Hand, HandContext, Meld, Tile, TileKind, Variant, Wait,
+    parse_tiles, winning_shapes, Error, Hand, HandContext, Meld, ScoreContext, Tile, TileKind,
+    Variant, Wait,
 };
 use mahjong_variants::{
-    winning_hand, ExtraPatterns, WinningHand, WinningHandArgs, WinningHandOptions,
+    winning_hand, ExtraPatterns, RiichiEngine, WinningHand, WinningHandArgs, WinningHandOptions,
 };
 
 fn tile(text: &str) -> Tile {
@@ -132,7 +133,11 @@ fn test3_ittsu_honitsu_with_chi() {
 fn test4_yakunashi_scores_zero() {
     let tiles = parse("12323467m11z5m");
     let melds = [melds("789p")];
-    let args = WinningHandArgs::new(&tiles, &melds, tile("5m"), true);
+    let args =
+        WinningHandArgs::new(&tiles, &melds, tile("5m"), true).with_options(WinningHandOptions {
+            allow_no_yaku: true,
+            ..WinningHandOptions::default()
+        });
     let winning_hand = run(&args);
 
     assert_eq!(winning_hand.pattern_ids(), yaku_set(&[]));
@@ -141,6 +146,45 @@ fn test4_yakunashi_scores_zero() {
     assert_eq!(winning_hand.points.dealer_self_draw_each, 0);
     assert_eq!(winning_hand.points.child_self_draw_from_dealer, 0);
     assert_eq!(winning_hand.points.child_self_draw_from_child, 0);
+}
+
+/// 标准日麻默认拒绝无役和牌；低层引擎仍保留 0 番分析结果。
+#[test]
+fn yaku_nashi_is_rejected_by_default() {
+    let tiles = parse("12323467m11z5m");
+    let melds = [melds("789p")];
+    let args = WinningHandArgs::new(&tiles, &melds, tile("5m"), true);
+
+    assert_eq!(winning_hand(&args).unwrap_err(), Error::NoYaku);
+
+    let variant = Variant::riichi();
+    let hand = Hand::parse("12323467m11z5m", &variant.catalog)
+        .unwrap()
+        .with_melds(melds.to_vec());
+    let shapes =
+        winning_shapes(&hand, tile("5m"), true, &variant, &HandContext::default()).unwrap();
+    let mut analyses =
+        mahjong_core::analyze(shapes, &RiichiEngine::default(), &ScoreContext::default()).unwrap();
+    let result = analyses.remove(0).results.remove(0);
+    assert_eq!(result.fan, 0);
+}
+
+/// 宝牌和青天井可以增加总番，但不会把无役手牌变成可和牌。
+#[test]
+fn yaku_nashi_with_dora_is_rejected_by_default() {
+    let tiles = parse("12323467m11z5m");
+    let melds = [melds("789p")];
+    let args = WinningHandArgs::new(&tiles, &melds, tile("5m"), true).with_bonus_tiles(3);
+    assert_eq!(winning_hand(&args).unwrap_err(), Error::NoYaku);
+
+    let unlimited = WinningHandOptions {
+        unlimited_points: true,
+        ..WinningHandOptions::default()
+    };
+    let args = WinningHandArgs::new(&tiles, &melds, tile("5m"), true)
+        .with_bonus_tiles(3)
+        .with_options(unlimited);
+    assert_eq!(winning_hand(&args).unwrap_err(), Error::NoYaku);
 }
 
 /// 冻结基线 `TestWinningHand.test5`：字一色 + 大四喜 + 四暗刻单骑 + 天和，6 倍役满。
@@ -243,17 +287,17 @@ fn test8_extra_ready_one_shot_counted_limit() {
     assert_eq!(winning_hand.points.child_discard_win, 32_000);
 }
 
-/// 冻结基线 `TestWinningHand.test9`：四张同顺子不算二杯口，只剩纯全带幺九 3 番 40 符。
+/// 标准日麻口径：四张同顺子计二杯口，并与纯全带幺九复合。
 #[test]
-fn test9_four_identical_shuntsu_are_not_ryanpeikou() {
+fn test9_four_identical_shuntsu_are_ryanpeikou() {
     let tiles = parse("111122223333m99s");
     let args = WinningHandArgs::new(&tiles, &[], tile("9s"), false);
     let winning_hand = run(&args);
 
-    assert_eq!(winning_hand.fan, 3);
+    assert_eq!(winning_hand.fan, 6);
     assert_eq!(winning_hand.minipoints, 40);
-    assert_eq!(winning_hand.points.dealer_discard_win, 7_700);
-    assert_eq!(winning_hand.points.child_discard_win, 5_200);
+    assert_eq!(winning_hand.points.dealer_discard_win, 18_000);
+    assert_eq!(winning_hand.points.child_discard_win, 12_000);
 }
 
 /// 冻结基线 `TestWinningHand.test10`：三暗杠 + 双东雀头，三暗刻 + 三杠子，荣和 4 番 140 符。
@@ -424,6 +468,7 @@ fn option_without_renpuu_jyantou_hu_scores_40_fu() {
     let tiles = parse("111456p123456s11z");
     let options = WinningHandOptions {
         double_wind_pair_four_fu: false,
+        allow_no_yaku: true,
         ..WinningHandOptions::default()
     };
     let winning_hand = run(&WinningHandArgs::new(&tiles, &[], tile("1s"), false)
@@ -440,6 +485,7 @@ fn option_without_kuitan_has_zero_han() {
     let melds = [melds("234s"), melds("456s"), melds("567s")];
     let options = WinningHandOptions {
         allow_open_all_simples: false,
+        allow_no_yaku: true,
         ..WinningHandOptions::default()
     };
     let winning_hand =

@@ -25,11 +25,15 @@ cd rust
 ~/.cargo/bin/cargo run -p mahjong-cli -- hand-efficiency 113579m2246p579s --lang zh
 ~/.cargo/bin/cargo run -p mahjong-cli -- meld-efficiency 3467m119p 5m
 ~/.cargo/bin/cargo run -p mahjong-cli -- winning-hand 123m456p789s111z22z --winning-tile 1z --self-draw
+~/.cargo/bin/cargo run -p mahjong-cli -- winning-hand 123m456p789s111z22z --winning-tile 1z --self-draw --riichi --ippatsu
 ~/.cargo/bin/cargo run -p mahjong-cli -- score 2 30
+~/.cargo/bin/cargo run -p mahjong-cli -- score 3 60 --round-up-mangan
 ```
 
 `--variant riichi|sichuan|mcr` 缺省 `riichi`；`--json` 输出单个 JSON 对象；
-川麻必须给 `--lack-suit m|p|s`。
+川麻必须给 `--lack-suit m|p|s`。`winning-hand` 支持日麻额外役与规则选项，
+`score` 支持切上满贯、累计役满与青天井开关；无役和牌默认拒绝，`--allow-no-yaku`
+可保留 0 番分析。
 
 ## 验证
 

@@ -20,6 +20,7 @@
 | 高层入口 | `winning_hand()` 硬编码 `RiichiEngine` |
 | CLI | `winning-hand` / `score` 明确拒绝 `mcr` |
 | 无将向听 | 未实现；`hand-efficiency --variant mcr` 会把全不靠听牌按普通形误算 |
+| 前置依赖 | `riichi-standard-support` 新增 `Variant::seven_pairs_allows_quad`；`Variant::mcr()` 必须保持 `true`，七对 + 四归一不得按严格日麻口径拒绝四张同牌 |
 
 ## 2. Goals / Non-Goals
 

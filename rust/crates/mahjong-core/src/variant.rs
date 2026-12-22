@@ -25,6 +25,10 @@ pub struct Variant {
     pub hand_size: usize,
     pub max_melds: usize,
     pub forms: Vec<Form>,
+    /// 七对是否允许四张同种牌计为两个对子。
+    ///
+    /// 日麻为 `false`；川麻龙七对与国标七对 + 四归一为 `true`。
+    pub seven_pairs_allows_quad: bool,
     /// 起和番数；0 表示无起和限制。
     pub min_fan: u16,
     pub allows_flowers: bool,
@@ -44,6 +48,7 @@ impl Variant {
             hand_size: 14,
             max_melds: 4,
             forms: vec![Form::Standard, Form::SevenPairs, Form::ThirteenOrphans],
+            seven_pairs_allows_quad: false,
             min_fan: 0,
             allows_flowers: false,
             allows_chi: true,
@@ -60,6 +65,7 @@ impl Variant {
             hand_size: 14,
             max_melds: 4,
             forms: vec![Form::Standard, Form::SevenPairs],
+            seven_pairs_allows_quad: true,
             min_fan: 0,
             allows_flowers: false,
             allows_chi: false,
@@ -76,6 +82,7 @@ impl Variant {
             hand_size: 14,
             max_melds: 4,
             forms: vec![Form::Standard, Form::SevenPairs, Form::ThirteenOrphans],
+            seven_pairs_allows_quad: true,
             min_fan: 8,
             allows_flowers: true,
             allows_chi: true,
@@ -216,6 +223,9 @@ mod tests {
         assert_eq!(Variant::sichuan().catalog.len(), 27);
         assert_eq!(Variant::mcr().catalog.len(), 42);
         assert_eq!(Variant::mcr().min_fan, 8);
+        assert!(!Variant::riichi().seven_pairs_allows_quad);
+        assert!(Variant::sichuan().seven_pairs_allows_quad);
+        assert!(Variant::mcr().seven_pairs_allows_quad);
         assert!(!Variant::sichuan().allows_chi);
         assert!(Variant::sichuan().requires_lack_suit);
         assert!(!Variant::mcr().requires_lack_suit);

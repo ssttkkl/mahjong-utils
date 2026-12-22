@@ -330,7 +330,12 @@ pub fn hand_efficiency_with_options(
     // 只有 13/14 张门清手牌才按 4 组面子考虑七对与国士。
     let four_groups = pos.melds_total == 0 && pos.concealed_len / 3 == 4;
     if four_groups && variant.forms.contains(&Form::SevenPairs) {
-        results.push(chitoi_info(&pos, catalog, inner));
+        results.push(chitoi_info(
+            &pos,
+            catalog,
+            variant.seven_pairs_allows_quad,
+            inner,
+        ));
     }
     if four_groups && variant.forms.contains(&Form::ThirteenOrphans) {
         results.push(kokushi_info(&pos, catalog, inner));
@@ -480,6 +485,7 @@ pub fn seven_pairs_distance_with_options(
     let info = chitoi_info(
         &pos,
         catalog,
+        variant.seven_pairs_allows_quad,
         CalcOptions {
             best_only: options.best_only,
             ..CalcOptions::default()
@@ -1411,20 +1417,28 @@ fn fill_improvement(
 // ---------------------------------------------------------------------------
 
 /// 七对子的手牌形：已有对子与浮牌。
+///
+/// `pairs` 允许同一牌种出现两次：川麻龙七对与国标七对 + 四归一需要把四张同牌计为两个对子。
+/// 严格模式使用 `remaining` 记录浮牌；允许四张同牌时只需 `pairs`，`remaining` 为空。
 #[derive(Clone, Debug)]
 struct ChitoiPattern {
-    pairs: BTreeSet<usize>,
+    pairs: Vec<usize>,
     remaining: Vec<usize>,
 }
 
-fn chitoi_pattern(pos: &Position) -> ChitoiPattern {
-    let mut pairs = BTreeSet::new();
+fn chitoi_pattern(pos: &Position, allow_quad: bool) -> ChitoiPattern {
+    let mut pairs = Vec::new();
     let mut remaining = Vec::new();
     for (dense, count) in pos.search.iter().enumerate() {
         if *count >= 2 {
-            pairs.insert(dense);
-            for _ in 0..(*count - 2) {
-                remaining.push(dense);
+            let pair_count = if allow_quad { *count / 2 } else { 1 };
+            for _ in 0..pair_count {
+                pairs.push(dense);
+            }
+            if !allow_quad {
+                for _ in 0..(*count - 2) {
+                    remaining.push(dense);
+                }
             }
         } else if *count == 1 {
             remaining.push(dense);
@@ -1436,18 +1450,23 @@ fn chitoi_pattern(pos: &Position) -> ChitoiPattern {
 pub(crate) fn chitoi_info(
     pos: &Position,
     catalog: &Catalog,
+    allow_quad: bool,
     options: CalcOptions,
 ) -> EfficiencyInfo {
     // 冻结基线 以门清张数是否等于 13 区分未摸牌与已摸牌。
     if pos.concealed_len == 13 {
-        chitoi_without_got(pos, catalog)
+        chitoi_without_got(pos, catalog, allow_quad)
     } else {
-        chitoi_with_got(pos, catalog, options)
+        chitoi_with_got(pos, catalog, allow_quad, options)
     }
 }
 
-fn seven_pairs_distance_value(pattern: &ChitoiPattern) -> i8 {
-    let mut tile_set: BTreeSet<usize> = pattern.pairs.clone();
+fn seven_pairs_distance_value(pattern: &ChitoiPattern, allow_quad: bool) -> i8 {
+    if allow_quad {
+        return 6 - pattern.pairs.len() as i8;
+    }
+
+    let mut tile_set: BTreeSet<usize> = pattern.pairs.iter().copied().collect();
     tile_set.extend(pattern.remaining.iter().copied());
     if tile_set.len() >= 7 {
         6 - pattern.pairs.len() as i8
@@ -1456,24 +1475,38 @@ fn seven_pairs_distance_value(pattern: &ChitoiPattern) -> i8 {
     }
 }
 
-fn chitoi_without_got(pos: &Position, catalog: &Catalog) -> EfficiencyInfo {
-    let pattern = chitoi_pattern(pos);
-    let distance = seven_pairs_distance_value(&pattern);
+fn chitoi_without_got(pos: &Position, catalog: &Catalog, allow_quad: bool) -> EfficiencyInfo {
+    let pattern = chitoi_pattern(pos, allow_quad);
+    let distance = seven_pairs_distance_value(&pattern, allow_quad);
 
-    let mut tile_set: BTreeSet<usize> = pattern.pairs.clone();
-    tile_set.extend(pattern.remaining.iter().copied());
-
-    let advance: BTreeSet<usize> = if tile_set.len() >= 7 {
-        pattern
-            .remaining
+    let advance: BTreeSet<usize> = if allow_quad {
+        pos.search
             .iter()
-            .copied()
-            .filter(|dense| !pattern.pairs.contains(dense))
+            .enumerate()
+            .filter(|(dense, count)| **count % 2 == 1 && **count < catalog.copies(*dense))
+            .map(|(dense, _)| dense)
             .collect()
     } else {
-        (0..catalog.search_len())
-            .filter(|dense| !pattern.pairs.contains(dense) && !pos.is_lack(*dense))
-            .collect()
+        let mut tile_set: BTreeSet<usize> = pattern.pairs.iter().copied().collect();
+        tile_set.extend(pattern.remaining.iter().copied());
+        if tile_set.len() >= 7 {
+            pattern
+                .remaining
+                .iter()
+                .copied()
+                .filter(|dense| {
+                    !pattern.pairs.contains(dense) && pos.search[*dense] < catalog.copies(*dense)
+                })
+                .collect()
+        } else {
+            (0..catalog.search_len())
+                .filter(|dense| {
+                    !pattern.pairs.contains(dense)
+                        && pos.search[*dense] < catalog.copies(*dense)
+                        && !pos.is_lack(*dense)
+                })
+                .collect()
+        }
     };
 
     EfficiencyInfo {
@@ -1483,9 +1516,14 @@ fn chitoi_without_got(pos: &Position, catalog: &Catalog) -> EfficiencyInfo {
     .with_without_got_defaults()
 }
 
-fn chitoi_with_got(pos: &Position, catalog: &Catalog, options: CalcOptions) -> EfficiencyInfo {
-    let pattern = chitoi_pattern(pos);
-    let distance = seven_pairs_distance_value(&pattern);
+fn chitoi_with_got(
+    pos: &Position,
+    catalog: &Catalog,
+    allow_quad: bool,
+    options: CalcOptions,
+) -> EfficiencyInfo {
+    let pattern = chitoi_pattern(pos, allow_quad);
+    let distance = seven_pairs_distance_value(&pattern, allow_quad);
 
     let mut discard_to: Vec<(usize, EfficiencyInfo)> = Vec::new();
     for discard in 0..catalog.search_len() {
@@ -1495,7 +1533,7 @@ fn chitoi_with_got(pos: &Position, catalog: &Catalog, options: CalcOptions) -> E
         let Some(sub) = pos.without_tile(discard) else {
             continue;
         };
-        let mut info = chitoi_without_got(&sub, catalog);
+        let mut info = chitoi_without_got(&sub, catalog, allow_quad);
         info.dead_tiles = sub.dead;
         info = apply_dead(info, sub.dead);
         if options.best_only && info.distance != distance {

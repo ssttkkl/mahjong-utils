@@ -1,4 +1,4 @@
-use clap::{Parser, Subcommand, ValueEnum};
+use clap::{Args, Parser, Subcommand, ValueEnum};
 use mahjong_core::{Suit, TileKind, Variant};
 
 use crate::error::CliError;
@@ -88,6 +88,12 @@ pub enum Command {
         /// 副露，逗号分隔
         #[arg(long = "melds", value_name = "MELDS")]
         melds: Option<String>,
+        /// 额外役种
+        #[command(flatten)]
+        extra: ExtraYakuArgs,
+        /// 规则选项
+        #[command(flatten)]
+        rules: RuleOptionArgs,
     },
     /// 番符点数（日麻）
     #[command(name = "score")]
@@ -105,7 +111,85 @@ pub enum Command {
         /// 只输出庄家档位
         #[arg(long)]
         dealer: bool,
+        /// 计值选项
+        #[command(flatten)]
+        points: ScorePointArgs,
     },
+}
+
+/// `winning-hand` 的额外役开关，映射到库的 `ExtraPatterns`。
+#[derive(Args, Debug, Default)]
+pub struct ExtraYakuArgs {
+    /// 立直
+    #[arg(long = "riichi")]
+    pub riichi: bool,
+    /// 两立直
+    #[arg(long = "double-riichi")]
+    pub double_riichi: bool,
+    /// 一发
+    #[arg(long = "ippatsu")]
+    pub ippatsu: bool,
+    /// 岭上自摸
+    #[arg(long = "rinshan")]
+    pub rinshan: bool,
+    /// 抢杠
+    #[arg(long = "chankan")]
+    pub chankan: bool,
+    /// 海底捞月
+    #[arg(long = "haitei")]
+    pub haitei: bool,
+    /// 河底捞鱼
+    #[arg(long = "houtei")]
+    pub houtei: bool,
+    /// 天和
+    #[arg(long = "tenhou")]
+    pub tenhou: bool,
+    /// 地和
+    #[arg(long = "chiihou")]
+    pub chiihou: bool,
+}
+
+/// `winning-hand` 的规则选项，映射到库的 `WinningHandOptions`。
+#[derive(Args, Debug, Default)]
+pub struct RuleOptionArgs {
+    /// 关闭食断
+    #[arg(long = "no-open-all-simples", alias = "no-kuitan")]
+    pub no_open_all_simples: bool,
+    /// 连风雀头记 2 符（缺省记 4 符）
+    #[arg(long = "double-wind-pair-two-fu")]
+    pub double_wind_pair_two_fu: bool,
+    /// 启用切上满贯
+    #[arg(long = "round-up-mangan")]
+    pub round_up_mangan: bool,
+    /// 关闭累计役满
+    #[arg(long = "no-counted-limit")]
+    pub no_counted_limit: bool,
+    /// 关闭多倍役满
+    #[arg(long = "no-multiple-limits")]
+    pub no_multiple_limits: bool,
+    /// 关闭复合役满
+    #[arg(long = "no-compound-limits")]
+    pub no_compound_limits: bool,
+    /// 青天井：点数不封顶
+    #[arg(long = "unlimited-points")]
+    pub unlimited_points: bool,
+    /// 允许无役和牌
+    #[arg(long = "allow-no-yaku")]
+    pub allow_no_yaku: bool,
+}
+
+/// `score` 的计值选项，映射到库的 `PointOptions`。
+#[derive(Args, Debug, Default)]
+pub struct ScorePointArgs {
+    /// 启用切上满贯
+    #[arg(long = "round-up-mangan")]
+    pub round_up_mangan: bool,
+    /// 关闭累计役满
+    #[arg(long = "no-counted-limit")]
+    pub no_counted_limit: bool,
+    /// 青天井：点数不封顶
+    #[arg(long = "unlimited-points")]
+    pub unlimited_points: bool,
 }
 
 impl Command {

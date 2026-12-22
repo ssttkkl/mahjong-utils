@@ -38,6 +38,8 @@ pub fn run(cli: &Cli, messages: &Messages) -> Result<Output, CliError> {
             seat_wind,
             round_wind,
             melds,
+            extra,
+            rules,
         } => winning_hand::run(
             cli,
             tiles,
@@ -47,6 +49,8 @@ pub fn run(cli: &Cli, messages: &Messages) -> Result<Output, CliError> {
             seat_wind.as_deref(),
             round_wind.as_deref(),
             melds.as_deref(),
+            extra,
+            rules,
             messages,
         ),
         Command::Score {
@@ -55,6 +59,15 @@ pub fn run(cli: &Cli, messages: &Messages) -> Result<Output, CliError> {
             self_draw,
             discard_win: _,
             dealer,
-        } => score::run(cli, *fan, *minipoints, *self_draw, *dealer, messages),
+            points,
+        } => score::run(
+            cli,
+            *fan,
+            *minipoints,
+            *self_draw,
+            *dealer,
+            points,
+            messages,
+        ),
     }
 }

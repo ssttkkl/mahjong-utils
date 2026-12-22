@@ -1,7 +1,9 @@
 use mahjong_core::{
     analyze, parse_tiles, winning_shapes, Hand, HandContext, Meld, ScoreContext, Tile, Variant,
 };
-use mahjong_variants::{ExtraPatterns, PointOptions, RiichiEngine, WinningHandOptions};
+use mahjong_variants::{
+    points_by_fan_minipoints_with, ExtraPatterns, PointOptions, RiichiEngine, WinningHandOptions,
+};
 
 fn tile(text: &str) -> Tile {
     Tile::parse(text).unwrap()
@@ -92,7 +94,7 @@ fn seven_pairs_fu_is_25() {
 }
 
 #[test]
-fn four_identical_shuntsu_are_not_ryanpeikou() {
+fn four_identical_shuntsu_are_ryanpeikou() {
     let variant = Variant::riichi();
     let hand = Hand::parse("111122223333m99s", &variant.catalog).unwrap();
     let winning_tile = tile("9s");
@@ -109,10 +111,12 @@ fn four_identical_shuntsu_are_not_ryanpeikou() {
     let result = &analyses[0].results[0];
     let ids: Vec<&str> = result.patterns.iter().map(|hit| hit.id).collect();
 
-    assert!(!ids.contains(&"Ryanpe"), "四张同顺子不算二杯口：{ids:?}");
-    assert_eq!(result.fan, 3, "只剩纯全带幺九 3 番：{ids:?}");
+    assert!(ids.contains(&"Ryanpe"), "四张同顺子应算二杯口：{ids:?}");
+    assert!(ids.contains(&"Junchan"), "应同时计纯全带幺九：{ids:?}");
+    assert!(!ids.contains(&"Ipe"), "二杯口不应再计一杯口：{ids:?}");
+    assert_eq!(result.fan, 6, "二杯口 3 + 纯全带幺九 3：{ids:?}");
     assert_eq!(result.minipoints, Some(40));
-    assert_eq!(result.points.unwrap().dealer_discard_win, 7700);
+    assert_eq!(result.points.unwrap().dealer_discard_win, 18000);
 }
 
 #[test]
@@ -256,6 +260,7 @@ fn hora_options_default_and_projection() {
             counted_limit: true,
             multiple_limits: true,
             compound_limits: true,
+            allow_no_yaku: false,
         }
     );
 
@@ -267,6 +272,7 @@ fn hora_options_default_and_projection() {
         counted_limit: false,
         multiple_limits: false,
         compound_limits: false,
+        allow_no_yaku: false,
     }
     .point_options();
     assert_eq!(
@@ -277,4 +283,77 @@ fn hora_options_default_and_projection() {
             counted_limit: false,
         }
     );
+}
+
+// ==========================================================================
+// 标准日麻规则回归
+// ==========================================================================
+
+/// 日麻七对必须是 7 个不同牌种的对子；四张同牌不能拆成两对。
+#[test]
+fn riichi_rejects_four_of_a_kind_seven_pairs() {
+    let variant = Variant::riichi();
+    let hand = Hand::parse("1111m22334455p66s", &variant.catalog).unwrap();
+    let shapes =
+        winning_shapes(&hand, tile("6s"), false, &variant, &HandContext::default()).unwrap();
+
+    assert!(
+        shapes.iter().all(|shape| !shape.is_seven_pairs()),
+        "日麻四张同牌不得判为七对：{shapes:?}"
+    );
+}
+
+/// `counted_limit = false` 只限制累计役满，不应把真实国士降为三倍满。
+/// 三张同顺子按一组一杯口计，并与纯全带幺九复合。
+#[test]
+fn three_identical_shuntsu_count_iipeikou() {
+    let variant = Variant::riichi();
+    let hand = Hand::parse("123123123m789p99s", &variant.catalog).unwrap();
+    let shapes =
+        winning_shapes(&hand, tile("9s"), false, &variant, &HandContext::default()).unwrap();
+    let analyses = analyze(shapes, &RiichiEngine::default(), &ScoreContext::default()).unwrap();
+    let result = &analyses[0].results[0];
+    let ids: Vec<&str> = result.patterns.iter().map(|hit| hit.id).collect();
+
+    assert!(ids.contains(&"Ipe"), "三张同顺子应计一杯口：{ids:?}");
+    assert!(ids.contains(&"Junchan"), "应同时计纯全带幺九：{ids:?}");
+    assert!(!ids.contains(&"Ryanpe"), "不能计二杯口：{ids:?}");
+    assert_eq!(result.fan, 4, "一杯口 1 + 纯全带幺九 3：{ids:?}");
+    assert_eq!(result.points.unwrap().dealer_discard_win, 12_000);
+}
+
+#[test]
+fn actual_yakuman_is_not_capped_by_counted_limit() {
+    let variant = Variant::riichi();
+    let hand = Hand::parse("11m9m1p9p1s9s1234567z", &variant.catalog).unwrap();
+    let shapes =
+        winning_shapes(&hand, tile("7z"), false, &variant, &HandContext::default()).unwrap();
+    let engine = RiichiEngine::new(WinningHandOptions {
+        counted_limit: false,
+        ..WinningHandOptions::default()
+    });
+    let analyses = analyze(shapes, &engine, &ScoreContext::default()).unwrap();
+    let result = &analyses[0].results[0];
+
+    assert!(result.patterns.iter().any(|hit| hit.id == "Kokushi"));
+    assert_eq!(result.fan, 13);
+    assert_eq!(result.points.unwrap().dealer_discard_win, 48_000);
+    assert_eq!(result.points.unwrap().child_discard_win, 32_000);
+}
+
+/// 切上满贯同时覆盖 4 番 30 符与 3 番 60 符。
+#[test]
+fn round_up_mangan_covers_three_han_sixty_fu() {
+    let points = points_by_fan_minipoints_with(
+        3,
+        60,
+        PointOptions {
+            round_up_mangan: true,
+            ..PointOptions::default()
+        },
+    )
+    .unwrap();
+
+    assert_eq!(points.dealer_discard_win, 12_000);
+    assert_eq!(points.child_discard_win, 8_000);
 }

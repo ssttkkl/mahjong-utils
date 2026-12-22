@@ -40,6 +40,8 @@ pub enum Error {
     InvalidFu(u8),
     /// 14 张手牌中没有和牌张。
     WinningTileNotInHand(Tile),
+    /// 无役和牌；高层入口默认拒绝。
+    NoYaku,
     /// 请求了尚未实现的规则或形态。
     Unsupported(String),
 }
@@ -80,6 +82,7 @@ impl fmt::Display for Error {
             Error::InvalidHan(fan) => write!(f, "番数不合法：{fan}"),
             Error::InvalidFu(minipoints) => write!(f, "符数不合法：{minipoints}"),
             Error::WinningTileNotInHand(tile) => write!(f, "和牌张不在手牌中：{tile}"),
+            Error::NoYaku => write!(f, "无役不能和牌"),
             Error::Unsupported(what) => write!(f, "尚未实现：{what}"),
         }
     }

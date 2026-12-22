@@ -180,3 +180,35 @@ pub static JA: Messages = Messages {
     pung: "ポン",
     open_kong: "明カン",
 };
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn messages_get_matches_language() {
+        assert_eq!(Messages::get(Lang::Zh).code, "zh");
+        assert_eq!(Messages::get(Lang::En).code, "en");
+        assert_eq!(Messages::get(Lang::Ja).code, "ja");
+    }
+
+    #[test]
+    fn message_tables_keep_key_labels() {
+        assert_eq!(ZH.agari, "和牌");
+        assert_eq!(ZH.patterns, "番种");
+        assert_eq!(ZH.parent_ron, "亲家荣和");
+        assert_eq!(EN.agari, "Winning Hand");
+        assert_eq!(EN.patterns, "Patterns");
+        assert_eq!(EN.parent_ron, "Parent Ron");
+        assert_eq!(JA.agari, "和了");
+        assert_eq!(JA.patterns, "役");
+        assert_eq!(JA.parent_ron, "親のロン");
+    }
+
+    #[test]
+    fn distance_uses_language_suffix() {
+        assert_eq!(ZH.distance(3), "3向听");
+        assert_eq!(EN.distance(2), "2-shanten");
+        assert_eq!(JA.distance(1), "1向聴");
+    }
+}

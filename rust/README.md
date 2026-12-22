@@ -9,15 +9,15 @@
 | `tile` 牌张身份、赤宝牌、文本往返、排序 | 完成 |
 | `catalog` 牌集（34 / 27 / 42 含花牌）、稠密索引 | 完成 |
 | `meld` / `hand` 副露与手牌、花牌旁路、副露文本往返 | 完成 |
-| `variant` 日麻 / 川麻 / 国标规则描述 | 完成 |
+| `variant` 日麻 / 川麻 / 国标规则描述、七对四张同牌口径 | 完成 |
 | `efficiency` 手牌效率（向听）、进张、好型进张、改良、打牌与暗杠候选、定缺死牌、七对、国士 | 完成（性能未优化） |
 | `decompose` 和牌分解、听牌形解释 | 完成 |
 | `score` 计分契约、多候选排序 | 完成 |
-| 日麻 `winning_hand` 入口、`WinningHandOptions`、额外番种、番种、符、点数、fan / minipoints 查询 | 完成（44 役种 + 9 额外役） |
+| 日麻 `winning_hand` 入口、`WinningHandOptions`、额外番种、番种、符、点数、fan / minipoints 查询 | 完成（44 役种 + 9 额外役；标准七对、二杯口、切上、无役默认拒绝） |
 | 国标番种与选番 | 78/81 形状番种；全不靠、七星不靠、组合龙待补 |
 | 副露机会向听（吃、碰、明杠） | 完成 |
 | 川麻番型、根、支付、杠分 | 完成（单局）；血战桌面结算未实现 |
-| `mahjong-cli` 四命令、三语输出、JSON、规则模式 | 完成（`winning-hand` / `score` 仅日麻） |
+| `mahjong-cli` 四命令、三语输出、JSON、规则模式、日麻额外役与计值选项 | 完成（`winning-hand` / `score` 仅日麻） |
 
 ## 命令行
 
@@ -26,13 +26,29 @@ cd rust
 ~/.cargo/bin/cargo run -p mahjong-cli -- hand-efficiency 113579m2246p579s --lang zh
 ~/.cargo/bin/cargo run -p mahjong-cli -- meld-efficiency 3467m119p 5m
 ~/.cargo/bin/cargo run -p mahjong-cli -- winning-hand 123m456p789s111z22z --winning-tile 1z --self-draw
+~/.cargo/bin/cargo run -p mahjong-cli -- winning-hand 123m456p789s111z22z --winning-tile 1z --self-draw --riichi --ippatsu
 ~/.cargo/bin/cargo run -p mahjong-cli -- score 2 30
+~/.cargo/bin/cargo run -p mahjong-cli -- score 3 60 --round-up-mangan
 ```
 
 `--variant riichi|sichuan|mcr` 缺省 `riichi`；`--json` 输出单个 JSON 对象；
 川麻必须给 `--lack-suit m|p|s`。`hand-efficiency` / `meld-efficiency` 支持三种模式，
 `winning-hand` / `score` 目前只支持日麻。
 兼容别名：`shanten`、`--tsumo`、`--ron`、`--dora`，均隐藏且不改变输出。
+
+`winning-hand` 的额外役开关：`--riichi`、`--double-riichi`、`--ippatsu`、`--rinshan`、
+`--chankan`、`--haitei`、`--houtei`、`--tenhou`、`--chiihou`。规则选项：
+`--no-open-all-simples`（别名 `--no-kuitan`）、`--double-wind-pair-two-fu`、
+`--round-up-mangan`、`--no-counted-limit`、`--no-multiple-limits`、`--no-compound-limits`、
+`--unlimited-points`、`--allow-no-yaku`。`score` 支持 `--round-up-mangan`、
+`--no-counted-limit`、`--unlimited-points`。
+
+日麻默认按标准口径：七对只接受不同牌种的对子，四张同顺子计二杯口，切上满贯覆盖
+4 番 30 符与 3 番 60 符，无役和牌返回 `NoYaku`；需要保留 0 番分析时显式加
+`--allow-no-yaku`。川麻与国标允许七对把四张同种牌计为两对。
+
+`--tenhou` 与 `--chiihou` 只按自摸解释，不接受地方规则中“地和荣和”的读法；
+`--rinshan` / `--haitei` 要求 `--self-draw`，`--chankan` / `--houtei` 要求荣和。
 
 ## 验证
 
@@ -55,6 +71,9 @@ cd rust
 
 - 国标 `全不靠`、`七星不靠`、`组合龙` 需要“无将”分解形态，当前 `Decomposition` 尚未支持，因此未计入。
 - 对碰荣和的符数口径与冻结基线有 2 符差异（Rust 按主规格按明刻计），冻结用例未覆盖该形态。
+- 宝牌仍只按 `--bonus-tiles` 的数量计入，没有指示牌、里宝牌与赤宝牌自动换算。
+- `score` 只接收番数与符数，无法区分真实役满和累计役满；13 番配合 `--no-counted-limit` 按三倍满计，
+  同一番数在 `winning-hand` 中若来自真实役满仍按役满计。
 - 库层没有序列化；JSON 输出只在 `mahjong-cli` 中实现，且不回显 `bonus_tiles` / `extra_patterns` / `options`。
 - 向听改为枚举全部手牌形后，示例基准（5 组手牌、200 轮）平均 5.78 ms/次；优化按后续性能 change 推进。
 - 国标 `推不倒` 的牌张集合按常见口径实现（全部筒子、索子 2/4/5/6/8/9、白板），需与权威版本核对。

@@ -230,6 +230,12 @@ pub fn winning_hand(args: &WinningHandArgs) -> Result<WinningHand, Error> {
         .next()
         .ok_or_else(|| Error::Unsupported("手牌不构成和牌形".to_owned()))?;
 
+    // 无役判定看役种命中，而不是总番：青天井或宝牌可能让 fan > 0，但没有役仍然不能和。
+    let has_yaku = result.patterns.iter().any(|hit| hit.fan > 0);
+    if !has_yaku && !args.options.allow_no_yaku {
+        return Err(Error::NoYaku);
+    }
+
     Ok(WinningHand {
         has_limit: result.patterns.iter().any(|hit| is_limit_id(hit.id)),
         shape: best.shape,

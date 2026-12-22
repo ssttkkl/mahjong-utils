@@ -33,10 +33,12 @@ pub struct WinningHandOptions {
     pub multiple_limits: bool,
     /// 是否有复合役满（false 时只取单一时值最高的役满）。
     pub compound_limits: bool,
+    /// 是否允许无役和牌。默认 `false`，高层入口会返回 `NoYaku`。
+    pub allow_no_yaku: bool,
 }
 
 impl WinningHandOptions {
-    /// 冻结基线 `WinningHandOptions.Default`。
+    /// 在冻结基线默认值上增加 `allow_no_yaku = false`。
     pub const DEFAULT: WinningHandOptions = WinningHandOptions {
         unlimited_points: false,
         allow_open_all_simples: true,
@@ -45,6 +47,7 @@ impl WinningHandOptions {
         counted_limit: true,
         multiple_limits: true,
         compound_limits: true,
+        allow_no_yaku: false,
     };
 
     /// 冻结基线 `WinningHandOptions.hanHuOptions`：计值只取这三个开关。
@@ -568,8 +571,8 @@ fn is_pinhu(shape: &WinningShape, ctx: &ScoreContext) -> bool {
 fn peikou_count(shape: &WinningShape) -> usize {
     let mut starts = shape.chow_starts();
     starts.sort();
-    // 与冻结基线 一致：按“相同顺子的对数”计数。四张同顺子得 C(4,2)=6，
-    // 既不算一杯口也不算二杯口。
+    // 按“相同顺子的组数”计数：每个 n 张同顺子贡献 floor(n / 2) 组。
+    // 三张同顺子计一杯口，四张同顺子计二杯口；不能使用 C(n, 2)。
     let mut pairs = 0;
     let mut index = 0;
     while index < starts.len() {
@@ -578,10 +581,10 @@ fn peikou_count(shape: &WinningShape) -> usize {
             end += 1;
         }
         let n = end - index;
-        pairs += n * (n - 1) / 2;
+        pairs += n / 2;
         index = end;
     }
-    pairs
+    pairs.min(2)
 }
 
 fn dragon_kotsu(shape: &WinningShape) -> usize {
@@ -722,7 +725,8 @@ fn base_point(fan: u16, minipoints: u16, options: PointOptions) -> Result<u64, E
     if (fan == 4 && minipoints >= 40) || (fan == 3 && minipoints >= 70) {
         return Ok(2000);
     }
-    if options.round_up_mangan && fan == 4 && minipoints == 30 {
+    if options.round_up_mangan && ((fan == 4 && minipoints == 30) || (fan == 3 && minipoints == 60))
+    {
         return Ok(2000);
     }
     Ok(scaled_base(minipoints, fan)?.min(2000))
@@ -753,7 +757,10 @@ fn calc_points(
         return Ok(Points::default());
     }
     if has_limit && !options.unlimited_points {
-        let one = payout(base_point(13, u16::from(minipoints), options)?);
+        // 真实役满不受累计役满开关影响；counted_limit 只用于纯番数查询。
+        let mut yakuman_options = options;
+        yakuman_options.counted_limit = true;
+        let one = payout(base_point(13, u16::from(minipoints), yakuman_options)?);
         let times = u64::from(fan / 13);
         return Ok(Points {
             dealer_discard_win: one.dealer_discard_win.saturating_mul(times),
@@ -796,4 +803,44 @@ pub fn points_by_fan_minipoints_with(
 ) -> Result<Points, Error> {
     validate_minipoints(minipoints)?;
     Ok(payout(base_point(fan, u16::from(minipoints), options)?))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use mahjong_core::{Decomposition, MeldKind, MeldSlot, MeldSource, Tile, Wait, WinningShape};
+
+    fn chow(rank: u8) -> MeldSlot {
+        MeldSlot {
+            kind: MeldKind::Chow,
+            tile: Tile::parse(&format!("{rank}m")).expect("测试牌张应合法"),
+            source: MeldSource::Concealed,
+        }
+    }
+
+    fn shape(starts: &[u8]) -> WinningShape {
+        let winning_tile = Tile::parse("1m").expect("测试牌张应合法");
+        WinningShape {
+            decomposition: Decomposition::Standard {
+                melds: starts.iter().copied().map(chow).collect(),
+                pair: winning_tile,
+            },
+            winning_tile,
+            self_draw: true,
+            wait: Wait::TwoSided,
+            winning_meld: None,
+        }
+    }
+
+    #[test]
+    fn peikou_counts_three_as_one_and_four_as_two() {
+        assert_eq!(peikou_count(&shape(&[1, 1, 1, 7])), 1);
+        assert_eq!(peikou_count(&shape(&[1, 1, 1, 1])), 2);
+    }
+
+    #[test]
+    fn peikou_counts_two_distinct_repeated_chows() {
+        assert_eq!(peikou_count(&shape(&[1, 1, 2, 2])), 2);
+        assert_eq!(peikou_count(&shape(&[1, 1, 2, 3])), 1);
+    }
 }

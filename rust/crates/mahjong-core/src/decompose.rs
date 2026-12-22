@@ -262,7 +262,9 @@ pub fn winning_shapes(
             }
             Form::SevenPairs => {
                 if hand.melds().is_empty() {
-                    if let Some(pairs) = seven_pairs(&concealed, catalog, true) {
+                    if let Some(pairs) =
+                        seven_pairs(&concealed, catalog, variant.seven_pairs_allows_quad)
+                    {
                         shapes.push(WinningShape {
                             decomposition: Decomposition::SevenPairs { pairs },
                             winning_tile,
