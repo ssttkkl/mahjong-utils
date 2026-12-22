@@ -11,6 +11,7 @@ use serde_json::json;
 use args::Cli;
 use error::CliError;
 use render::messages::{detect_lang, Messages};
+use render::{json as render_json, text as render_text};
 
 fn main() {
     std::process::exit(run());
@@ -48,18 +49,25 @@ fn run() -> i32 {
         }
         Err(error) => {
             if cli.json {
+                let mut detail = json!({
+                    "kind": error.kind.as_str(),
+                    "message": error.message,
+                });
+                if !error.limitations.is_empty() {
+                    detail["limitations"] = render_json::limitations(&error.limitations);
+                }
                 let value = json!({
                     "command": cli.command.name(),
                     "variant": cli.variant.name(),
                     "ok": false,
-                    "error": {
-                        "kind": error.kind.as_str(),
-                        "message": error.message,
-                    },
+                    "error": detail,
                 });
                 let _ = write_stdout(&value.to_string());
             } else {
                 eprintln!("Error: {}", error.message);
+                if !error.limitations.is_empty() {
+                    eprint!("{}", render_text::limitations(&error.limitations, messages));
+                }
             }
             error.kind.exit_code()
         }

@@ -47,13 +47,13 @@
 
 ## 4. 构建：CLI 输出
 
-- [ ] 4.1.1 先写失败测试：成功 JSON 含 `data.inputs` 与 `data.limitations`
-- [ ] 4.1.2 先写失败测试：缺风无役失败 JSON 含 `error.limitations`，`error.kind` 与退出码不变
-- [ ] 4.1.3 先写失败测试：缺风国标文本含 7 番、未达起和与「局限」说明
-- [ ] 4.1.4 JSON 增加 `inputs` / `limitations`，旧字段不改名
-- [ ] 4.1.5 文本追加「局限」段；错误文本同样追加
-- [ ] 4.1.6 `WinningHand.engine` 注释补 `sichuan`
-- [ ] 4.1.7 旧 JSON 字段与退出码回归
+- [x] 4.1.1 先写失败测试：成功 JSON 含 `data.inputs` 与 `data.limitations`
+- [x] 4.1.2 先写失败测试：缺风无役失败 JSON 含 `error.limitations`，`error.kind` 与退出码不变
+- [x] 4.1.3 先写失败测试：缺风国标文本含 7 番、未达起和与「局限」说明
+- [x] 4.1.4 JSON 增加 `inputs` / `limitations`，旧字段不改名
+- [x] 4.1.5 文本追加「局限」段；错误文本同样追加
+- [x] 4.1.6 `WinningHand.engine` 注释补 `sichuan`
+- [x] 4.1.7 旧 JSON 字段与退出码回归
 
 ## 5. 构建：低层引擎校验
 

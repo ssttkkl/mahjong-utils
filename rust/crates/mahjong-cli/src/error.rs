@@ -1,5 +1,7 @@
 use std::fmt;
 
+use mahjong_variants::AnalysisLimitation;
+
 /// CLI 错误分类：决定退出码与 JSON 的 `error.kind`。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ErrorKind {
@@ -30,6 +32,8 @@ impl ErrorKind {
 pub struct CliError {
     pub kind: ErrorKind,
     pub message: String,
+    /// 已知缺参时的说明；空表示没有可补充的局限。
+    pub limitations: Vec<AnalysisLimitation>,
 }
 
 impl CliError {
@@ -37,6 +41,7 @@ impl CliError {
         CliError {
             kind: ErrorKind::Usage,
             message: message.into(),
+            limitations: Vec::new(),
         }
     }
 
@@ -44,7 +49,14 @@ impl CliError {
         CliError {
             kind: ErrorKind::Runtime,
             message: message.into(),
+            limitations: Vec::new(),
         }
+    }
+
+    /// 追加缺失输入说明；`kind` 与退出码不变。
+    pub fn with_limitations(mut self, limitations: Vec<AnalysisLimitation>) -> CliError {
+        self.limitations = limitations;
+        self
     }
 }
 

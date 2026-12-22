@@ -1746,3 +1746,150 @@ fn rules_schema_exposes_ron_winning_pung_key_and_sichuan_engine() {
         "{keys:?}"
     );
 }
+
+// ===== 手牌分析边界：缺参说明 =====
+
+fn limitation_inputs(value: &Value, path: &[&str]) -> Vec<String> {
+    let mut node = value;
+    for key in path {
+        node = &node[*key];
+    }
+    node.as_array()
+        .expect("limitations 应为数组")
+        .iter()
+        .map(|item| {
+            item["input"]
+                .as_str()
+                .expect("limitations[].input 应为字符串")
+                .to_owned()
+        })
+        .collect()
+}
+
+#[test]
+fn winning_hand_no_yaku_text_states_missing_winds() {
+    let output = run(&[
+        "winning-hand",
+        "111z234m567p789s22m",
+        "--winning-tile",
+        "2m",
+        "--lang",
+        "zh",
+    ]);
+    assert_eq!(output.status.code(), Some(2));
+    let text = stderr(&output);
+    assert!(text.contains("无役"), "{text}");
+    assert!(text.contains("局限"), "{text}");
+    assert!(text.contains("自风"), "{text}");
+    assert!(text.contains("场风"), "{text}");
+}
+
+#[test]
+fn winning_hand_no_yaku_json_states_missing_winds() {
+    let output = run(&[
+        "winning-hand",
+        "111z234m567p789s22m",
+        "--winning-tile",
+        "2m",
+        "--json",
+    ]);
+    assert_eq!(output.status.code(), Some(2));
+    let value = json(&output);
+    assert_eq!(value["ok"], false);
+    assert_eq!(value["error"]["kind"], "usage");
+    assert_eq!(
+        limitation_inputs(&value, &["error", "limitations"]),
+        vec!["seat_wind", "round_wind"]
+    );
+    assert!(value.get("data").is_none(), "{value}");
+}
+
+#[test]
+fn winning_hand_mcr_text_states_missing_winds() {
+    let output = run(&[
+        "winning-hand",
+        "111z222z345m678p99s",
+        "--winning-tile",
+        "9s",
+        "--variant",
+        "mcr",
+        "--lang",
+        "zh",
+    ]);
+    assert!(output.status.success(), "{}", stderr(&output));
+    let text = stdout(&output);
+    assert!(text.contains("番数: 7"), "{text}");
+    assert!(text.contains("未达起和"), "{text}");
+    assert!(text.contains("局限"), "{text}");
+    assert!(text.contains("圈风刻"), "{text}");
+    assert!(text.contains("门风刻"), "{text}");
+    assert!(text.contains("4 番"), "{text}");
+}
+
+#[test]
+fn winning_hand_mcr_json_states_missing_winds() {
+    let output = run(&[
+        "winning-hand",
+        "111z222z345m678p99s",
+        "--winning-tile",
+        "9s",
+        "--variant",
+        "mcr",
+        "--json",
+    ]);
+    assert!(output.status.success(), "{}", stderr(&output));
+    let value = json(&output);
+    let data = &value["data"];
+    assert_eq!(data["counted_fan"], 7);
+    assert_eq!(data["minimum_fan_met"], false);
+    assert_eq!(
+        limitation_inputs(&value, &["data", "limitations"]),
+        vec!["seat_wind", "round_wind"]
+    );
+    assert_eq!(data["inputs"]["bonus_tiles"], 0);
+    assert!(data["inputs"]["seat_wind"].is_null());
+    assert!(data["inputs"]["round_wind"].is_null());
+}
+
+#[test]
+fn winning_hand_json_echoes_inputs_and_empty_limitations() {
+    let output = run(&[
+        "winning-hand",
+        "123m456p789s111z22z",
+        "--winning-tile",
+        "1z",
+        "--self-draw",
+        "--seat-wind",
+        "E",
+        "--round-wind",
+        "E",
+        "--bonus-tiles",
+        "2",
+        "--json",
+    ]);
+    assert!(output.status.success(), "{}", stderr(&output));
+    let value = json(&output);
+    let data = &value["data"];
+    assert_eq!(data["inputs"]["bonus_tiles"], 2);
+    assert_eq!(data["inputs"]["seat_wind"], "1z");
+    assert_eq!(data["inputs"]["round_wind"], "1z");
+    assert!(data["inputs"]["lack_suit"].is_null());
+    assert_eq!(data["limitations"].as_array().unwrap().len(), 0);
+    // 旧字段保持原名。
+    for key in [
+        "engine",
+        "winning_tile",
+        "self_draw",
+        "wait",
+        "patterns",
+        "fan",
+        "counted_fan",
+        "minimum_fan",
+        "minimum_fan_met",
+        "minipoints",
+        "points",
+        "flowers",
+    ] {
+        assert!(data.get(key).is_some(), "缺少旧字段 {key}: {value}");
+    }
+}

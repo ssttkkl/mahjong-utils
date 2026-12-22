@@ -1,4 +1,4 @@
-use mahjong_core::Meld;
+use mahjong_core::{Error, Meld};
 use mahjong_variants::{
     analyze_winning_hand_with_config, winning_hand_with_config, ConfigValue, ExtraPatterns,
     McrContext, RuleConfigPatch, WinningHandArgs,
@@ -141,11 +141,21 @@ pub fn run(
         })
         .with_lack_suit(lack);
     // 国标/川麻走分析接口：低于起和仍以退出码 0 输出 `minimum_fan_met = false`。
-    let result = if is_mcr || is_sichuan {
-        analyze_winning_hand_with_config(&args, &config)?
+    let result = (if is_mcr || is_sichuan {
+        analyze_winning_hand_with_config(&args, &config)
     } else {
-        winning_hand_with_config(&args, &config)?
-    };
+        winning_hand_with_config(&args, &config)
+    })
+    .map_err(|error| {
+        // 否定性结论保留，但已知缺参时必须同时给出说明；错误分类与退出码不变。
+        let negative = matches!(error, Error::NoYaku | Error::BelowMinimumFan { .. });
+        let cli = CliError::from(error);
+        if negative {
+            cli.with_limitations(args.limitations())
+        } else {
+            cli
+        }
+    })?;
 
     Ok(Output {
         text: text::winning_hand(&result, &tiles, &melds, winning_tile, bonus_tiles, messages),

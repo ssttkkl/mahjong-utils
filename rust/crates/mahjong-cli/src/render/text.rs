@@ -229,6 +229,23 @@ pub fn winning_hand(
     if let Some(points) = &hand.points {
         append_points(&mut out, points, hand.shape.self_draw, msg);
     }
+    if !hand.limitations.is_empty() {
+        out.push('\n');
+        out.push_str(&limitations(&hand.limitations, msg));
+    }
+    out
+}
+
+/// 缺失输入说明；列表为空时返回空串。
+pub fn limitations(list: &[mahjong_variants::AnalysisLimitation], msg: &Messages) -> String {
+    if list.is_empty() {
+        return String::new();
+    }
+    let mut out = format!("{}:\n", msg.limitations);
+    for item in list {
+        out.push_str(&format!("  - {}\n", item.effect));
+    }
+    out.push_str(&format!("  {}\n", msg.limitation_note));
     out
 }
 

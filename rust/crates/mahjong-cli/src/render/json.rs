@@ -1,5 +1,5 @@
 use mahjong_core::{EfficiencyInfo, Improvement, MeldEfficiency, Points, Tile, Wait};
-use mahjong_variants::WinningHand;
+use mahjong_variants::{AnalysisLimitation, WinningHand, WinningHandInputs};
 use serde_json::{json, Value};
 
 use super::text::partial_set_text;
@@ -77,7 +77,52 @@ pub fn winning_hand(hand: &WinningHand) -> Value {
         "minipoints": hand.minipoints,
         "points": hand.points.as_ref().map(points),
         "flowers": tiles(&hand.flowers),
+        "inputs": winning_hand_inputs(&hand.inputs),
+        "limitations": limitations(&hand.limitations),
     })
+}
+
+/// 和牌输入回显 → JSON。未给出的值保持 `null`。
+pub fn winning_hand_inputs(inputs: &WinningHandInputs) -> Value {
+    let extra = inputs.extra_patterns;
+    let mcr = inputs.mcr_context;
+    json!({
+        "bonus_tiles": inputs.bonus_tiles,
+        "seat_wind": inputs.seat_wind.map(|kind| Tile::new(kind).to_string()),
+        "round_wind": inputs.round_wind.map(|kind| Tile::new(kind).to_string()),
+        "extra_patterns": {
+            "ready": extra.ready,
+            "one_shot": extra.one_shot,
+            "after_quad": extra.after_quad,
+            "robbing_quad": extra.robbing_quad,
+            "last_draw": extra.last_draw,
+            "last_discard": extra.last_discard,
+            "wready": extra.wready,
+            "heavenly_hand": extra.heavenly_hand,
+            "earthly_hand": extra.earthly_hand,
+        },
+        "mcr_context": {
+            "after_kan": mcr.after_kan,
+            "robbing_kan": mcr.robbing_kan,
+            "last_tile": mcr.last_tile,
+            "last_copy": mcr.last_copy,
+        },
+        "lack_suit": inputs.lack_suit.map(|suit| suit.to_char().to_string()),
+    })
+}
+
+/// 缺失输入与影响 → JSON。
+pub fn limitations(list: &[AnalysisLimitation]) -> Value {
+    Value::Array(
+        list.iter()
+            .map(|item| {
+                json!({
+                    "input": item.input.as_str(),
+                    "effect": item.effect,
+                })
+            })
+            .collect(),
+    )
 }
 
 /// 庄闲支付 → JSON。
