@@ -1,8 +1,8 @@
 //! 国标无将（全不靠/七星不靠）向听契约测试：对应 change mcr-complete-support §4.9。
 
 use mahjong_core::{
-    hand_efficiency, meld_efficiency, no_pair_distance, parse_tiles, Hand, HandContext,
-    Meld, MeldEfficiencyOptions, Tile, Variant,
+    hand_efficiency, meld_efficiency, no_pair_distance, parse_tiles, Hand, HandContext, Meld,
+    MeldEfficiencyOptions, Tile, Variant,
 };
 
 fn mcr_hand(text: &str) -> Hand {
@@ -47,8 +47,15 @@ fn fourteen_distinct_no_pair_is_winning() {
     let entries = info.discard_to_distance.as_ref().expect("已摸牌应有弃牌表");
     assert_eq!(entries.len(), 14, "每种可弃牌都应有子结果");
     for (discard, sub) in entries {
-        assert_eq!(sub.distance, 0, "弃一张后 13 种不同牌应听牌：{discard} {sub:?}");
-        assert_eq!(sub.advance.len(), 3, "弃牌后应有 3 种进张：{discard} {sub:?}");
+        assert_eq!(
+            sub.distance, 0,
+            "弃一张后 13 种不同牌应听牌：{discard} {sub:?}"
+        );
+        assert_eq!(
+            sub.advance.len(),
+            3,
+            "弃牌后应有 3 种进张：{discard} {sub:?}"
+        );
     }
 }
 
@@ -73,7 +80,10 @@ fn fourteen_with_one_pair_discards_duplicate_to_tenpai() {
         .find(|(tile, _)| tile.to_string() == "1z")
         .expect("应有弃 1z 的子结果");
     assert_eq!(discard_dup.1.distance, 0, "弃重复牌后听牌");
-    assert_eq!(advance_strings(&discard_dup.1.advance), vec!["5z", "6z", "7z"]);
+    assert_eq!(
+        advance_strings(&discard_dup.1.advance),
+        vec!["5z", "6z", "7z"]
+    );
 }
 
 #[test]
@@ -101,7 +111,10 @@ fn no_pair_standalone_entry_matches_union_result() {
     let solo = no_pair_distance(&hand, &Variant::mcr(), &ctx()).expect("分项应可分析");
     assert_eq!(union.distance, solo.distance);
     assert_eq!(union.structural_distance, solo.structural_distance);
-    assert_eq!(advance_strings(&union.advance), advance_strings(&solo.advance));
+    assert_eq!(
+        advance_strings(&union.advance),
+        advance_strings(&solo.advance)
+    );
     assert_eq!(union.advance_count, solo.advance_count);
 }
 
@@ -129,7 +142,13 @@ fn melds_disable_no_pair_and_meld_efficiency_unaffected() {
     let tiles = parse_tiles("8999m").unwrap();
     let hand = Hand::new(tiles, Vec::new(), Vec::new());
     let chance = Tile::parse("8m").unwrap();
-    let info = meld_efficiency(&hand, chance, &variant, &ctx(), &MeldEfficiencyOptions::default())
-        .expect("meld 效率应可计算");
+    let info = meld_efficiency(
+        &hand,
+        chance,
+        &variant,
+        &ctx(),
+        &MeldEfficiencyOptions::default(),
+    )
+    .expect("meld 效率应可计算");
     let _ = info.distance;
 }

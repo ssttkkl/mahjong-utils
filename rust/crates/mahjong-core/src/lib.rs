@@ -21,9 +21,9 @@ pub use decompose::{
     WinningShape,
 };
 pub use efficiency::{
-    hand_efficiency, hand_efficiency_with_options, no_pair_distance,
-    no_pair_distance_with_options, regular_distance, regular_distance_with_options,
-    seven_pairs_distance, seven_pairs_distance_with_options, thirteen_orphans_distance,
+    hand_efficiency, hand_efficiency_with_options, no_pair_distance, no_pair_distance_with_options,
+    regular_distance, regular_distance_with_options, seven_pairs_distance,
+    seven_pairs_distance_with_options, thirteen_orphans_distance,
     thirteen_orphans_distance_with_options, EfficiencyInfo, EfficiencyOptions, HandContext,
     Improvement, PartialSet, PartialSetKind, TileToDistance,
 };

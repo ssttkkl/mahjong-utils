@@ -577,9 +577,7 @@ pub fn no_pair_distance_with_options(
             ..CalcOptions::default()
         },
     )
-    .ok_or_else(|| {
-        Error::Unsupported("手牌不满足无将候选条件（花色错位或含副露）".to_owned())
-    })?;
+    .ok_or_else(|| Error::Unsupported("手牌不满足无将候选条件（花色错位或含副露）".to_owned()))?;
     Ok(apply_dead(
         fill_num(info, &pos.concealed_used(), catalog),
         pos.dead,
@@ -1763,8 +1761,8 @@ fn no_pair_pool(catalog: &Catalog, perm: [u8; 3]) -> BTreeSet<usize> {
             }
         }
     }
-    for dense in 0..catalog.search_len() {
-        if catalog.kind(dense).suit() == Suit::Honor {
+    for (dense, kind) in (0..catalog.search_len()).map(|dense| (dense, catalog.kind(dense))) {
+        if kind.suit() == Suit::Honor {
             pool.insert(dense);
         }
     }
@@ -1778,8 +1776,8 @@ fn no_pair_pool(catalog: &Catalog, perm: [u8; 3]) -> BTreeSet<usize> {
 fn no_pair_perm(pos: &Position, catalog: &Catalog) -> Option<([u8; 3], BTreeSet<usize>, usize)> {
     // 每花色已出现序数牌要求的起始数字（rank mod 3，0 记为 3）。
     let mut required = [None::<u8>; 3];
-    for dense in 0..catalog.search_len() {
-        if pos.search[dense] == 0 {
+    for (dense, count) in pos.search.iter().enumerate().take(catalog.search_len()) {
+        if *count == 0 {
             continue;
         }
         let kind = catalog.kind(dense);
@@ -1807,10 +1805,7 @@ fn no_pair_perm(pos: &Position, catalog: &Catalog) -> Option<([u8; 3], BTreeSet<
         }
         let pool = no_pair_pool(catalog, perm);
         // 兼容排列下手牌全部落在池内，matched 即手牌中不同牌种数（重复只计 1 种）。
-        let matched = pool
-            .iter()
-            .filter(|dense| pos.search[**dense] > 0)
-            .count();
+        let matched = pool.iter().filter(|dense| pos.search[**dense] > 0).count();
         let better = best
             .as_ref()
             .map_or(true, |(_, _, best_matched)| matched > *best_matched);

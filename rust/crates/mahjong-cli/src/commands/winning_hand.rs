@@ -52,11 +52,8 @@ pub fn run(
             tile
         }
         None => {
-            let normalized = tiles
-                .iter()
-                .filter(|tile| !tile.kind().is_flower())
-                .count()
-                + melds.len() * 3;
+            let normalized =
+                tiles.iter().filter(|tile| !tile.kind().is_flower()).count() + melds.len() * 3;
             if normalized % 3 == 1 {
                 return Err(CliError::usage(
                     "13 张手牌必须用 --winning-tile 指定和牌张（14 张时才可缺省取最后一张非花牌）",

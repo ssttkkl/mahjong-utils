@@ -289,7 +289,11 @@ fn mcr_rejects_bonus_tiles_flower_winning_tile_and_riichi_flags() {
         "2",
     ]);
     assert_eq!(output.status.code(), Some(2));
-    assert!(stderr(&output).contains("--bonus-tiles"), "{}", stderr(&output));
+    assert!(
+        stderr(&output).contains("--bonus-tiles"),
+        "{}",
+        stderr(&output)
+    );
 
     let output = run(&[
         "winning-hand",
@@ -312,11 +316,7 @@ fn mcr_rejects_bonus_tiles_flower_winning_tile_and_riichi_flags() {
         "--riichi",
     ]);
     assert_eq!(output.status.code(), Some(2));
-    assert!(
-        stderr(&output).contains("额外役种"),
-        "{}",
-        stderr(&output)
-    );
+    assert!(stderr(&output).contains("额外役种"), "{}", stderr(&output));
 }
 
 #[test]

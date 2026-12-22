@@ -1,7 +1,6 @@
 use mahjong_core::{analyze, winning_shapes, Hand, HandContext, ScoreContext, Tile, Variant};
 use mahjong_variants::{
-    engine_available_for_analysis, ConfigValue, McrConfig, McrEngine, RuleConfig,
-    RuleConfigPatch,
+    engine_available_for_analysis, ConfigValue, McrConfig, McrEngine, RuleConfig, RuleConfigPatch,
 };
 
 fn int(v: i64) -> ConfigValue {
