@@ -16,7 +16,7 @@ use mahjong_core::{Error, PatternHit, Points, ScoreContext, ScoreResult, Scoring
 /// `allow_open_all_simples` 影响断幺，`double_wind_pair_four_fu` 只影响符数，
 /// `round_up_mangan` / `counted_limit` 只影响点数档位，
 /// `multiple_limits` 影响大四喜、四暗刻单骑、国士十三面、纯正九莲的番值，
-/// `compound_limits` 影响多役满的合并方式。
+/// `compound_limits` 影响多役满的合并方式，`ron_winning_pung_open` 只影响荣和双碰完成刻子的明暗与符数。
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct WinningHandOptions {
     /// 是否为青天井规则：点数不封顶，役满与普通役种复合。
@@ -35,6 +35,9 @@ pub struct WinningHandOptions {
     pub compound_limits: bool,
     /// 是否允许无役和牌。默认 `false`，高层入口会返回 `NoYaku`。
     pub allow_no_yaku: bool,
+    /// 荣和双碰时，和牌张完成的那副刻子是否按明刻计符（默认 `true`）。
+    /// `false` 时该刻子按暗刻计符并计入暗刻；符数与三暗刻/四暗刻读同一开关。
+    pub ron_winning_pung_open: bool,
 }
 
 impl WinningHandOptions {
@@ -48,6 +51,7 @@ impl WinningHandOptions {
         multiple_limits: true,
         compound_limits: true,
         allow_no_yaku: false,
+        ron_winning_pung_open: true,
     };
 
     /// 冻结基线 `WinningHandOptions.hanHuOptions`：计值只取这三个开关。
@@ -66,7 +70,7 @@ impl Default for WinningHandOptions {
     }
 }
 
-/// 日麻规则配置：承载 [`WinningHandOptions`] 的八个开关，是 `riichi.*` 配置键的实体。
+/// 日麻规则配置：承载 [`WinningHandOptions`] 的九个开关，是 `riichi.*` 配置键的实体。
 ///
 /// 默认值与 [`WinningHandOptions::DEFAULT`] 逐字段相等；`to_options` / `from_options`
 /// 是双向映射，不改变任何判定语义。
@@ -88,6 +92,8 @@ pub struct RiichiConfig {
     pub compound_limits: bool,
     /// 是否允许无役和牌。
     pub allow_no_yaku: bool,
+    /// 荣和双碰完成的刻子是否按明刻计符并排除出暗刻。
+    pub ron_winning_pung_open: bool,
 }
 
 impl RiichiConfig {
@@ -102,6 +108,7 @@ impl RiichiConfig {
             multiple_limits: options.multiple_limits,
             compound_limits: options.compound_limits,
             allow_no_yaku: options.allow_no_yaku,
+            ron_winning_pung_open: options.ron_winning_pung_open,
         }
     }
 
@@ -116,6 +123,7 @@ impl RiichiConfig {
             multiple_limits: self.multiple_limits,
             compound_limits: self.compound_limits,
             allow_no_yaku: self.allow_no_yaku,
+            ron_winning_pung_open: self.ron_winning_pung_open,
         }
     }
 }
@@ -328,8 +336,13 @@ impl ScoringEngine for RiichiEngine {
         };
         let total = saturate_fan(fan);
 
-        let minipoints =
-            calc_minipoints(shape, ctx, is_concealed, options.double_wind_pair_four_fu);
+        let minipoints = calc_minipoints(
+            shape,
+            ctx,
+            is_concealed,
+            options.double_wind_pair_four_fu,
+            options.ron_winning_pung_open,
+        );
         let points = calc_points(total, minipoints, options.point_options(), has_limit)?;
 
         Ok(vec![ScoreResult {
@@ -375,7 +388,7 @@ fn detect_yakuman(shape: &WinningShape, options: &WinningHandOptions) -> Vec<Pat
     let kotsu = shape.pung_kinds();
     let dragon_kotsu = kotsu.iter().filter(|kind| kind.is_dragon()).count();
     let wind_kotsu = kotsu.iter().filter(|kind| kind.is_wind()).count();
-    let concealed = shape.concealed_pung_count();
+    let concealed = shape.concealed_pung_count_with(options.ron_winning_pung_open);
     let kan = shape.kan_count();
 
     if concealed == 4 {
@@ -487,7 +500,7 @@ fn detect_common(
         push("Chitoi", "七对", 2);
     }
 
-    let concealed = shape.concealed_pung_count();
+    let concealed = shape.concealed_pung_count_with(options.ron_winning_pung_open);
     let suanko = concealed == 4 && shape.wait != Wait::Pair;
     let suanko_tanki = concealed == 4 && shape.wait == Wait::Pair;
     let sukantsu = shape.kan_count() == 4;
@@ -686,6 +699,7 @@ fn calc_minipoints(
     ctx: &ScoreContext,
     is_concealed: bool,
     renpuu_four: bool,
+    ron_winning_pung_open: bool,
 ) -> u8 {
     match &shape.decomposition {
         Decomposition::SevenPairs { .. } => 25,
@@ -715,7 +729,7 @@ fn calc_minipoints(
                     };
                     minipoints += base;
                 } else if meld.is_pung() {
-                    let open = shape.is_open_meld(index);
+                    let open = shape.is_open_meld_with(index, ron_winning_pung_open);
                     let base = match (open, yaochu) {
                         (true, true) => 4,
                         (true, false) => 2,

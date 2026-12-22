@@ -1,33 +1,42 @@
 # Tasks: hand-analysis-completion
 
+
+## 实施记录
+
+- 规格冲突记录：`specs/cli/spec.md` delta 的「川麻和牌」场景用 `--lack-suit s` 分析含 `11s` 的手牌，
+  与 `winning_shapes` 的「定缺未清空不能和牌」校验矛盾。按最接近规格的做法：测试使用不含缺门牌的手牌
+  （如 `123m456m789m123p11p --winning-tile 1p --lack-suit s`），delta 场景文字在归档同步主规格时一并修正。
+- 现有测试冲突：`cli.rs::winning_hand_rejects_sichuan_variant` 与本 change 目标（川麻支持 `winning-hand`）冲突，
+  已按 delta 支持矩阵在节 7 改为成功路径测试。
+
 ## 1. 思考
 
-- [ ] 1.1 阅读 `AGENTS.md`、`openspec/project-context.md`、`hora-scoring`、`riichi-config`、`mcr-config`、`cli`、`sichuan-config` 与 `sichuan.rs`
-- [ ] 1.2 确认本 change 只做手牌域；宝牌只保留 `bonus_tiles` 总数，不解析指示牌
-- [ ] 1.3 确认川麻 11 个番型是目标成都口径；更宽番型另开 change
-- [ ] 1.4 确认 `riichi.ron_winning_pung_open` 默认 `true`，与当前行为一致
-- [ ] 1.5 记录基线 `HEAD`、374 个测试和现有 `score` / `winning-hand` 行为
+- [x] 1.1 阅读 `AGENTS.md`、`openspec/project-context.md`、`hora-scoring`、`riichi-config`、`mcr-config`、`cli`、`sichuan-config` 与 `sichuan.rs`
+- [x] 1.2 确认本 change 只做手牌域；宝牌只保留 `bonus_tiles` 总数，不解析指示牌
+- [x] 1.3 确认川麻 11 个番型是目标成都口径；更宽番型另开 change
+- [x] 1.4 确认 `riichi.ron_winning_pung_open` 默认 `true`，与当前行为一致
+- [x] 1.5 记录基线 `HEAD`、374 个测试和现有 `score` / `winning-hand` 行为
 
 ## 2. 计划
 
-- [ ] 2.1 写 `proposal.md`、`design.md` 与六份 delta spec
-- [ ] 2.2 定义日麻新配置 key、类型、默认值和 CLI 映射
-- [ ] 2.3 定义 `WinningShape` 明暗刻带参数查询的兼容策略
-- [ ] 2.4 定义真实役满查询 API 和 `fan < 13` 错误
-- [ ] 2.5 定义川麻高层结果字段和 `lack_suit` 参数
-- [ ] 2.6 定义 `common::resolve` 两阶段重构
-- [ ] 2.7 检查每个 requirement 都有可执行场景和测试
+- [x] 2.1 写 `proposal.md`、`design.md` 与六份 delta spec
+- [x] 2.2 定义日麻新配置 key、类型、默认值和 CLI 映射
+- [x] 2.3 定义 `WinningShape` 明暗刻带参数查询的兼容策略
+- [x] 2.4 定义真实役满查询 API 和 `fan < 13` 错误
+- [x] 2.5 定义川麻高层结果字段和 `lack_suit` 参数
+- [x] 2.6 定义 `common::resolve` 两阶段重构
+- [x] 2.7 检查每个 requirement 都有可执行场景和测试
 
 ## 3. 构建：日麻荣和刻子配置
 
-- [ ] 3.1.1 先写失败测试：默认 `true` 时对碰荣和完成刻子按明刻计符
-- [ ] 3.1.2 先写失败测试：`false` 时同一手牌符数按暗刻增加，三暗刻/四暗刻计数同步变化
-- [ ] 3.1.3 给 `WinningHandOptions` / `RiichiConfig` 增加 `ron_winning_pung_open`，默认 `true`
-- [ ] 3.1.4 给 `RIICHI_SPECS` 增加 `riichi.ron_winning_pung_open` 与 patch 映射
-- [ ] 3.1.5 实现 `WinningShape::is_open_meld_with` / `concealed_pung_count_with`，旧方法委托 `true`
-- [ ] 3.1.6 让 `calc_minipoints`、三暗刻/四暗刻判定统一读取该选项
-- [ ] 3.1.7 加 CLI `--ron-winning-pung-concealed`，映射为 `false`
-- [ ] 3.1.8 跑日麻 `parity_*` 与 `riichi` 测试，确认默认数值不变
+- [x] 3.1.1 先写失败测试：默认 `true` 时对碰荣和完成刻子按明刻计符
+- [x] 3.1.2 先写失败测试：`false` 时同一手牌符数按暗刻增加，三暗刻/四暗刻计数同步变化
+- [x] 3.1.3 给 `WinningHandOptions` / `RiichiConfig` 增加 `ron_winning_pung_open`，默认 `true`
+- [x] 3.1.4 给 `RIICHI_SPECS` 增加 `riichi.ron_winning_pung_open` 与 patch 映射
+- [x] 3.1.5 实现 `WinningShape::is_open_meld_with` / `concealed_pung_count_with`，旧方法委托 `true`
+- [x] 3.1.6 让 `calc_minipoints`、三暗刻/四暗刻判定统一读取该选项
+- [x] 3.1.7 加 CLI `--ron-winning-pung-concealed`，映射为 `false`
+- [x] 3.1.8 跑日麻 `parity_*` 与 `riichi` 测试，确认默认数值不变
 
 ## 4. 构建：日麻真实役满查询
 

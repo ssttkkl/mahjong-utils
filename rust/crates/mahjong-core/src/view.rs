@@ -100,13 +100,25 @@ impl WinningShape {
     }
 
     /// 暗刻数量：门内刻子与暗杠都计入，明刻与明杠不计。
+    ///
+    /// 等价于 `concealed_pung_count_with(true)`。
     pub fn concealed_pung_count(&self) -> usize {
+        self.concealed_pung_count_with(true)
+    }
+
+    /// 带「荣和完成刻子是否按明刻计」开关的暗刻数量。
+    ///
+    /// `ron_winning_pung_open` 必须与符数计算使用的 [`WinningShape::is_open_meld_with`]
+    /// 开关一致，避免符数与暗刻数口径分叉。
+    pub fn concealed_pung_count_with(&self, ron_winning_pung_open: bool) -> usize {
         self.melds()
             .iter()
             .enumerate()
             .filter(|(index, meld)| {
                 meld.kind == MeldSlotKind::ConcealedKong
-                    || (meld.is_pung() && !meld.is_kong() && !self.is_open_meld(*index))
+                    || (meld.is_pung()
+                        && !meld.is_kong()
+                        && !self.is_open_meld_with(*index, ron_winning_pung_open))
             })
             .count()
     }

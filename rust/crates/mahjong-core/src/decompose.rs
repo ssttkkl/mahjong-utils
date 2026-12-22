@@ -312,25 +312,51 @@ impl WinningShape {
 
     /// 该面子在计分时是否算作明面（荣和双碰的刻子按明刻计）。
     ///
+    /// 等价于 `is_open_meld_with(index, true)`。
+    ///
     /// # Panics
     ///
     /// `index` 必须小于 `self.melds().len()`。
     pub fn is_open_meld(&self, index: usize) -> bool {
+        self.is_open_meld_with(index, true)
+    }
+
+    /// 带「荣和完成刻子是否按明刻计」开关的明面查询。
+    ///
+    /// `ron_winning_pung_open = true` 时，荣和双碰完成的那副刻子按明刻计；
+    /// `false` 时按暗刻计。已声明的明副露始终为明面。
+    ///
+    /// # Panics
+    ///
+    /// `index` 必须小于 `self.melds().len()`。
+    pub fn is_open_meld_with(&self, index: usize, ron_winning_pung_open: bool) -> bool {
         let meld = self.melds()[index];
         if meld.source == MeldSource::Melded && meld.kind != MeldSlotKind::ConcealedKong {
             return true;
         }
-        !self.self_draw && self.wait == Wait::DoublePair && self.winning_meld == Some(index)
+        ron_winning_pung_open
+            && !self.self_draw
+            && self.wait == Wait::DoublePair
+            && self.winning_meld == Some(index)
     }
 
-    /// 该面子是否为暗刻。
+    /// 该面子是否为暗刻。等价于 `is_concealed_pung_with(index, true)`。
     ///
     /// # Panics
     ///
     /// `index` 必须小于 `self.melds().len()`。
     pub fn is_concealed_pung(&self, index: usize) -> bool {
+        self.is_concealed_pung_with(index, true)
+    }
+
+    /// 带「荣和完成刻子是否按明刻计」开关的暗刻查询。
+    ///
+    /// # Panics
+    ///
+    /// `index` 必须小于 `self.melds().len()`。
+    pub fn is_concealed_pung_with(&self, index: usize, ron_winning_pung_open: bool) -> bool {
         let meld = self.melds()[index];
-        meld.is_pung() && !meld.is_kong() && !self.is_open_meld(index)
+        meld.is_pung() && !meld.is_kong() && !self.is_open_meld_with(index, ron_winning_pung_open)
     }
 }
 
@@ -761,6 +787,48 @@ mod tests {
         assert!(shapes
             .iter()
             .any(|shape| matches!(shape.decomposition, Decomposition::ThirteenOrphans { .. })));
+    }
+
+    #[test]
+    fn ron_winning_pung_open_switch_flips_open_and_concealed_queries() {
+        // 对碰荣和：和牌张 5s 补成刻子 555s。
+        let variant = Variant::riichi();
+        let hand = Hand::parse("123m111p222p44m55s", &variant.catalog).unwrap();
+        let winning_tile = Tile::parse("5s").unwrap();
+        let shapes = winning_shapes(
+            &hand,
+            winning_tile,
+            false,
+            &variant,
+            &HandContext::default(),
+        )
+        .unwrap();
+        let shape = shapes
+            .iter()
+            .find(|shape| shape.wait == Wait::DoublePair)
+            .expect("应存在双碰听牌形");
+        let index = shape.winning_meld.expect("双碰应指向和牌完成的刻子");
+
+        // 默认 true：荣和完成刻子按明刻，旧方法行为不变。
+        assert!(shape.is_open_meld(index));
+        assert!(shape.is_open_meld_with(index, true));
+        assert!(!shape.is_open_meld_with(index, false));
+        assert!(!shape.is_concealed_pung(index));
+        assert!(!shape.is_concealed_pung_with(index, true));
+        assert!(shape.is_concealed_pung_with(index, false));
+        assert_eq!(shape.concealed_pung_count(), 2);
+        assert_eq!(shape.concealed_pung_count_with(true), 2);
+        assert_eq!(shape.concealed_pung_count_with(false), 3);
+
+        // 自摸时该开关不生效：自摸双碰的刻子本来就是暗刻。
+        let tsumo_shapes =
+            winning_shapes(&hand, winning_tile, true, &variant, &HandContext::default()).unwrap();
+        let tsumo_shape = tsumo_shapes
+            .iter()
+            .find(|shape| shape.wait == Wait::DoublePair)
+            .expect("自摸也应存在双碰听牌形");
+        assert!(!tsumo_shape.is_open_meld_with(index, true));
+        assert!(!tsumo_shape.is_open_meld_with(index, false));
     }
 
     #[test]

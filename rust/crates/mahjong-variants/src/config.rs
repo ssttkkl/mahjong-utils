@@ -398,6 +398,9 @@ impl RuleConfig {
                     "riichi.multiple_limits" => config.multiple_limits = bool_value(value),
                     "riichi.compound_limits" => config.compound_limits = bool_value(value),
                     "riichi.allow_no_yaku" => config.allow_no_yaku = bool_value(value),
+                    "riichi.ron_winning_pung_open" => {
+                        config.ron_winning_pung_open = bool_value(value)
+                    }
                     _ => {}
                 },
                 EngineConfig::Sichuan(config) => match key {
@@ -490,6 +493,10 @@ impl RuleConfig {
                 map.insert(
                     "riichi.allow_no_yaku".to_owned(),
                     ConfigValue::Bool(config.allow_no_yaku),
+                );
+                map.insert(
+                    "riichi.ron_winning_pung_open".to_owned(),
+                    ConfigValue::Bool(config.ron_winning_pung_open),
                 );
             }
             EngineConfig::Sichuan(config) => {
@@ -734,6 +741,14 @@ pub const RIICHI_SPECS: &[RuleOptionSpec] = &[
         kind: OptionKind::Bool,
         default: ConfigValue::Bool(false),
         description: "是否允许无役和牌",
+        available: true,
+    },
+    RuleOptionSpec {
+        key: "riichi.ron_winning_pung_open",
+        kind: OptionKind::Bool,
+        default: ConfigValue::Bool(true),
+        description:
+            "荣和双碰时，和牌张完成的刻子是否按明刻计符且不计入暗刻；false 时按暗刻计符并计入暗刻",
         available: true,
     },
 ];

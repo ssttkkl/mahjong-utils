@@ -263,6 +263,7 @@ fn hora_options_default_and_projection() {
             multiple_limits: true,
             compound_limits: true,
             allow_no_yaku: false,
+            ron_winning_pung_open: true,
         }
     );
 
@@ -275,6 +276,7 @@ fn hora_options_default_and_projection() {
         multiple_limits: false,
         compound_limits: false,
         allow_no_yaku: false,
+        ron_winning_pung_open: true,
     }
     .point_options();
     assert_eq!(

@@ -187,6 +187,9 @@ pub struct RuleOptionArgs {
     /// 允许无役和牌
     #[arg(long = "allow-no-yaku")]
     pub allow_no_yaku: bool,
+    /// 荣和双碰完成的刻子按暗刻计符并计入暗刻（默认按明刻）
+    #[arg(long = "ron-winning-pung-concealed")]
+    pub ron_winning_pung_concealed: bool,
 }
 
 /// `score` 的计值选项，映射到库的 `PointOptions`。

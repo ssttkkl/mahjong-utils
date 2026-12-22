@@ -155,6 +155,9 @@ fn flag_overrides(rules: &RuleOptionArgs) -> Vec<(&'static str, ConfigValue)> {
     if rules.allow_no_yaku {
         push("riichi.allow_no_yaku", true);
     }
+    if rules.ron_winning_pung_concealed {
+        push("riichi.ron_winning_pung_open", false);
+    }
     out
 }
 

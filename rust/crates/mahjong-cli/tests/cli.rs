@@ -564,9 +564,11 @@ fn aliases_are_hidden_from_help() {
     let output = run(&["winning-hand", "--help"]);
     assert!(output.status.success());
     let text = stdout(&output);
-    assert!(!text.contains("--tsumo"), "{text}");
-    assert!(!text.contains("--ron"), "{text}");
-    assert!(!text.contains("--dora"), "{text}");
+    // 别名必须整体不出现在帮助中；按词元精确匹配，避免误伤 --ron-winning-pung-concealed 等正式参数。
+    let tokens: Vec<&str> = text.split_whitespace().collect();
+    assert!(!tokens.contains(&"--tsumo"), "{text}");
+    assert!(!tokens.contains(&"--ron"), "{text}");
+    assert!(!tokens.contains(&"--dora"), "{text}");
 }
 
 #[test]
@@ -1295,4 +1297,46 @@ fn structural_override_via_rules_file_changes_analysis() {
         .as_array()
         .unwrap()
         .contains(&Value::String("structural.allows_chi".to_owned())));
+}
+
+#[test]
+fn ron_winning_pung_default_counts_open_and_concealed_flag_changes_fu() {
+    let base = &[
+        "winning-hand",
+        "123m222p333p44m55s",
+        "--winning-tile",
+        "5s",
+        "--allow-no-yaku",
+        "--json",
+    ];
+    let output = run(base);
+    assert!(output.status.success(), "{}", stderr(&output));
+    let value = json(&output);
+    assert_eq!(value["data"]["minipoints"], 40, "默认按明刻 2 符，40 符");
+    assert!(!value["data"]["patterns"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|p| p["id"] == "Sananko"));
+
+    let output = run(&[
+        "winning-hand",
+        "123m222p333p44m55s",
+        "--winning-tile",
+        "5s",
+        "--allow-no-yaku",
+        "--ron-winning-pung-concealed",
+        "--json",
+    ]);
+    assert!(output.status.success(), "{}", stderr(&output));
+    let value = json(&output);
+    assert_eq!(
+        value["data"]["minipoints"], 50,
+        "按暗刻 4 符，42 符向上取整 50 符"
+    );
+    assert!(value["data"]["patterns"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|p| p["id"] == "Sananko"));
 }
