@@ -115,3 +115,32 @@ fn config_schema_exposes_the_key_with_default_true() {
         ConfigValue::Bool(true)
     );
 }
+
+#[test]
+fn yaochu_ron_winning_pung_uses_the_high_fu_bracket() {
+    // 幺九刻子：明刻 4 符 / 暗刻 8 符。`123m789p111p44m55s` + `5s` 荣和。
+    let tiles = parse_tiles("123m789p111p44m55s").unwrap();
+    let args = WinningHandArgs::new(
+        Box::leak(tiles.into_boxed_slice()),
+        Box::leak(Vec::new().into_boxed_slice()),
+        Tile::parse("5s").unwrap(),
+        false,
+    );
+
+    let open = analyze_winning_hand_with_variant(
+        &Variant::riichi(),
+        &args.clone().with_options(options_with(true)),
+    )
+    .unwrap();
+    // 20 + 门清荣和 10 + 111p 明刻 4 + 555s 明刻 2 = 36 → 40 符。
+    assert_eq!(open.minipoints, Some(40));
+
+    let concealed = analyze_winning_hand_with_variant(
+        &Variant::riichi(),
+        &args.with_options(options_with(false)),
+    )
+    .unwrap();
+    // 111p 暗刻 8 + 555s 暗刻 4 → 42 → 50 符；暗刻数 2，三暗刻仍不成立。
+    assert_eq!(concealed.minipoints, Some(50));
+    assert!(!concealed.pattern_ids().contains(&"Sananko"));
+}

@@ -186,3 +186,51 @@ fn cap_limits_total_fan_and_zero_means_no_cap() {
     let default = analyze("111m222m333m55m999m", &[], "9m", false);
     assert_eq!(default.fan, 8);
 }
+
+#[test]
+fn zero_fan_values_disable_the_pattern_without_enabling_others() {
+    let mut config = no_lack_config();
+    config
+        .apply(&RuleConfigPatch::overrides(&[
+            ("sichuan.gen_fan", ConfigValue::Int(0)),
+            ("sichuan.self_draw_fan", ConfigValue::Int(0)),
+        ]))
+        .unwrap();
+    // 两杠手牌：根与自摸配置为 0 时不得输出，也不因关闭而启用别的番型。
+    let tiles = mahjong_core::parse_tiles("345m678p99p").unwrap();
+    let melds: Vec<Meld> = ["1111m", "2222m"]
+        .iter()
+        .map(|text| Meld::parse_with_concealed_kong(text, true).unwrap())
+        .collect();
+    let args = WinningHandArgs::new(
+        Box::leak(tiles.into_boxed_slice()),
+        Box::leak(melds.into_boxed_slice()),
+        Tile::parse("9p").unwrap(),
+        true,
+    );
+    let hand = winning_hand_with_config(&args, &config).unwrap();
+    assert!(!hand.pattern_ids().contains(&"Sichuan.Gen"));
+    assert!(!hand.pattern_ids().contains(&"Sichuan.SelfDraw"));
+    // 结构上仍只有平胡兜底，平胡默认 1 番。
+    assert_eq!(hand.pattern_ids(), vec!["Sichuan.PingHu"]);
+    assert_eq!(hand.fan, 1);
+
+    // 关闭平胡后该手牌不再有任何番型，总番为 0，且不会自动启用别的番型。
+    let mut config = no_lack_config();
+    config
+        .apply(&RuleConfigPatch::overrides(&[(
+            "sichuan.fans.ping_hu",
+            ConfigValue::Int(0),
+        )]))
+        .unwrap();
+    let tiles = mahjong_core::parse_tiles("123m456m789m123p11p").unwrap();
+    let args = WinningHandArgs::new(
+        Box::leak(tiles.into_boxed_slice()),
+        Box::leak(Vec::new().into_boxed_slice()),
+        Tile::parse("1p").unwrap(),
+        false,
+    );
+    let hand = winning_hand_with_config(&args, &config).unwrap();
+    assert!(hand.patterns.is_empty(), "{:?}", hand.pattern_ids());
+    assert_eq!(hand.fan, 0);
+}

@@ -75,7 +75,8 @@ cd rust
 `--robbing-kan`（抢杠和，要求荣和）、`--last-tile`（自摸妙手回春 / 荣和海底捞月）、
 `--last-copy`（和绝张）。这些参数只在 `--variant mcr` 可用，不引入牌局状态。
 `score` 的 `--true-yakuman` 把本次查询声明为真实役满：忽略累计役满开关，
-番数低于 13 时以退出码 2 拒绝。
+番数低于 13 时以退出码 2 拒绝；与 `--unlimited-points` 同用时按青天井连续公式计值，
+该开关不改变结果。
 
 `--tenhou` 与 `--chiihou` 只按自摸解释，不接受地方规则中“地和荣和”的读法；
 `--rinshan` / `--haitei` 要求 `--self-draw`，`--chankan` / `--houtei` 要求荣和。

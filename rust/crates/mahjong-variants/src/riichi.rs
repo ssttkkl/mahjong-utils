@@ -903,10 +903,11 @@ pub fn points_by_fan_minipoints_with_limit(
     if !has_limit {
         return points_by_fan_minipoints_with(fan, minipoints, options);
     }
+    // 符数档位先于番数校验：与旧入口一致，非法符数对任意番数都返回 `InvalidFu`。
+    validate_minipoints(minipoints)?;
     if fan < 13 {
         return Err(Error::InvalidHan(fan));
     }
-    validate_minipoints(minipoints)?;
     // 真实役满不受累计役满开关影响；counted_limit 只用于纯番数查询。
     let mut options = options;
     options.counted_limit = true;

@@ -281,6 +281,8 @@ fn collect(shape: &WinningShape, rules: &SichuanRules) -> Vec<PatternHit> {
         hits.push(hit("Sichuan.SelfDraw", "自摸", rules.self_draw_fan));
     }
 
+    // 番值为 0 表示关闭该番型：不输出命中项，也不因此启用其它番型。
+    hits.retain(|hit| hit.fan > 0);
     hits
 }
 

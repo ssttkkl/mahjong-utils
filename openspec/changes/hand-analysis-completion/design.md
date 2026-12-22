@@ -185,7 +185,7 @@ WinningHand {
 - `winning-hand` 支持 `--variant sichuan`。
 - `--lack-suit` 只在川麻模式可用；是否必填由最终 `RuleConfig.variant().requires_lack_suit` 决定，而不是基础 `Variant::sichuan()`。
 - `--bonus-tiles` 在川麻下拒绝。
-- 文本输出：番型、总番、封顶后番数；不输出符数或点数。
+- 文本输出：番型与总番（`fan` 已是封顶后的总番，`counted_fan` 与它相同，不重复打印）；不输出符数或点数。
 - JSON：`engine`、`patterns`、`fan`、`counted_fan`、`minipoints: null`、`points: null`。
 
 `common::resolve` 拆成两步：
@@ -258,3 +258,25 @@ WinningHand {
 | `specs/cli/spec.md`「和绝张」场景 | 期望 `data.patterns` 含 `LastCopy`，而 `FAN_TABLE` 的稳定 id 是 `LastTile`（和绝张，4 番） | 测试按 `LastTile` 断言；主规格同步时改为 `LastTile` |
 | `rust/crates/mahjong-cli/tests/cli.rs::winning_hand_rejects_sichuan_variant` | 旧测试断言川麻被 `winning-hand` 拒绝，与本 change 的支持矩阵冲突 | 按 delta 改为川麻成功路径测试 |
 | `rust/crates/mahjong-cli/tests/cli.rs::aliases_are_hidden_from_help` | 子串断言 `--ron` 会误伤正式参数 `--ron-winning-pung-concealed` | 改为按词元精确匹配，保持「别名不出现在帮助」的原意 |
+
+### 11.1 独立复核处置记录
+
+复核范围 `d3f3029..9586020`，只读执行 `cargo test --workspace`（415 通过）、
+`openspec validate --all --strict`（11 通过）与 `git diff --check`。finding 与处置：
+
+| ID | 级别 | 处置 |
+| --- | --- | --- |
+| H-1 | 高 | **已修**：`SichuanEngine` 输出前丢弃 `fan = 0` 的番型；关闭番型不会回退启用其它番型。补 `gen_fan = 0` / `fans.ping_hu = 0` 回归。 |
+| M-1 | 中 | **记录口径**：当前成都口径只实现规格表声明的三组互斥（清对、龙七对、幺九），将对/金钩钓/十八罗汉按规格「可与不冲突的其它番型复合」计值；四张同牌（含杠）按「每个四张同牌计一个根」计。若需更严格的复合互斥矩阵，另开 `sichuan-fan-matrix`。 |
+| M-2 | 中 | **记录口径**：`sichuan-scoring` 规定川麻结果 `minimum_fan = None`、`minimum_fan_met = true`，因此 `structural.min_fan` 对川麻引擎是结构描述（与 `requires_lack_suit` 同一层），只写入 `Variant`、由牌局层消费；本 change 不改变川麻起和判定。两处规格文字在归档后分别描述结构字段与结果字段，不构成冲突。 |
+| L-1 | 低 | **已修**：真实役满入口先校验符数再校验番数，`任意番数 + 34 符` 返回 `InvalidFu`。 |
+| L-2 | 低 | **记录口径**：青天井下真实役满与普通番数走同一连续公式（design §3.3），`--true-yakuman` 在该组合下不改变结果；已在 `rust/README.md` 说明。 |
+| L-3 | 低 | **已修**：国标/川麻专属参数重新放到和牌参数校验之后拒绝；CLI 先做命令与模式合法性检查，再解析配置，恢复旧错误优先级；补库层回归。 |
+| L-4 | 低 | **已修**：`Variant::validate_lack_suit` 文档改为“缺省由调用方判定”，与 `LackSuitRequired` 一致。 |
+| L-5 | 低 | **已修设计文字**：川麻文本输出 `fan` 即封顶后总番，不重复打印相同的 `counted_fan`。 |
+| L-6 | 低 | **记录**：「定缺未清空」沿用既有 `Error::Unsupported` 文案（本 change 前即如此），不是新增语义；需要专用错误时另开 change。 |
+| L-7 | 低 | **已修**：CLI 测试更名为 `winning_hand_sichuan_reports_missing_lack_suit`。 |
+| L-8 | 低 | **已修**：`has_limit` 只在日麻按役满 id 推导，国标/川麻恒为 `false`，与旧实现一致。 |
+| L-9 | 低 | **已记录**：`Error::LackSuitRequired` 为增量变体，`Error` 未标记 `#[non_exhaustive]`，proposal 已注明下游需补分支。 |
+| L-10 | 低 | **已修**：补幺九刻子符档测试（明刻 4 符 / 暗刻 8 符，40 符对 50 符）。 |
+| L-11 | 低 | **已隔离**：工作树中的 `docs/` 与 README 的 docs 链接来自并行文档工作流，不纳入本 change 的提交与归档。 |

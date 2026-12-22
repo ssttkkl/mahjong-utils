@@ -116,8 +116,8 @@ fn winning_hand_text_reports_patterns_and_points() {
 }
 
 #[test]
-fn winning_hand_supports_sichuan_variant() {
-    // 川麻改变支持矩阵：winning-hand 不再拒绝 sichuan，缺定缺时按配置报错。
+fn winning_hand_sichuan_reports_missing_lack_suit() {
+    // 川麻改变支持矩阵：winning-hand 不再拒绝 sichuan；默认配置缺定缺时报 usage 错误。
     let output = run(&["winning-hand", "123m456p789s1122z", "--variant", "sichuan"]);
     assert_eq!(output.status.code(), Some(2));
     assert!(

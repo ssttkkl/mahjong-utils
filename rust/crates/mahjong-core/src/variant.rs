@@ -113,8 +113,10 @@ impl Variant {
     }
 
     /// 校验定缺声明是否被当前规则支持，且该花色在牌集中。
-    /// 未声明定缺始终合法：分析 API 需要能处理任意手牌（例如对手手牌）；
-    /// “开局必须定缺”由 `requires_lack_suit` 表达，供牌局层执行。
+    ///
+    /// 本方法只校验“给了定缺时是否合法”；“规则要求定缺但未给”由调用方判定：
+    /// 和牌高层入口在 `requires_lack_suit = true` 时返回 [`crate::Error::LackSuitRequired`]，
+    /// 向听分析入口允许缺省，以便处理任意手牌（如对手手牌）。
     pub fn validate_lack_suit(&self, lack: Option<Suit>) -> Result<(), Error> {
         let Some(suit) = lack else {
             return Ok(());

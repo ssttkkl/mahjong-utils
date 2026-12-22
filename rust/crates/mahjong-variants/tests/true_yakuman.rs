@@ -64,3 +64,14 @@ fn multiple_true_yakuman_scales_by_fan_over_13() {
     // 30 << 28 的 6 倍向上取整到 100。
     assert_eq!(sky.dealer_discard_win, 48_318_382_100);
 }
+
+#[test]
+fn invalid_fu_is_reported_before_fan_in_true_yakuman_query() {
+    // 与旧入口一致：任意番数配 34 符都返回符数非法错误。
+    let error =
+        points_by_fan_minipoints_with_limit(8, 34, PointOptions::default(), true).unwrap_err();
+    assert_eq!(error, Error::InvalidFu(34));
+    let error =
+        points_by_fan_minipoints_with_limit(13, 34, PointOptions::default(), true).unwrap_err();
+    assert_eq!(error, Error::InvalidFu(34));
+}

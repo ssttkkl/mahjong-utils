@@ -222,3 +222,22 @@ fn config_overrides_take_effect_on_mcr_engine() {
     let error = winning_hand_with_config(&args, &config).unwrap_err();
     assert!(matches!(error, Error::BelowMinimumFan { minimum: 30, .. }));
 }
+
+#[test]
+fn tile_validation_precedes_mcr_specific_arg_rejection() {
+    // 旧 `analyze_mcr_inner` 先做和牌参数校验，再拒绝宝牌/额外役/日麻选项；
+    // 重构为 `analyze_inner` 后必须保持该错误优先级。
+    use mahjong_core::{parse_tiles, Error, Tile, Variant};
+    use mahjong_variants::{winning_hand_with_variant, WinningHandArgs};
+
+    let short = parse_tiles("123m").unwrap();
+    let args = WinningHandArgs::new(
+        Box::leak(short.into_boxed_slice()),
+        Box::leak(Vec::new().into_boxed_slice()),
+        Tile::parse("3m").unwrap(),
+        true,
+    )
+    .with_bonus_tiles(2);
+    let error = winning_hand_with_variant(&Variant::mcr(), &args).unwrap_err();
+    assert_eq!(error, Error::InvalidTileCount(3), "{error:?}");
+}

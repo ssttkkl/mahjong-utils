@@ -266,13 +266,21 @@ pub fn winning_hand_with_variant(
 ) -> Result<WinningHand, Error> {
     match variant.name {
         "mcr" => {
-            validate_non_riichi_args(args, "国标")?;
             let engine = McrEngine {
                 context: args.mcr_context,
                 ..McrEngine::default()
             };
             let ctx = mcr_score_context(args);
-            analyze_inner(args, variant, &engine, &ctx, true, true)
+            analyze_inner(
+                args,
+                variant,
+                &engine,
+                &ctx,
+                true,
+                true,
+                Some("国标"),
+                false,
+            )
         }
         "riichi" => {
             let engine = RiichiEngine {
@@ -292,19 +300,20 @@ pub fn winning_hand_with_variant(
                 &ctx,
                 false,
                 args.options.allow_no_yaku,
-            )
-        }
-        "sichuan" => {
-            validate_non_riichi_args(args, "川麻")?;
-            analyze_inner(
-                args,
-                variant,
-                &SichuanEngine::default(),
-                &ScoreContext::default(),
-                true,
+                None,
                 true,
             )
         }
+        "sichuan" => analyze_inner(
+            args,
+            variant,
+            &SichuanEngine::default(),
+            &ScoreContext::default(),
+            true,
+            true,
+            Some("川麻"),
+            false,
+        ),
         other => Err(Error::Unsupported(format!(
             "规则模式 {other} 暂无和牌高层入口"
         ))),
@@ -322,7 +331,6 @@ pub fn winning_hand_with_config(
 ) -> Result<WinningHand, Error> {
     match config.variant().name {
         "mcr" => {
-            validate_non_riichi_args(args, "国标")?;
             let engine = McrEngine {
                 context: args.mcr_context,
                 ..config
@@ -330,7 +338,16 @@ pub fn winning_hand_with_config(
                     .map_err(|error| Error::Unsupported(error.message))?
             };
             let ctx = mcr_score_context(args);
-            analyze_inner(args, config.variant(), &engine, &ctx, true, true)
+            analyze_inner(
+                args,
+                config.variant(),
+                &engine,
+                &ctx,
+                true,
+                true,
+                Some("国标"),
+                false,
+            )
         }
         "riichi" => {
             let riichi = config
@@ -354,10 +371,11 @@ pub fn winning_hand_with_config(
                 &ctx,
                 false,
                 options.allow_no_yaku,
+                None,
+                true,
             )
         }
         "sichuan" => {
-            validate_non_riichi_args(args, "川麻")?;
             let sichuan = config
                 .sichuan_config()
                 .map_err(|error| Error::Unsupported(error.message))?;
@@ -369,6 +387,8 @@ pub fn winning_hand_with_config(
                 &ScoreContext::default(),
                 true,
                 true,
+                Some("川麻"),
+                false,
             )
         }
         other => Err(Error::Unsupported(format!(
@@ -385,13 +405,21 @@ pub fn analyze_winning_hand_with_variant(
 ) -> Result<WinningHand, Error> {
     match variant.name {
         "mcr" => {
-            validate_non_riichi_args(args, "国标")?;
             let engine = McrEngine {
                 context: args.mcr_context,
                 ..McrEngine::default()
             };
             let ctx = mcr_score_context(args);
-            analyze_inner(args, variant, &engine, &ctx, false, true)
+            analyze_inner(
+                args,
+                variant,
+                &engine,
+                &ctx,
+                false,
+                true,
+                Some("国标"),
+                false,
+            )
         }
         "riichi" => {
             let engine = RiichiEngine {
@@ -411,19 +439,20 @@ pub fn analyze_winning_hand_with_variant(
                 &ctx,
                 false,
                 args.options.allow_no_yaku,
-            )
-        }
-        "sichuan" => {
-            validate_non_riichi_args(args, "川麻")?;
-            analyze_inner(
-                args,
-                variant,
-                &SichuanEngine::default(),
-                &ScoreContext::default(),
-                false,
+                None,
                 true,
             )
         }
+        "sichuan" => analyze_inner(
+            args,
+            variant,
+            &SichuanEngine::default(),
+            &ScoreContext::default(),
+            false,
+            true,
+            Some("川麻"),
+            false,
+        ),
         other => Err(Error::Unsupported(format!(
             "规则模式 {other} 暂无和牌高层入口"
         ))),
@@ -437,7 +466,6 @@ pub fn analyze_winning_hand_with_config(
 ) -> Result<WinningHand, Error> {
     match config.variant().name {
         "mcr" => {
-            validate_non_riichi_args(args, "国标")?;
             let engine = McrEngine {
                 context: args.mcr_context,
                 ..config
@@ -445,7 +473,16 @@ pub fn analyze_winning_hand_with_config(
                     .map_err(|error| Error::Unsupported(error.message))?
             };
             let ctx = mcr_score_context(args);
-            analyze_inner(args, config.variant(), &engine, &ctx, false, true)
+            analyze_inner(
+                args,
+                config.variant(),
+                &engine,
+                &ctx,
+                false,
+                true,
+                Some("国标"),
+                false,
+            )
         }
         "riichi" => {
             let riichi = config
@@ -469,10 +506,11 @@ pub fn analyze_winning_hand_with_config(
                 &ctx,
                 false,
                 options.allow_no_yaku,
+                None,
+                true,
             )
         }
         "sichuan" => {
-            validate_non_riichi_args(args, "川麻")?;
             let sichuan = config
                 .sichuan_config()
                 .map_err(|error| Error::Unsupported(error.message))?;
@@ -484,6 +522,8 @@ pub fn analyze_winning_hand_with_config(
                 &ScoreContext::default(),
                 false,
                 true,
+                Some("川麻"),
+                false,
             )
         }
         other => Err(Error::Unsupported(format!(
@@ -527,6 +567,7 @@ fn mcr_score_context(args: &WinningHandArgs) -> ScoreContext {
 /// `strict_minimum_fan` 为真时，最优结果低于起和线返回 [`Error::BelowMinimumFan`]；
 /// `allow_no_yaku` 为假且没有任何 `fan > 0` 的役种命中时返回 [`Error::NoYaku`]
 /// （日麻门禁；国标/川麻恒允许，由各自起和线负责）。
+#[allow(clippy::too_many_arguments)]
 fn analyze_inner(
     args: &WinningHandArgs,
     variant: &Variant,
@@ -534,8 +575,14 @@ fn analyze_inner(
     ctx: &ScoreContext,
     strict_minimum_fan: bool,
     allow_no_yaku: bool,
+    non_riichi_label: Option<&str>,
+    detect_limit: bool,
 ) -> Result<WinningHand, Error> {
     args.validate_with(variant)?;
+    // 非日麻专属参数在参数校验之后拒绝，保持旧实现的错误优先级。
+    if let Some(label) = non_riichi_label {
+        validate_non_riichi_args(args, label)?;
+    }
 
     let hand = args.hand();
     let hand_ctx = HandContext {
@@ -576,7 +623,7 @@ fn analyze_inner(
 
     Ok(WinningHand {
         engine: result.engine,
-        has_limit: result.patterns.iter().any(|hit| is_limit_id(hit.id)),
+        has_limit: detect_limit && result.patterns.iter().any(|hit| is_limit_id(hit.id)),
         shape: best.shape,
         patterns: result.patterns,
         fan: result.fan,

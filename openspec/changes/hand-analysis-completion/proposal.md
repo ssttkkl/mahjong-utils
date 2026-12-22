@@ -53,6 +53,8 @@
   - `WinningShape` 增加带参数的明暗刻查询；旧方法保留并等价于默认 `true`。
   - `WinningHandArgs` 增加 `lack_suit`；旧构造方式默认 `None`。
   - 新增 `points_by_fan_minipoints_with_limit`。
+  - `mahjong_core::Error` 增加 `LackSuitRequired`（增量变体；`Error` 未标记 `#[non_exhaustive]`，
+    下游穷尽匹配需补分支）。
 - CLI：新增参数为增量；旧命令、旧 JSON 字段、退出码保持。
 - 兼容性：默认值保持现有行为；川麻新增入口不改变现有 `SichuanEngine` 的番值。
 
