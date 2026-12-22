@@ -77,6 +77,12 @@ MUST NOT 静默回退到日麻。
 - **THEN** 退出码 MUST 为 `0`，结果 MUST 等于分别显式传 `m`、`p`、`s` 三者中的最优，
   并 MUST 标明来源为枚举
 
+#### Scenario: 川麻关闭定缺
+
+- **WHEN** 使用 `requires_lack_suit = false` 的川麻配置执行 `hand-efficiency` 且不提供 `--lack-suit`
+- **THEN** MUST 成功分析并枚举三门，结果 MUST 与默认配置逐字段一致；
+  该字段只是牌局层元数据，MUST NOT 改变分析行为
+
 #### Scenario: 川麻和牌
 
 - **WHEN** 执行 `mahjong winning-hand 123m456m789m123p11p --winning-tile 1p --variant sichuan`

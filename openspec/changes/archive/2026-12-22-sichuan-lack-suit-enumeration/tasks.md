@@ -94,8 +94,8 @@
 - [x] 9.8 `openspec doctor`
 - [x] 9.9 `git diff --check`
 - [x] 9.10 记录 `HEAD`、命令、结果、残余风险
-- [ ] 9.11 全部完成后 `openspec archive sichuan-lack-suit-enumeration --yes`
-- [ ] 9.12 归档后提交并推送
+- [x] 9.11 全部完成后 `openspec archive sichuan-lack-suit-enumeration --yes`
+- [x] 9.12 归档后提交并推送
 
 ## 10. 实施记录
 

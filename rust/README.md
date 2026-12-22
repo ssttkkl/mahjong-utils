@@ -130,7 +130,7 @@ cd rust
 - 川麻按成都血战常见配置实现单局计分；查花猪、查大叫、多家和牌等桌面级结算未实现。
 - 性能：进张仍用暴力重算；性能不作为当前门禁。川麻省略 `--lack-suit` 时向听按三门各算一遍，
   实测耗时约为三次单门之和（`123m456m789p11s22p`：m 0.002 / p 0.005 / s 0.039 /
-  枚举 0.046 ms，release，见 `openspec/changes/sichuan-lack-suit-enumeration/design.md` §9）。
+  枚举 0.046 ms，release，见 `openspec/changes/archive/2026-12-22-sichuan-lack-suit-enumeration/design.md` §9）。
 - 川麻三门齐全的手牌在 `winning-hand` 下没有合法定缺，返回 `NoLackSuitSolution` 并列出三门张数；
   这是规则结论，不是缺参错误。
 - 仅在 `aarch64-apple-darwin` 上验证；其他目标需要安装对应 `rustup` target 后补跑。

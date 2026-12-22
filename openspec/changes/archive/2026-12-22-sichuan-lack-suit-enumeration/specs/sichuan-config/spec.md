@@ -23,12 +23,13 @@ MUST NOT 新增 `structural.infer_lack_suit` / `structural.enumerate_lack_suit` 
 - **WHEN** 覆盖 `structural.allows_chi = true`
 - **THEN** 川麻分析入口 MUST 允许吃牌形成的副露，但牌集仍 MUST 为 108 张
 
-#### Scenario: 元数据不改变分析
+#### Scenario: 不强制定缺
 
-- **WHEN** 分别用 `structural.requires_lack_suit = true` 与 `false` 的川麻配置分析同一手牌，且都不给定缺
-- **THEN** 两次分析 MUST 得到相同的枚举结果，MUST NOT 因缺省返回 `LackSuitRequired`
+- **WHEN** 覆盖 `structural.requires_lack_suit = false`，分析同一手牌且不给定缺
+- **THEN** 分析 MUST 成功枚举三门，结果 MUST 与 `true` 时逐字段一致，牌集仍 MUST 为 108 张；
+  MUST NOT 因缺省返回 `LackSuitRequired`
 
-#### Scenario: CLI 不传定缺
+#### Scenario: CLI 不强制定缺
 
-- **WHEN** 使用任一种 `requires_lack_suit` 取值的川麻配置执行 `winning-hand` 且未提供 `--lack-suit`
+- **WHEN** 使用 `requires_lack_suit = false` 的川麻配置执行 `winning-hand` 且未提供 `--lack-suit`
 - **THEN** 退出码 MUST 为 `0`（除非三门齐全无解），输出 MUST 回显枚举花色与来源
