@@ -82,13 +82,13 @@
 
 ## 9. 规格同步与文档
 
-- [ ] 9.1 更新 `riichi-config` delta：新 key、默认值、可用性
-- [ ] 9.2 更新 `hora-scoring` delta：荣和刻子配置、真实役满查询
-- [ ] 9.3 删除 `mcr-config` 过期“未实现选项”requirement
-- [ ] 9.4 更新 `cli` delta：MCR 四个参数、川麻支持矩阵、`rules` 可用性
-- [ ] 9.5 更新 `sichuan-config` delta：高层入口、定缺配置
-- [ ] 9.6 更新 `README.md` / `README-zh.md` / `rust/README.md`
-- [ ] 9.7 更新 `DOMAIN_GLOSSARY.md`：荣和完成刻子、真实役满查询、川麻高层入口
+- [x] 9.1 更新 `riichi-config` delta：新 key、默认值、可用性
+- [x] 9.2 更新 `hora-scoring` delta：荣和刻子配置、真实役满查询
+- [x] 9.3 删除 `mcr-config` 过期“未实现选项”requirement
+- [x] 9.4 更新 `cli` delta：MCR 四个参数、川麻支持矩阵、`rules` 可用性
+- [x] 9.5 更新 `sichuan-config` delta：高层入口、定缺配置
+- [x] 9.6 更新 `README.md` / `README-zh.md` / `rust/README.md`
+- [x] 9.7 更新 `DOMAIN_GLOSSARY.md`：荣和完成刻子、真实役满查询、川麻高层入口
 
 ## 10. 审查、测试与归档
 

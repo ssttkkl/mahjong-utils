@@ -36,7 +36,7 @@ MUST NOT 静默回退到日麻。
 
 #### Scenario: 川麻和牌
 
-- **WHEN** 执行 `mahjong winning-hand 123m456m789m123p11s --winning-tile 1s --variant sichuan --lack-suit s`
+- **WHEN** 执行 `mahjong winning-hand 123m456m789m123p11p --winning-tile 1p --variant sichuan --lack-suit s`
 - **THEN** 退出码 MUST 为 `0`，输出 MUST 标明 `sichuan`，且 MUST 含川麻番型与总番
 
 #### Scenario: 国标和牌
@@ -107,7 +107,7 @@ MUST NOT 静默回退到日麻。
 #### Scenario: 和绝张
 
 - **WHEN** 执行 `mahjong winning-hand ... --variant mcr --last-copy`
-- **THEN** `data.patterns` MUST 含 `LastCopy`
+- **THEN** `data.patterns` MUST 含 `LastTile`（和绝张，4 番）
 
 ### Requirement: 日麻荣和刻子与真实役满参数
 

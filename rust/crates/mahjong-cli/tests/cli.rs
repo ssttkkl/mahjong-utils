@@ -1711,3 +1711,38 @@ fn sichuan_cli_matches_library_winning_hand() {
     assert_eq!(cli["data"]["minipoints"], Value::Null);
     assert_eq!(cli["data"]["points"], Value::Null);
 }
+
+#[test]
+fn rules_schema_exposes_ron_winning_pung_key_and_sichuan_engine() {
+    let output = run(&["rules", "--variant", "riichi", "--json"]);
+    assert!(output.status.success(), "{}", stderr(&output));
+    let value = json(&output);
+    let option = value["data"]["options"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|option| option["key"] == "riichi.ron_winning_pung_open")
+        .expect("schema 应含 riichi.ron_winning_pung_open");
+    assert_eq!(option["kind"], "bool");
+    assert_eq!(option["default"], true);
+    assert_eq!(option["available"], true);
+
+    let sichuan = run(&["rules", "--variant", "sichuan", "--json"]);
+    assert!(sichuan.status.success(), "{}", stderr(&sichuan));
+    let value = json(&sichuan);
+    assert_eq!(value["data"]["engine_available"], true);
+    let keys: Vec<&str> = value["data"]["options"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|option| option["key"].as_str().unwrap())
+        .collect();
+    assert!(
+        keys.iter().any(|key| key.starts_with("sichuan.")),
+        "{keys:?}"
+    );
+    assert!(
+        keys.iter().any(|key| key.starts_with("structural.")),
+        "{keys:?}"
+    );
+}

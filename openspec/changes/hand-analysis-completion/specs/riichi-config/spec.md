@@ -30,3 +30,55 @@
 
 - **WHEN** 执行 `mahjong rules --variant riichi --json`
 - **THEN** `data.options` MUST 含 `riichi.ron_winning_pung_open`，默认 `true`，`available: true`
+
+## MODIFIED Requirements
+
+### Requirement: 日麻计分选项完整暴露
+
+`RiichiConfig` MUST 暴露以下选项，默认值 MUST 与现有 `WinningHandOptions::DEFAULT` 相等：
+
+| key | 类型 | 默认 |
+| --- | --- | --- |
+| `riichi.unlimited_points` | Bool | `false` |
+| `riichi.allow_open_all_simples` | Bool | `true` |
+| `riichi.double_wind_pair_four_fu` | Bool | `true` |
+| `riichi.round_up_mangan` | Bool | `false` |
+| `riichi.counted_limit` | Bool | `true` |
+| `riichi.multiple_limits` | Bool | `true` |
+| `riichi.compound_limits` | Bool | `true` |
+| `riichi.allow_no_yaku` | Bool | `false` |
+| `riichi.ron_winning_pung_open` | Bool | `true` |
+
+选项 MUST 只影响其声明的判定或计值环节。
+配置 MUST NOT 把日麻选项应用到川麻或国标。
+
+#### Scenario: 关闭食断
+
+- **WHEN** 对日麻配置设置 `riichi.allow_open_all_simples = false`，分析有副露的断幺手牌
+- **THEN** 断幺 MUST NOT 计入番数
+
+#### Scenario: 切上满贯
+
+- **WHEN** 设置 `riichi.round_up_mangan = true`，分析 3 番 60 符
+- **THEN** 支付 MUST 为满贯
+
+#### Scenario: 无役默认拒绝
+
+- **WHEN** 使用默认日麻 preset 分析无役手牌
+- **THEN** 高层入口 MUST 返回 `NoYaku`；设置 `riichi.allow_no_yaku = true` 后才允许返回 0 番
+
+### Requirement: 日麻默认行为不回归
+
+`RiichiConfig::default()` 转换回 `WinningHandOptions` MUST 与旧默认逐字段相等；
+`ron_winning_pung_open` MUST 默认为 `true`，使旧牌例的番、符、点数保持不变。
+未给出 `--rules` / `--rule-preset` 时，CLI 日麻牌例的番、符、点数 MUST 与 change 前完全一致。
+
+#### Scenario: 默认对拍
+
+- **WHEN** 比较 `RiichiConfig::default().to_options()` 与 `WinningHandOptions::DEFAULT`
+- **THEN** 全部字段 MUST 相等，且 `ron_winning_pung_open` MUST 为 `true`
+
+#### Scenario: CLI 默认
+
+- **WHEN** 执行既有日麻 `winning-hand` 命令且不提供规则配置
+- **THEN** 输出番符点数 MUST 与 change 前的回归值相同

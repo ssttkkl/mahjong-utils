@@ -31,16 +31,19 @@ cd rust
 ~/.cargo/bin/cargo run -p mahjong-cli -- winning-hand 555z666z777z123m11p --winning-tile 1p --variant mcr --self-draw
 ```
 
-`--variant riichi|sichuan|mcr` 缺省 `riichi`；`--json` 输出单个 JSON 对象；
-川麻必须给 `--lack-suit m|p|s`。
+`--variant riichi|sichuan|mcr` 缺省 `riichi`；`--json` 输出单个 JSON 对象。
+川麻是否必须给 `--lack-suit m|p|s` 由最终配置的 `structural.requires_lack_suit` 决定，
+默认必填，`--rules` 覆盖为 `false` 时可省略。
 
 规则配置：分析命令接受全局 `--rule-preset riichi-standard|sichuan-chengdu|mcr-official`
 与 `--rules <path>`（version 1 的 JSON，含 `preset` 与 `overrides`）；
 `mahjong rules [--variant X] [--json]` 列出预设与当前变种的选项 schema。
 提供配置参数时，成功 JSON 会 additive 地增加 `rule_config` 回显；
-未提供时行为与旧版完全一致。`winning-hand` 支持日麻与国标（`--variant mcr`，花牌写在手牌中），
-日麻额外役与规则选项仅日麻可用，
-`score` 支持切上满贯、累计役满与青天井开关；无役和牌默认拒绝，`--allow-no-yaku`
+未提供时行为与旧版完全一致。`winning-hand` 支持日麻、国标与川麻：国标用 `--variant mcr`
+（花牌写在手牌中，可加 `--after-kan` / `--robbing-kan` / `--last-tile` / `--last-copy` 声明局面番），
+川麻用 `--variant sichuan --lack-suit`（结果只含番型与总番，`minipoints` / `points` 为 `null`）。
+日麻额外役与规则选项仅日麻可用，`--ron-winning-pung-concealed` 把荣和完成刻子改按暗刻计；
+`score` 支持切上满贯、累计役满、青天井与 `--true-yakuman`；无役和牌默认拒绝，`--allow-no-yaku`
 可保留 0 番分析。
 
 ## 验证

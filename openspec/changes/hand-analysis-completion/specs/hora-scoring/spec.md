@@ -2,6 +2,36 @@
 
 ## MODIFIED Requirements
 
+### Requirement: 符数按固定构成计算
+
+标准形符数 MUST 从 20 符起算，加上听牌形（单骑、边张、嵌张各 2 符）、面子（明刻 2/4 符、暗刻 4/8 符、
+明杠 8/16 符、暗杠 16/32 符，幺九牌取高值）、役牌雀头（2 符）、门清荣和 10 符、非平和自摸 2 符。
+对碰荣和完成的那副刻子 MUST 按 `WinningHandOptions::ron_winning_pung_open` 决定明暗：
+默认 `true` 时按明刻计符且不计入暗刻，`false` 时按暗刻计符并计入暗刻。
+符数与三暗刻/四暗刻计数 MUST 读取同一个开关，MUST NOT 出现符按明刻、暗刻数按暗刻的分叉。
+非门清手牌 MUST 至少 30 符。最终符数 MUST 向上取整到 10。
+七对 MUST 固定 25 符，国士 MUST 固定 30 符。
+
+#### Scenario: 门清荣和
+
+- **WHEN** 门清手牌荣和，且不含副露、无役牌雀头、非平和自摸
+- **THEN** 符数 MUST 至少包含 20 底符与 10 符门清荣和
+
+#### Scenario: 七对符数
+
+- **WHEN** 七对和牌
+- **THEN** 符数 MUST 为 `25`
+
+#### Scenario: 荣和完成刻子默认按明刻
+
+- **WHEN** 使用默认 `riichi.ron_winning_pung_open = true` 分析对碰荣和
+- **THEN** 和牌张完成的刻子 MUST 按明刻计符，且 MUST NOT 计入暗刻
+
+#### Scenario: 荣和完成刻子配置为暗刻
+
+- **WHEN** 设置 `riichi.ron_winning_pung_open = false` 分析同一手牌
+- **THEN** 该刻子 MUST 按暗刻计符，符数构成的增加量 MUST 与暗刻数增加保持一致
+
 ### Requirement: 番符点数查询
 
 计分 MUST 提供按番数与符数查询点数的公开入口，返回庄家荣和、庄家自摸每家、闲家荣和、闲家自摸庄家支付与

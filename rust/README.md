@@ -13,12 +13,12 @@
 | `efficiency` 手牌效率（向听）、进张、好型进张、改良、打牌与暗杠候选、定缺死牌、七对、国士、无将（国标） | 完成（性能未优化） |
 | `decompose` 和牌分解（标准形含组合龙特殊顺子、七对、国士、无将）、听牌形解释 | 完成 |
 | `score` 计分契约、多候选排序 | 完成 |
-| 日麻 `winning_hand` 入口、`WinningHandOptions`、额外番种、番种、符、点数、fan / minipoints 查询 | 完成（44 役种 + 9 额外役；标准七对、二杯口、切上、无役默认拒绝） |
+| 日麻 `winning_hand` 入口、`WinningHandOptions`、额外番种、番种、符、点数、fan / minipoints 查询 | 完成（44 役种 + 9 额外役；标准七对、二杯口、切上、无役默认拒绝；荣和完成刻子明暗可配置） |
 | 国标番种与选番 | 81/81 番种；可复计、互斥/就高选番、8 番起和、花牌计分、无将（全不靠/七星不靠）与组合龙均已支持 |
 | 副露机会向听（吃、碰、明杠） | 完成 |
-| 川麻番型、根、支付、杠分 | 完成（单局）；血战桌面结算未实现 |
+| 川麻番型、根、支付、杠分、高层和牌入口 | 完成（单局 11 番型 + 高层入口，`minipoints` / `points` 为空）；血战桌面结算未实现 |
 | `config` 统一规则配置（`RuleConfig`、schema、preset、覆盖）、`riichi.*` / `sichuan.*` / `mcr.*` 选项 | 完成（`structural.min_fan`、`mcr.flower_value`、`mcr.no_fan_hand_value`、`mcr.one_open_one_concealed_kong_five_fan` 全部接线） |
-| `mahjong-cli` 五命令、三语输出、JSON、规则模式、`--rule-preset` / `--rules`、`rules` 命令、日麻额外役与计值选项 | 完成（`winning-hand` 支持日麻与国标，`score` 仅日麻） |
+| `mahjong-cli` 五命令、三语输出、JSON、规则模式、`--rule-preset` / `--rules`、`rules` 命令、日麻额外役与计值选项 | 完成（`winning-hand` 支持日麻、国标与川麻；`score` 仅日麻，含 `--true-yakuman`） |
 
 ## 命令行
 
@@ -34,10 +34,12 @@ cd rust
 ~/.cargo/bin/cargo run -p mahjong-cli -- winning-hand 147m258p369s234m55m1f2f --winning-tile 5m --variant mcr --json
 ```
 
-`--variant riichi|sichuan|mcr` 缺省 `riichi`；`--json` 输出单个 JSON 对象；
-川麻必须给 `--lack-suit m|p|s`。`hand-efficiency` / `meld-efficiency` 支持三种模式，
-`winning-hand` 支持日麻与国标（花牌直接写在手牌中，如 `1f2f`，低于起和番时退出码仍为 0
-但 `minimum_fan_met=false`），`score` 只支持日麻。
+`--variant riichi|sichuan|mcr` 缺省 `riichi`；`--json` 输出单个 JSON 对象。
+`hand-efficiency` / `meld-efficiency` / `winning-hand` 支持三种模式，`score` 只支持日麻。
+川麻是否必须给 `--lack-suit m|p|s` 由最终配置的 `structural.requires_lack_suit` 决定
+（默认 preset 为必填，`--rules` 覆盖为 `false` 时可省略）。国标花牌直接写在手牌中，如 `1f2f`，
+低于起和番时退出码仍为 0 但 `minimum_fan_met=false`；川麻结果只含番型与总番，
+`minipoints` / `points` 为 `null`。
 
 规则配置：`hand-efficiency` / `meld-efficiency` / `winning-hand` / `score` 接受全局
 `--rule-preset <name>` 与 `--rules <path>`；新增 `rules` 命令：
@@ -50,7 +52,7 @@ cd rust
 
 内置 preset：`riichi-standard`、`sichuan-chengdu`、`mcr-official`（大小写不敏感）。
 配置 key 为稳定点分名：`structural.*`（`min_fan` / `allows_chi` / `requires_lack_suit` /
-`seven_pairs_allows_quad`）、`riichi.*` 八项、`sichuan.*`（底分、封顶、自摸、根、11 番值、杠分）、
+`seven_pairs_allows_quad`）、`riichi.*` 九项、`sichuan.*`（底分、封顶、自摸、根、11 番值、杠分）、
 `mcr.*`（`mcr.flower_value`、`mcr.no_fan_hand_value`、`mcr.one_open_one_concealed_kong_five_fan` 均已接线）。
 提供配置参数时成功 JSON 增加 additive 的 `rule_config`（`preset` / `id` / `overrides`），
 未提供时输出与旧版一致；preset 与 `--variant` 不匹配、未知 key、越界、版本不符均以退出码 2 拒绝。
@@ -65,7 +67,15 @@ cd rust
 
 日麻默认按标准口径：七对只接受不同牌种的对子，四张同顺子计二杯口，切上满贯覆盖
 4 番 30 符与 3 番 60 符，无役和牌返回 `NoYaku`；需要保留 0 番分析时显式加
-`--allow-no-yaku`。川麻与国标允许七对把四张同种牌计为两对。
+`--allow-no-yaku`。荣和双碰完成的刻子默认按明刻计符，加 `--ron-winning-pung-concealed`
+改为按暗刻计符并计入三暗刻/四暗刻（配置 key `riichi.ron_winning_pung_open`）。
+川麻与国标允许七对把四张同种牌计为两对。
+
+国标 `winning-hand` 可声明局面番：`--after-kan`（杠上开花，要求 `--self-draw`）、
+`--robbing-kan`（抢杠和，要求荣和）、`--last-tile`（自摸妙手回春 / 荣和海底捞月）、
+`--last-copy`（和绝张）。这些参数只在 `--variant mcr` 可用，不引入牌局状态。
+`score` 的 `--true-yakuman` 把本次查询声明为真实役满：忽略累计役满开关，
+番数低于 13 时以退出码 2 拒绝。
 
 `--tenhou` 与 `--chiihou` 只按自摸解释，不接受地方规则中“地和荣和”的读法；
 `--rinshan` / `--haitei` 要求 `--self-draw`，`--chankan` / `--houtei` 要求荣和。
