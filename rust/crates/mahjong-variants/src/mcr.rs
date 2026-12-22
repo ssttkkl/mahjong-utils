@@ -35,6 +35,41 @@ impl Default for McrEngine {
     }
 }
 
+/// 国标规则配置：`mcr.*` 配置键的契约。
+///
+/// 当前只有 `structural.min_fan` 接入 [`McrEngine::minimum_fan`]；其余三项在
+/// MCR 引擎补上花牌、无番和与可选杠番计分前标记为不可用，覆盖时返回
+/// `ConfigErrorKind::UnsupportedOption`，不会修改引擎行为。
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct McrConfig {
+    /// 每张花牌的番值。现有 MCR 计分未读花牌，暂不可用。
+    pub flower_value: u16,
+    /// 无番和的兜底番值。现有回退写死为 8，暂不可用。
+    pub no_fan_hand_value: u16,
+    /// “一明杠一暗杠计 5 番”的可选地方口径。番表尚无对应项，暂不可用。
+    pub one_open_one_concealed_kong_five_fan: bool,
+}
+
+impl Default for McrConfig {
+    fn default() -> Self {
+        McrConfig {
+            flower_value: 1,
+            no_fan_hand_value: 8,
+            one_open_one_concealed_kong_five_fan: false,
+        }
+    }
+}
+
+impl McrConfig {
+    /// 以起和番构造现有国标引擎。`minimum_fan` 与 `structural.min_fan` 使用同一来源。
+    pub fn engine(&self, minimum_fan: u16) -> McrEngine {
+        McrEngine {
+            minimum_fan,
+            context: McrContext::default(),
+        }
+    }
+}
+
 #[derive(Clone, PartialEq, Eq, Debug)]
 struct Fan {
     id: &'static str,

@@ -8,7 +8,7 @@ use mahjong_core::tile::Suit;
 use mahjong_core::{Error, PatternHit, ScoreContext, ScoreResult, ScoringEngine};
 
 /// 各番型的番数。地区差异通过这里调整。
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct SichuanFans {
     pub ping_hu: u8,
     pub dui_dui_hu: u8,
@@ -41,8 +41,34 @@ impl Default for SichuanFans {
     }
 }
 
+/// 杠分规则：直杠 / 补杠 / 暗杠的倍率与总开关。
+///
+/// 默认取常见成都口径：直杠 3 倍、补杠与暗杠各 2 倍（每家）。
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct SichuanKongRules {
+    /// 直杠（明杠）倍率，由放杠者支付。
+    pub direct: u32,
+    /// 补杠（弯杠）每家倍率。
+    pub added: u32,
+    /// 暗杠每家倍率。
+    pub concealed: u32,
+    /// 是否计杠分；`false` 时所有杠分支付为 0。
+    pub enabled: bool,
+}
+
+impl Default for SichuanKongRules {
+    fn default() -> Self {
+        SichuanKongRules {
+            direct: 3,
+            added: 2,
+            concealed: 2,
+            enabled: true,
+        }
+    }
+}
+
 /// 川麻规则配置。
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct SichuanRules {
     pub fans: SichuanFans,
     /// 底分。
@@ -53,6 +79,8 @@ pub struct SichuanRules {
     pub self_draw_fan: u8,
     /// 每根加番。
     pub gen_fan: u8,
+    /// 杠分规则。
+    pub kong: SichuanKongRules,
 }
 
 impl Default for SichuanRules {
@@ -63,7 +91,59 @@ impl Default for SichuanRules {
             cap: 0,
             self_draw_fan: 1,
             gen_fan: 1,
+            kong: SichuanKongRules::default(),
         }
+    }
+}
+
+/// 川麻规则配置：`sichuan.*` 配置键的实体，承载 [`SichuanRules`] 的全部字段。
+///
+/// 默认值与 [`SichuanRules::default`] 逐字段相等；`to_rules` / `from_rules` 为双向映射。
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct SichuanConfig {
+    /// 底分。
+    pub base: u32,
+    /// 封顶番数；0 表示不封顶。
+    pub cap: u8,
+    /// 自摸加番。
+    pub self_draw_fan: u8,
+    /// 每根加番。
+    pub gen_fan: u8,
+    /// 各番型番值。
+    pub fans: SichuanFans,
+    /// 杠分规则。
+    pub kong: SichuanKongRules,
+}
+
+impl SichuanConfig {
+    /// 由现有规则构造配置。
+    pub fn from_rules(rules: &SichuanRules) -> SichuanConfig {
+        SichuanConfig {
+            base: rules.base,
+            cap: rules.cap,
+            self_draw_fan: rules.self_draw_fan,
+            gen_fan: rules.gen_fan,
+            fans: rules.fans,
+            kong: rules.kong,
+        }
+    }
+
+    /// 转换回现有规则。
+    pub fn to_rules(self) -> SichuanRules {
+        SichuanRules {
+            fans: self.fans,
+            base: self.base,
+            cap: self.cap,
+            self_draw_fan: self.self_draw_fan,
+            gen_fan: self.gen_fan,
+            kong: self.kong,
+        }
+    }
+}
+
+impl Default for SichuanConfig {
+    fn default() -> SichuanConfig {
+        SichuanConfig::from_rules(&SichuanRules::default())
     }
 }
 
@@ -71,6 +151,15 @@ impl Default for SichuanRules {
 #[derive(Clone, Copy, Debug, Default)]
 pub struct SichuanEngine {
     pub rules: SichuanRules,
+}
+
+impl SichuanEngine {
+    /// 由规则配置构造引擎：同一份 [`SichuanConfig`] 驱动番型、总番、封顶与支付。
+    pub fn from_config(config: &SichuanConfig) -> SichuanEngine {
+        SichuanEngine {
+            rules: config.to_rules(),
+        }
+    }
 }
 
 impl ScoringEngine for SichuanEngine {
@@ -234,11 +323,26 @@ pub enum KongKind {
 
 /// 杠分支付。倍数按常见成都规则：直杠 3 倍、补杠 2 倍、暗杠 2 倍（每家）。
 pub fn kong_payment(kind: KongKind, base: u32) -> (u64, u64) {
+    kong_payment_with(kind, base, &SichuanKongRules::default())
+}
+
+/// 按杠分规则计算杠分支付。`kong.enabled = false` 时所有杠分均为 0。
+pub fn kong_payment_with(kind: KongKind, base: u32, kong: &SichuanKongRules) -> (u64, u64) {
+    if !kong.enabled {
+        return (0, 0);
+    }
     let base = u64::from(base);
     match kind {
-        KongKind::Direct => (base * 3, 0),
-        KongKind::Added => (0, base * 2),
-        KongKind::Concealed => (0, base * 2),
+        KongKind::Direct => (base * u64::from(kong.direct), 0),
+        KongKind::Added => (0, base * u64::from(kong.added)),
+        KongKind::Concealed => (0, base * u64::from(kong.concealed)),
+    }
+}
+
+impl SichuanRules {
+    /// 按当前规则配置计算杠分支付。
+    pub fn kong_payment(&self, kind: KongKind, base: u32) -> (u64, u64) {
+        kong_payment_with(kind, base, &self.kong)
     }
 }
 

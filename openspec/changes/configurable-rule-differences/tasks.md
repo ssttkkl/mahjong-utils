@@ -2,40 +2,40 @@
 
 ## 1. 思考
 
-- [ ] 1.1 阅读 `AGENTS.md`、`openspec/project-context.md`、`rules-variant`、`hora-scoring`、`cli`、
+- [x] 1.1 阅读 `AGENTS.md`、`openspec/project-context.md`、`rules-variant`、`hora-scoring`、`cli`、
   `mcr-complete-support` 与 `DOMAIN_GLOSSARY.md`
-- [ ] 1.2 审计 `WinningHandOptions`、`SichuanRules` / `SichuanFans`、`McrEngine` 和 CLI 参数中
+- [x] 1.2 审计 `WinningHandOptions`、`SichuanRules` / `SichuanFans`、`McrEngine` 和 CLI 参数中
   已有的规则差异
-- [ ] 1.3 确认只配置已知变种内的差异，不通过配置新增牌集、形态或番型集合
-- [ ] 1.4 确认默认 preset 必须复现现有日麻/川麻行为；MCR 以 `mcr-complete-support` 为准
-- [ ] 1.5 确认本 change 不实现川麻血战结算、国标番种和完整牌局流程
+- [x] 1.3 确认只配置已知变种内的差异，不通过配置新增牌集、形态或番型集合
+- [x] 1.4 确认默认 preset 必须复现现有日麻/川麻行为；MCR 以 `mcr-complete-support` 为准
+- [x] 1.5 确认本 change 不实现川麻血战结算、国标番种和完整牌局流程
 
 ## 2. 计划
 
-- [ ] 2.1 写 `proposal.md`、`design.md` 与五份 delta spec
-- [ ] 2.2 定义 `ConfigValue` / `OptionKind` / `RuleOptionSpec`（含 `available`）/ `RuleConfigPatch` / `ConfigError`
-- [ ] 2.3 定义 `RuleConfig` / `EngineConfig` / `RiichiConfig` / `SichuanConfig` / `McrConfig`
-- [ ] 2.4 固定选项 key、默认值、范围和说明；记录三变种选项矩阵
-- [ ] 2.5 明确与 `mcr-complete-support` 的依赖和未接线选项的 `UnsupportedOption` 行为
-- [ ] 2.6 记录推进顺序：配置契约 → 日麻 → 川麻 → CLI → 国标 → 回归归档
+- [x] 2.1 写 `proposal.md`、`design.md` 与五份 delta spec
+- [x] 2.2 定义 `ConfigValue` / `OptionKind` / `RuleOptionSpec`（含 `available`）/ `RuleConfigPatch` / `ConfigError`
+- [x] 2.3 定义 `RuleConfig` / `EngineConfig` / `RiichiConfig` / `SichuanConfig` / `McrConfig`
+- [x] 2.4 固定选项 key、默认值、范围和说明；记录三变种选项矩阵
+- [x] 2.5 明确与 `mcr-complete-support` 的依赖和未接线选项的 `UnsupportedOption` 行为
+- [x] 2.6 记录推进顺序：配置契约 → 日麻 → 川麻 → CLI → 国标 → 回归归档
 
 ## 3. 任务拆分与一致性
 
-- [ ] 3.1 检查每个 requirement 都有可执行场景和测试
-- [ ] 3.2 检查 `rule-config`、`riichi-config`、`sichuan-config`、`mcr-config`、`cli`、
+- [x] 3.1 检查每个 requirement 都有可执行场景和测试
+- [x] 3.2 检查 `rule-config`、`riichi-config`、`sichuan-config`、`mcr-config`、`cli`、
   `rules-variant` delta 范围一致
-- [ ] 3.3 检查默认值表与现有代码逐项一致
-- [ ] 3.4 检查结构选项白名单不会修改牌集、张数、形态和副露上限
-- [ ] 3.5 检查 CLI 旧命令、旧 JSON 和旧退出码不被改坏
+- [x] 3.3 检查默认值表与现有代码逐项一致
+- [x] 3.4 检查结构选项白名单不会修改牌集、张数、形态和副露上限
+- [x] 3.5 检查 CLI 旧命令、旧 JSON 和旧退出码不被改坏
 
 ## 4. 构建：配置契约
 
-- [ ] 4.1.1 先写失败测试：key 唯一、类型、默认值、范围、枚举列表
-- [ ] 4.1.2 实现 `ConfigValue`、`OptionKind`、`RuleOptionSpec`、`ConfigError`
-- [ ] 4.1.3 实现 `RuleConfigPatch` 的 preset 解析、逐项覆盖和原子失败
-- [ ] 4.1.4 实现 `RuleConfig` 的 `validate`、`specs`、`effective`（按 key 排序）
-- [ ] 4.1.5 实现 `RuleConfig::by_preset`、`id` 和未知 preset 错误
-- [ ] 4.1.6 加 schema、覆盖、越界、类型错误、确定性、导出重建测试
+- [x] 4.1.1 先写失败测试：key 唯一、类型、默认值、范围、枚举列表
+- [x] 4.1.2 实现 `ConfigValue`、`OptionKind`、`RuleOptionSpec`、`ConfigError`
+- [x] 4.1.3 实现 `RuleConfigPatch` 的 preset 解析、逐项覆盖和原子失败
+- [x] 4.1.4 实现 `RuleConfig` 的 `validate`、`specs`、`effective`（按 key 排序）
+- [x] 4.1.5 实现 `RuleConfig::by_preset`、`id` 和未知 preset 错误
+- [x] 4.1.6 加 schema、覆盖、越界、类型错误、确定性、导出重建测试
 
 ## 5. 构建：日麻适配
 

@@ -66,6 +66,66 @@ impl Default for WinningHandOptions {
     }
 }
 
+/// 日麻规则配置：承载 [`WinningHandOptions`] 的八个开关，是 `riichi.*` 配置键的实体。
+///
+/// 默认值与 [`WinningHandOptions::DEFAULT`] 逐字段相等；`to_options` / `from_options`
+/// 是双向映射，不改变任何判定语义。
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct RiichiConfig {
+    /// 青天井：点数不封顶，役满与普通役种复合。
+    pub unlimited_points: bool,
+    /// 是否允许食断。
+    pub allow_open_all_simples: bool,
+    /// 连风雀头是否记 4 符。
+    pub double_wind_pair_four_fu: bool,
+    /// 是否有切上满贯。
+    pub round_up_mangan: bool,
+    /// 是否有累计役满。
+    pub counted_limit: bool,
+    /// 是否有多倍役满。
+    pub multiple_limits: bool,
+    /// 是否有复合役满。
+    pub compound_limits: bool,
+    /// 是否允许无役和牌。
+    pub allow_no_yaku: bool,
+}
+
+impl RiichiConfig {
+    /// 由现有规则选项构造配置。
+    pub fn from_options(options: WinningHandOptions) -> RiichiConfig {
+        RiichiConfig {
+            unlimited_points: options.unlimited_points,
+            allow_open_all_simples: options.allow_open_all_simples,
+            double_wind_pair_four_fu: options.double_wind_pair_four_fu,
+            round_up_mangan: options.round_up_mangan,
+            counted_limit: options.counted_limit,
+            multiple_limits: options.multiple_limits,
+            compound_limits: options.compound_limits,
+            allow_no_yaku: options.allow_no_yaku,
+        }
+    }
+
+    /// 转换回现有规则选项。
+    pub fn to_options(self) -> WinningHandOptions {
+        WinningHandOptions {
+            unlimited_points: self.unlimited_points,
+            allow_open_all_simples: self.allow_open_all_simples,
+            double_wind_pair_four_fu: self.double_wind_pair_four_fu,
+            round_up_mangan: self.round_up_mangan,
+            counted_limit: self.counted_limit,
+            multiple_limits: self.multiple_limits,
+            compound_limits: self.compound_limits,
+            allow_no_yaku: self.allow_no_yaku,
+        }
+    }
+}
+
+impl Default for RiichiConfig {
+    fn default() -> RiichiConfig {
+        RiichiConfig::from_options(WinningHandOptions::DEFAULT)
+    }
+}
+
 /// 计值选项，对应 冻结基线 `PointOptions`。
 ///
 /// 只包含影响点数档位的开关；`WinningHandOptions::point_options` 负责投影。
