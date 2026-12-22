@@ -247,3 +247,14 @@ WinningHand {
 6. 川麻 CLI 与 `common::resolve` 重构。
 7. `sichuan-scoring` 规格、11 番型测试、互斥测试。
 8. 规格债、README、全量 QA、归档。
+
+## 11. 实施记录：规格与测试冲突
+
+实施中发现的规格笔误或与目标冲突的既有测试，按「选最接近规格的做法继续」处理，记录如下：
+
+| 位置 | 冲突 | 处理 |
+| --- | --- | --- |
+| `specs/cli/spec.md`「川麻和牌」场景 | 用 `--lack-suit s` 分析含 `11s` 的手牌，与 `winning_shapes` 的「定缺未清空不能和牌」校验矛盾 | 测试改用不含缺门牌的手牌（如 `123m456m789m123p11p --winning-tile 1p --lack-suit s`）；场景文字在同步主规格时修正 |
+| `specs/cli/spec.md`「和绝张」场景 | 期望 `data.patterns` 含 `LastCopy`，而 `FAN_TABLE` 的稳定 id 是 `LastTile`（和绝张，4 番） | 测试按 `LastTile` 断言；主规格同步时改为 `LastTile` |
+| `rust/crates/mahjong-cli/tests/cli.rs::winning_hand_rejects_sichuan_variant` | 旧测试断言川麻被 `winning-hand` 拒绝，与本 change 的支持矩阵冲突 | 按 delta 改为川麻成功路径测试 |
+| `rust/crates/mahjong-cli/tests/cli.rs::aliases_are_hidden_from_help` | 子串断言 `--ron` 会误伤正式参数 `--ron-winning-pung-concealed` | 改为按词元精确匹配，保持「别名不出现在帮助」的原意 |
