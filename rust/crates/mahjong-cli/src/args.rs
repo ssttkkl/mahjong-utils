@@ -204,6 +204,9 @@ pub struct ScorePointArgs {
     /// 青天井：点数不封顶
     #[arg(long = "unlimited-points")]
     pub unlimited_points: bool,
+    /// 声明本次查询为真实役满（番数须 >= 13，忽略累计役满开关）
+    #[arg(long = "true-yakuman")]
+    pub true_yakuman: bool,
 }
 
 impl Command {

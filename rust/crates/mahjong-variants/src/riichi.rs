@@ -889,6 +889,30 @@ pub fn points_by_fan_minipoints_with(
     Ok(payout(base_point(fan, u16::from(minipoints), options)?))
 }
 
+/// 带真实役满声明的 [`points_by_fan_minipoints_with`]。
+///
+/// `has_limit = false` 时等价于旧入口。`has_limit = true` 表示该番数来自真实役满：
+/// 忽略 `counted_limit` 开关，按真实役满基础点计值（青天井仍走连续公式）；
+/// 此时 `fan < 13` 返回 [`Error::InvalidHan`]，避免 `fan / 13 == 0` 得到零分。
+pub fn points_by_fan_minipoints_with_limit(
+    fan: u16,
+    minipoints: u8,
+    options: PointOptions,
+    has_limit: bool,
+) -> Result<Points, Error> {
+    if !has_limit {
+        return points_by_fan_minipoints_with(fan, minipoints, options);
+    }
+    if fan < 13 {
+        return Err(Error::InvalidHan(fan));
+    }
+    validate_minipoints(minipoints)?;
+    // 真实役满不受累计役满开关影响；counted_limit 只用于纯番数查询。
+    let mut options = options;
+    options.counted_limit = true;
+    calc_points(fan, minipoints, options, true)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

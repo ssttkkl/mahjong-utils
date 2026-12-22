@@ -40,12 +40,12 @@
 
 ## 4. 构建：日麻真实役满查询
 
-- [ ] 4.1.1 先写失败测试：13 番真实役满 + `counted_limit=false` 仍按役满计
-- [ ] 4.1.2 先写失败测试：`has_limit=true` 且 `fan < 13` 返回 `InvalidHan`
-- [ ] 4.1.3 实现 `points_by_fan_minipoints_with_limit`
-- [ ] 4.1.4 旧 `points_by_fan_minipoints` / `_with` 委托 `has_limit=false`
-- [ ] 4.1.5 CLI `score` 增加 `--true-yakuman`，只影响该次查询
-- [ ] 4.1.6 加日麻点数查询回归，确认旧参数输出不变
+- [x] 4.1.1 先写失败测试：13 番真实役满 + `counted_limit=false` 仍按役满计
+- [x] 4.1.2 先写失败测试：`has_limit=true` 且 `fan < 13` 返回 `InvalidHan`
+- [x] 4.1.3 实现 `points_by_fan_minipoints_with_limit`
+- [x] 4.1.4 旧 `points_by_fan_minipoints` / `_with` 委托 `has_limit=false`
+- [x] 4.1.5 CLI `score` 增加 `--true-yakuman`，只影响该次查询
+- [x] 4.1.6 加日麻点数查询回归，确认旧参数输出不变
 
 ## 5. 构建：国标 CLI 局面番
 

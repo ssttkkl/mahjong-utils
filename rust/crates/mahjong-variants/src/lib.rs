@@ -13,8 +13,9 @@ pub use config::{
 };
 pub use mcr::{FanSpec, McrConfig, McrContext, McrEngine, FAN_TABLE};
 pub use riichi::{
-    is_limit_id, points_by_fan_minipoints, points_by_fan_minipoints_with, ExtraPatterns,
-    PointOptions, RiichiConfig, RiichiEngine, WinningHandOptions, LIMIT_IDS,
+    is_limit_id, points_by_fan_minipoints, points_by_fan_minipoints_with,
+    points_by_fan_minipoints_with_limit, ExtraPatterns, PointOptions, RiichiConfig, RiichiEngine,
+    WinningHandOptions, LIMIT_IDS,
 };
 pub use sichuan::{
     kong_payment, kong_payment_with, payment, KongKind, SichuanConfig, SichuanEngine, SichuanFans,

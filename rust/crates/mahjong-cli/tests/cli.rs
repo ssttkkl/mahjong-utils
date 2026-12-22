@@ -1340,3 +1340,30 @@ fn ron_winning_pung_default_counts_open_and_concealed_flag_changes_fu() {
         .iter()
         .any(|p| p["id"] == "Sananko"));
 }
+
+#[test]
+fn score_true_yakuman_ignores_counted_limit_and_rejects_low_fan() {
+    // 真实役满：即使关闭累计役满，13 番仍按役满 48000 而不是三倍满 36000。
+    let output = run(&[
+        "score",
+        "13",
+        "30",
+        "--true-yakuman",
+        "--no-counted-limit",
+        "--json",
+    ]);
+    assert!(output.status.success(), "{}", stderr(&output));
+    let value = json(&output);
+    assert_eq!(value["data"]["points"]["dealer_discard_win"], 48_000);
+
+    let counted = run(&["score", "13", "30", "--no-counted-limit", "--json"]);
+    let value = json(&counted);
+    assert_eq!(value["data"]["points"]["dealer_discard_win"], 36_000);
+
+    // 真实役满声明 + 番数不足 13：退出码 2。
+    let output = run(&["score", "8", "30", "--true-yakuman", "--json"]);
+    assert_eq!(output.status.code(), Some(2));
+    let value = json(&output);
+    assert_eq!(value["ok"], false);
+    assert_eq!(value["error"]["kind"], "usage");
+}

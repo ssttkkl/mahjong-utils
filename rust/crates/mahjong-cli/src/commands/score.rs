@@ -1,4 +1,7 @@
-use mahjong_variants::{points_by_fan_minipoints_with, ConfigValue, RuleConfigPatch};
+use mahjong_variants::{
+    points_by_fan_minipoints_with, points_by_fan_minipoints_with_limit, ConfigValue,
+    RuleConfigPatch,
+};
 
 use super::common;
 use super::Output;
@@ -47,7 +50,12 @@ pub fn run(
         .map_err(common::config_error)?
         .to_options()
         .point_options();
-    let points = points_by_fan_minipoints_with(fan, minipoints, point_options)?;
+    // `--true-yakuman` 只影响本次查询：声明真实役满，番数不足 13 时由库返回 InvalidHan（退出码 2）。
+    let points = if flags.true_yakuman {
+        points_by_fan_minipoints_with_limit(fan, minipoints, point_options, true)?
+    } else {
+        points_by_fan_minipoints_with(fan, minipoints, point_options)?
+    };
 
     Ok(Output {
         text: text::score(fan, minipoints, &points, self_draw, dealer, messages),
