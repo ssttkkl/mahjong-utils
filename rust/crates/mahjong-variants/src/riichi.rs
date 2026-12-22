@@ -387,7 +387,7 @@ fn detect_yakuman(shape: &WinningShape, options: &WinningHandOptions) -> Vec<Pat
     }
     if wind_kotsu == 4 {
         out.push(hit("Daisushi", "大四喜", double));
-    } else if wind_kotsu == 3 && shape.pair_kind().is_wind() {
+    } else if wind_kotsu == 3 && shape.pair_kind().is_some_and(|pair| pair.is_wind()) {
         out.push(hit("Shousushi", "小四喜", 13));
     }
     if all_green {
@@ -544,7 +544,7 @@ fn detect_common(
         }
     }
 
-    if dragon_kotsu(shape) == 2 && shape.pair_kind().is_dragon() {
+    if dragon_kotsu(shape) == 2 && shape.pair_kind().is_some_and(|pair| pair.is_dragon()) {
         push("Shosangen", "小三元", 2);
     }
 
@@ -624,7 +624,7 @@ fn is_pinhu(shape: &WinningShape, ctx: &ScoreContext) -> bool {
     if !shape.melds().iter().all(|meld| meld.is_chow()) {
         return false;
     }
-    let pair = shape.pair_kind();
+    let pair = shape.pair_kind().expect("日麻/川麻和牌形必有雀头");
     !(pair.is_dragon() || Some(pair) == ctx.seat_wind || Some(pair) == ctx.round_wind)
 }
 
@@ -670,7 +670,9 @@ fn is_chanta(shape: &WinningShape) -> bool {
     }
     shape.melds().iter().all(|meld| {
         WinningShape::meld_is_terminal_or_honor(meld) || WinningShape::is_terminal_sequence(meld)
-    }) && shape.pair_kind().is_terminal_or_honor()
+    }) && shape
+        .pair_kind()
+        .is_some_and(|pair| pair.is_terminal_or_honor())
 }
 
 fn calc_minipoints(
@@ -682,6 +684,8 @@ fn calc_minipoints(
     match &shape.decomposition {
         Decomposition::SevenPairs { .. } => 25,
         Decomposition::ThirteenOrphans { .. } => 30,
+        // 日麻不产生无将形态；即使手工构造也按标准形口径处理。
+        Decomposition::NoPair { .. } => 30,
         Decomposition::Standard { melds, pair } => {
             let mut minipoints: u16 = 20;
 
@@ -692,7 +696,7 @@ fn calc_minipoints(
             for (index, meld) in melds.iter().enumerate() {
                 let yaochu = meld.tile.kind().is_terminal_or_honor();
                 if meld.is_kong() {
-                    let base = if meld.kind == mahjong_core::MeldKind::ConcealedKong {
+                    let base = if meld.kind == mahjong_core::MeldSlotKind::ConcealedKong {
                         if yaochu {
                             32
                         } else {
@@ -868,11 +872,13 @@ pub fn points_by_fan_minipoints_with(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use mahjong_core::{Decomposition, MeldKind, MeldSlot, MeldSource, Tile, Wait, WinningShape};
+    use mahjong_core::{
+        Decomposition, MeldSlot, MeldSlotKind, MeldSource, Tile, Wait, WinningShape,
+    };
 
     fn chow(rank: u8) -> MeldSlot {
         MeldSlot {
-            kind: MeldKind::Chow,
+            kind: MeldSlotKind::Chow,
             tile: Tile::parse(&format!("{rank}m")).expect("测试牌张应合法"),
             source: MeldSource::Concealed,
         }

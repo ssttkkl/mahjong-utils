@@ -2,35 +2,34 @@
 //!
 //! 所有番种判定只依赖这里的方法，不直接读取和牌形实现细节。
 
-use crate::decompose::{MeldSlot, Wait, WinningShape};
-use crate::meld::MeldKind;
+use crate::decompose::{Decomposition, MeldSlot, MeldSlotKind, Wait, WinningShape};
 use crate::tile::{Suit, Tile, TileKind};
 
 impl WinningShape {
     /// 全部分牌（含杠的第 4 张），按牌种顺序。
     pub fn all_tiles(&self) -> Vec<Tile> {
-        let mut tiles = Vec::new();
-        let pair = self.pair();
-        tiles.push(pair);
-        tiles.push(pair);
-        for meld in self.melds() {
-            tiles.extend(meld.tiles());
-        }
-        if let crate::decompose::Decomposition::SevenPairs { pairs } = &self.decomposition {
-            tiles.clear();
-            for pair in pairs {
-                tiles.push(*pair);
-                tiles.push(*pair);
+        match &self.decomposition {
+            Decomposition::Standard { melds, pair } => {
+                let mut tiles = vec![*pair, *pair];
+                for meld in melds {
+                    tiles.extend(meld.tiles());
+                }
+                tiles
             }
-        }
-        if let crate::decompose::Decomposition::ThirteenOrphans { pair } = &self.decomposition {
-            tiles.clear();
-            for kind in self.terminal_or_honor_kinds() {
-                tiles.push(Tile::new(kind));
+            Decomposition::SevenPairs { pairs } => {
+                pairs.iter().flat_map(|pair| [*pair, *pair]).collect()
             }
-            tiles.push(*pair);
+            Decomposition::ThirteenOrphans { pair } => {
+                let mut tiles: Vec<Tile> = self
+                    .terminal_or_honor_kinds()
+                    .into_iter()
+                    .map(Tile::new)
+                    .collect();
+                tiles.push(*pair);
+                tiles
+            }
+            Decomposition::NoPair { tiles } => tiles.clone(),
         }
-        tiles
     }
 
     fn terminal_or_honor_kinds(&self) -> Vec<TileKind> {
@@ -106,7 +105,7 @@ impl WinningShape {
             .iter()
             .enumerate()
             .filter(|(index, meld)| {
-                meld.kind == MeldKind::ConcealedKong
+                meld.kind == MeldSlotKind::ConcealedKong
                     || (meld.is_pung() && !meld.is_kong() && !self.is_open_meld(*index))
             })
             .count()
@@ -117,11 +116,20 @@ impl WinningShape {
         self.melds().iter().all(|meld| meld.is_pung())
     }
 
-    /// 每种花色的顺子起始数字（用于三色同顺、一气通贯）。
+    /// 每种花色的普通顺子起始数字（组合龙顺子不计入，用于三色同顺、一气通贯等普通顺子判定）。
     pub fn chow_starts(&self) -> Vec<(Suit, u8)> {
         self.melds()
             .iter()
             .filter(|meld| meld.is_chow())
+            .map(|meld| (meld.tile.kind().suit(), meld.tile.kind().rank()))
+            .collect()
+    }
+
+    /// 每种花色的顺子面子起始数字（含组合龙顺子，用于平和等“顺子面子”判定）。
+    pub fn sequence_starts(&self) -> Vec<(Suit, u8)> {
+        self.melds()
+            .iter()
+            .filter(|meld| meld.is_sequence())
             .map(|meld| (meld.tile.kind().suit(), meld.tile.kind().rank()))
             .collect()
     }
@@ -152,12 +160,13 @@ impl WinningShape {
         )
     }
 
-    pub fn pair_kind(&self) -> TileKind {
-        self.pair().kind()
+    /// 雀头牌种；无将形态返回 `None`。
+    pub fn pair_kind(&self) -> Option<TileKind> {
+        self.pair().map(|tile| tile.kind())
     }
 
     pub fn is_dragon_pair(&self) -> bool {
-        self.pair_kind().is_dragon()
+        self.pair_kind().is_some_and(|kind| kind.is_dragon())
     }
 
     pub fn is_seat_wind_pung(&self, seat: Option<TileKind>) -> bool {

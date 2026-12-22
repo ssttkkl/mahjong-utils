@@ -125,5 +125,6 @@ fn wait_name(wait: Wait) -> &'static str {
         Wait::TwoSided => "two_sided",
         Wait::Inside => "inside",
         Wait::Edge => "edge",
+        Wait::NoWait => "no_wait",
     }
 }

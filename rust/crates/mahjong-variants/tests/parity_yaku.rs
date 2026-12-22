@@ -36,8 +36,8 @@
 use std::collections::BTreeSet;
 
 use mahjong_core::{
-    parse_tiles, Decomposition, MeldKind, MeldSlot, MeldSource, ScoreContext, ScoringEngine, Tile,
-    TileKind, Wait, WinningShape,
+    parse_tiles, Decomposition, MeldSlot, MeldSlotKind, MeldSource, ScoreContext, ScoringEngine,
+    Tile, TileKind, Wait, WinningShape,
 };
 use mahjong_variants::RiichiEngine;
 
@@ -79,7 +79,7 @@ fn east_ctx() -> ScoreContext {
 /// 冻结基线 `Mentsu("111s")`：门内刻子。
 fn menzen_kotsu(text: &str) -> MeldSlot {
     MeldSlot {
-        kind: MeldKind::Pung,
+        kind: MeldSlotKind::Pung,
         tile: tile(text),
         source: MeldSource::Concealed,
     }
@@ -88,7 +88,7 @@ fn menzen_kotsu(text: &str) -> MeldSlot {
 /// 冻结基线 `Mentsu("123s")`：门内顺子，`text` 为最小牌。
 fn menzen_shuntsu(text: &str) -> MeldSlot {
     MeldSlot {
-        kind: MeldKind::Chow,
+        kind: MeldSlotKind::Chow,
         tile: tile(text),
         source: MeldSource::Concealed,
     }
@@ -97,7 +97,7 @@ fn menzen_shuntsu(text: &str) -> MeldSlot {
 /// 冻结基线 `Furo("111z")`：碰。
 fn furo_kotsu(text: &str) -> MeldSlot {
     MeldSlot {
-        kind: MeldKind::Pung,
+        kind: MeldSlotKind::Pung,
         tile: tile(text),
         source: MeldSource::Melded,
     }
@@ -106,7 +106,7 @@ fn furo_kotsu(text: &str) -> MeldSlot {
 /// 冻结基线 `Furo("789m")`：吃，`text` 为最小牌。
 fn furo_shuntsu(text: &str) -> MeldSlot {
     MeldSlot {
-        kind: MeldKind::Chow,
+        kind: MeldSlotKind::Chow,
         tile: tile(text),
         source: MeldSource::Melded,
     }
@@ -115,7 +115,7 @@ fn furo_shuntsu(text: &str) -> MeldSlot {
 /// 冻结基线 `Furo("1111m", true)` / `Furo("0990s")`：暗杠。
 fn ankan(text: &str) -> MeldSlot {
     MeldSlot {
-        kind: MeldKind::ConcealedKong,
+        kind: MeldSlotKind::ConcealedKong,
         tile: tile(text),
         source: MeldSource::Melded,
     }
@@ -124,7 +124,7 @@ fn ankan(text: &str) -> MeldSlot {
 /// 冻结基线 `Furo("1111p", false)`：明杠。
 fn open_kongs(text: &str) -> MeldSlot {
     MeldSlot {
-        kind: MeldKind::Kong,
+        kind: MeldSlotKind::Kong,
         tile: tile(text),
         source: MeldSource::Melded,
     }

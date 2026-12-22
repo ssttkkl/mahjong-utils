@@ -162,11 +162,11 @@ fn collect_fans(shape: &WinningShape, ctx: McrContext, score: &ScoreContext) -> 
         push(fan("AllTerminals", "清幺九", 64));
     }
     let wind_kotsu = kotsu.iter().filter(|kind| kind.is_wind()).count();
-    if wind_kotsu == 3 && shape.pair_kind().is_wind() {
+    if wind_kotsu == 3 && shape.pair_kind().is_some_and(|kind| kind.is_wind()) {
         push(fan("SmallFourWinds", "小四喜", 64));
     }
     let dragon_kotsu = kotsu.iter().filter(|kind| kind.is_dragon()).count();
-    if dragon_kotsu == 2 && shape.pair_kind().is_dragon() {
+    if dragon_kotsu == 2 && shape.pair_kind().is_some_and(|kind| kind.is_dragon()) {
         push(fan("SmallThreeDragons", "小三元", 64));
     }
     if all_tiles(&|kind| kind.is_honor()) {
@@ -237,7 +237,7 @@ fn collect_fans(shape: &WinningShape, ctx: McrContext, score: &ScoreContext) -> 
     if melds
         .iter()
         .all(|meld| meld.tiles().iter().any(|tile| tile.kind().rank() == 5))
-        && shape.pair_kind().rank() == 5
+        && shape.pair_kind().is_some_and(|kind| kind.rank() == 5)
     {
         push(fan("AllFives", "全带五", 16));
     }
@@ -310,7 +310,7 @@ fn collect_fans(shape: &WinningShape, ctx: McrContext, score: &ScoreContext) -> 
     }
     let double_ankan = melds
         .iter()
-        .filter(|meld| meld.kind == mahjong_core::MeldKind::ConcealedKong)
+        .filter(|meld| meld.kind == mahjong_core::MeldSlotKind::ConcealedKong)
         .count();
     if double_ankan == 2 {
         push(fan("TwoConcealedKongs", "双暗杠", 6));
@@ -324,7 +324,9 @@ fn collect_fans(shape: &WinningShape, ctx: McrContext, score: &ScoreContext) -> 
         meld.tiles()
             .iter()
             .any(|tile| tile.kind().is_terminal_or_honor())
-    }) && shape.pair_kind().is_terminal_or_honor()
+    }) && shape
+        .pair_kind()
+        .is_some_and(|kind| kind.is_terminal_or_honor())
     {
         push(fan("TerminalHonorsEachSet", "全带幺", 4));
     }
@@ -333,7 +335,7 @@ fn collect_fans(shape: &WinningShape, ctx: McrContext, score: &ScoreContext) -> 
     }
     let open_kans = melds
         .iter()
-        .filter(|meld| meld.kind == mahjong_core::MeldKind::Kong)
+        .filter(|meld| meld.kind == mahjong_core::MeldSlotKind::Kong)
         .count();
     if open_kans == 2 {
         push(fan("TwoOpenKongs", "双明杠", 4));
@@ -373,7 +375,7 @@ fn collect_fans(shape: &WinningShape, ctx: McrContext, score: &ScoreContext) -> 
     }
     let ankan = melds
         .iter()
-        .filter(|meld| meld.kind == mahjong_core::MeldKind::ConcealedKong)
+        .filter(|meld| meld.kind == mahjong_core::MeldSlotKind::ConcealedKong)
         .count();
     if ankan == 1 {
         push(fan("ConcealedKong", "暗杠", 2));
@@ -474,7 +476,10 @@ fn is_one_suit_double_dragon(shape: &WinningShape) -> bool {
     }
     let mut ranks: Vec<u8> = chows.iter().map(|(_, rank)| *rank).collect();
     ranks.sort_unstable();
-    ranks == vec![1, 1, 7, 7] && shape.pair_kind().rank() == 5 && shape.pair_kind().suit() == suit
+    ranks == vec![1, 1, 7, 7]
+        && shape
+            .pair_kind()
+            .is_some_and(|kind| kind.rank() == 5 && kind.suit() == suit)
 }
 
 fn is_four_identical_chows(shape: &WinningShape) -> bool {
@@ -595,7 +600,9 @@ fn is_three_suit_double_dragon(shape: &WinningShape) -> bool {
         if others.len() != 2 {
             continue;
         }
-        let pair_ok = shape.pair_kind().rank() == 5 && shape.pair_kind().suit() == pair_suit;
+        let pair_ok = shape
+            .pair_kind()
+            .is_some_and(|kind| kind.rank() == 5 && kind.suit() == pair_suit);
         if !pair_ok {
             continue;
         }
@@ -729,7 +736,9 @@ fn is_pinfu_mcr(shape: &WinningShape) -> bool {
     {
         return false;
     }
-    let pair = shape.pair_kind();
+    let Some(pair) = shape.pair_kind() else {
+        return false;
+    };
     !pair.is_dragon() && !pair.is_wind()
 }
 

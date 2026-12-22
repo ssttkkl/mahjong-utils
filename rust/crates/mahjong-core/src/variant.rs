@@ -14,6 +14,8 @@ pub enum Form {
     SevenPairs,
     /// 十三幺。
     ThirteenOrphans,
+    /// 无将：14 张互不重复的单张（全不靠 / 七星不靠）。
+    NoPair,
 }
 
 /// 一种麻将规则。
@@ -31,6 +33,8 @@ pub struct Variant {
     pub seven_pairs_allows_quad: bool,
     /// 起和番数；0 表示无起和限制。
     pub min_fan: u16,
+    /// 是否支持组合龙三副特殊顺子（只影响和牌分解与计分，不是可声明副露）。
+    pub supports_knitted_straight: bool,
     pub allows_flowers: bool,
     pub allows_chi: bool,
     /// 是否允许声明定缺（川麻）。
@@ -50,6 +54,7 @@ impl Variant {
             forms: vec![Form::Standard, Form::SevenPairs, Form::ThirteenOrphans],
             seven_pairs_allows_quad: false,
             min_fan: 0,
+            supports_knitted_straight: false,
             allows_flowers: false,
             allows_chi: true,
             supports_lack_suit: false,
@@ -67,6 +72,7 @@ impl Variant {
             forms: vec![Form::Standard, Form::SevenPairs],
             seven_pairs_allows_quad: true,
             min_fan: 0,
+            supports_knitted_straight: false,
             allows_flowers: false,
             allows_chi: false,
             supports_lack_suit: true,
@@ -81,9 +87,15 @@ impl Variant {
             catalog: Catalog::mcr(),
             hand_size: 14,
             max_melds: 4,
-            forms: vec![Form::Standard, Form::SevenPairs, Form::ThirteenOrphans],
+            forms: vec![
+                Form::Standard,
+                Form::SevenPairs,
+                Form::ThirteenOrphans,
+                Form::NoPair,
+            ],
             seven_pairs_allows_quad: true,
             min_fan: 8,
+            supports_knitted_straight: true,
             allows_flowers: true,
             allows_chi: true,
             supports_lack_suit: false,

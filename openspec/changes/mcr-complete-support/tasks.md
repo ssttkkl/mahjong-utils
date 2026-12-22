@@ -32,22 +32,22 @@
 
 ### 4.1 核心类型与编译迁移
 
-- [ ] 4.1.1 先加失败测试：`MeldSlotKind::KnittedChow` 展开 `147m`、`258p`、`369s`；`is_chow()` false、`is_sequence()` true；`Meld` 无法声明组合龙。
-- [ ] 4.1.2 新增 `MeldSlotKind`，把 `MeldSlot.kind` 迁移过去；实现 `from_meld`、`tile_count`、`tiles`、`is_*`。
-- [ ] 4.1.3 新增 `Decomposition::NoPair`、`Wait::NoWait`、`KnittedStraight`；`pair()` / `pair_kind()` 改 `Option`；更新所有 match 与调用点。
-- [ ] 4.1.4 更新 `view.rs`：`all_tiles` 支持无将；`chow_starts` 排除 `KnittedChow`；`is_sequence` 用于平和。
-- [ ] 4.1.5 跑 `cargo test -p mahjong-core`；记录编译迁移涉及的日麻/川麻调用点。
+- [x] 4.1.1 先加失败测试：`MeldSlotKind::KnittedChow` 展开 `147m`、`258p`、`369s`；`is_chow()` false、`is_sequence()` true；`Meld` 无法声明组合龙。
+- [x] 4.1.2 新增 `MeldSlotKind`，把 `MeldSlot.kind` 迁移过去；实现 `from_meld`、`tile_count`、`tiles`、`is_*`。
+- [x] 4.1.3 新增 `Decomposition::NoPair`、`Wait::NoWait`、`KnittedStraight`；`pair()` / `pair_kind()` 改 `Option`；更新所有 match 与调用点。
+- [x] 4.1.4 更新 `view.rs`：`all_tiles` 支持无将；`chow_starts` 排除 `KnittedChow`；`is_sequence` 用于平和。
+- [x] 4.1.5 跑 `cargo test -p mahjong-core`；记录编译迁移涉及的日麻/川麻调用点。
 
 ### 4.2 分解算法
 
-- [ ] 4.2.1 先加失败测试：标准组合龙 `147m258p369s + 234m + 55m`（和 5m）产出 3 个 `KnittedChow` + 1 个普通顺子 + 将牌。
-- [ ] 4.2.2 先加失败测试：同一手牌同时存在普通分解与组合龙分解，二者都保留，番种不同。
-- [ ] 4.2.3 实现 `enumerate_standard` 的组合龙分支：6 种花色排列、9 张扣减、剩余普通面子、稳定排序、去重。
-- [ ] 4.2.4 先加失败测试：全不靠 14 张互不重复；13 张 + 和牌张；14 张有重复不产出；缺一门花色不产出；七星不靠产出。
-- [ ] 4.2.5 实现 `Form::NoPair` 与 `enumerate_no_pair`；`Variant::mcr` 声明 `NoPair` + `supports_knitted_straight`；日麻/川麻不声明。
-- [ ] 4.2.6 先加失败测试：组合龙听牌在和牌张落在 9 张内时 `Wait::NoWait` 且不计边张/坎张/单钓；落在第 4 面子/将牌时照常计。
-- [ ] 4.2.7 实现 `wait_interpretations` 的 `KnittedChow` 优先短路与 `NoWait`。
-- [ ] 4.2.8 跑 `cargo test -p mahjong-core` 与 `cargo test -p mahjong-variants` 的分解相关用例。
+- [x] 4.2.1 先加失败测试：标准组合龙 `147m258p369s + 234m + 55m`（和 5m）产出 3 个 `KnittedChow` + 1 个普通顺子 + 将牌。
+- [x] 4.2.2 先加失败测试：同一手牌同时存在普通分解与组合龙分解，二者都保留，番种不同。
+- [x] 4.2.3 实现 `enumerate_standard` 的组合龙分支：6 种花色排列、9 张扣减、剩余普通面子、稳定排序、去重。
+- [x] 4.2.4 先加失败测试：全不靠 14 张互不重复；13 张 + 和牌张；14 张有重复不产出；缺一门花色不产出；七星不靠产出。
+- [x] 4.2.5 实现 `Form::NoPair` 与 `enumerate_no_pair`；`Variant::mcr` 声明 `NoPair` + `supports_knitted_straight`；日麻/川麻不声明。
+- [x] 4.2.6 先加失败测试：组合龙听牌在和牌张落在 9 张内时 `Wait::NoWait` 且不计边张/坎张/单钓；落在第 4 面子/将牌时照常计。
+- [x] 4.2.7 实现 `wait_interpretations` 的 `KnittedChow` 优先短路与 `NoWait`。
+- [x] 4.2.8 跑 `cargo test -p mahjong-core` 与 `cargo test -p mahjong-variants` 的分解相关用例。
 
 ### 4.3 番表单一来源
 

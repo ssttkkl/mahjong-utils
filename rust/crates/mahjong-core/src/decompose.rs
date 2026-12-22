@@ -4,8 +4,8 @@ use crate::catalog::Catalog;
 use crate::efficiency::HandContext;
 use crate::error::Error;
 use crate::hand::Hand;
-use crate::meld::MeldKind;
-use crate::tile::{Tile, TileKind};
+use crate::meld::{Meld, MeldKind};
+use crate::tile::{Suit, Tile, TileKind};
 use crate::variant::{Form, Variant};
 
 /// 面子来源。暗杠视为门内，不破坏门清。
@@ -15,19 +15,77 @@ pub enum MeldSource {
     Melded,
 }
 
+/// 和牌分解视图中的面子种类。
+///
+/// `KnittedChow` 是组合龙顺子（`147` / `258` / `369`），只由和牌分解产生，
+/// MUST NOT 通过 [`Meld`] 声明为副露；`tile` 为该组起始牌（`1m` 表示 `147m`）。
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum MeldSlotKind {
+    Chow,
+    KnittedChow,
+    Pung,
+    Kong,
+    ConcealedKong,
+}
+
+impl MeldSlotKind {
+    /// 由可声明副露种类映射；组合龙顺子没有对应的 `MeldKind`。
+    pub fn from_meld(kind: MeldKind) -> MeldSlotKind {
+        match kind {
+            MeldKind::Chow => MeldSlotKind::Chow,
+            MeldKind::Pung => MeldSlotKind::Pung,
+            MeldKind::Kong => MeldSlotKind::Kong,
+            MeldKind::ConcealedKong => MeldSlotKind::ConcealedKong,
+        }
+    }
+
+    pub fn is_chow(self) -> bool {
+        self == MeldSlotKind::Chow
+    }
+
+    pub fn is_knitted_chow(self) -> bool {
+        self == MeldSlotKind::KnittedChow
+    }
+
+    /// 是否为顺子面子（普通顺子或组合龙顺子）。
+    pub fn is_sequence(self) -> bool {
+        matches!(self, MeldSlotKind::Chow | MeldSlotKind::KnittedChow)
+    }
+
+    pub fn is_pung(self) -> bool {
+        matches!(
+            self,
+            MeldSlotKind::Pung | MeldSlotKind::Kong | MeldSlotKind::ConcealedKong
+        )
+    }
+
+    pub fn is_kong(self) -> bool {
+        matches!(self, MeldSlotKind::Kong | MeldSlotKind::ConcealedKong)
+    }
+}
+
 /// 分解出的一组面子。
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct MeldSlot {
-    pub kind: MeldKind,
+    pub kind: MeldSlotKind,
     pub tile: Tile,
     pub source: MeldSource,
 }
 
 impl MeldSlot {
+    /// 由可声明副露构造分解槽。
+    pub fn from_meld(meld: &Meld, source: MeldSource) -> MeldSlot {
+        MeldSlot {
+            kind: MeldSlotKind::from_meld(meld.kind()),
+            tile: meld.tile(),
+            source,
+        }
+    }
+
     /// 该面子占用的牌数（杠为 4 张）。
     pub fn tile_count(self) -> usize {
         match self.kind {
-            MeldKind::Kong | MeldKind::ConcealedKong => 4,
+            MeldSlotKind::Kong | MeldSlotKind::ConcealedKong => 4,
             _ => 3,
         }
     }
@@ -39,7 +97,7 @@ impl MeldSlot {
     /// 仅在 debug 构建下，手工构造的非法顺子会触发 `debug_assert`。
     pub fn tiles(self) -> Vec<Tile> {
         match self.kind {
-            MeldKind::Chow => {
+            MeldSlotKind::Chow => {
                 let kind = self.tile.kind();
                 debug_assert!(
                     kind.suit().is_suited() && kind.rank() <= 7,
@@ -53,50 +111,77 @@ impl MeldSlot {
                 }
                 tiles
             }
-            MeldKind::Pung => vec![self.tile; 3],
-            MeldKind::Kong | MeldKind::ConcealedKong => vec![self.tile; 4],
+            MeldSlotKind::KnittedChow => {
+                let kind = self.tile.kind();
+                debug_assert!(
+                    kind.suit().is_suited() && (1..=3).contains(&kind.rank()),
+                    "组合龙顺子起始牌必须是序数 1/2/3"
+                );
+                let mut tiles = vec![self.tile];
+                for step in [3u8, 6u8] {
+                    if let Some(next) = TileKind::from_parts(kind.suit(), kind.rank() + step) {
+                        tiles.push(Tile::new(next));
+                    }
+                }
+                tiles
+            }
+            MeldSlotKind::Pung => vec![self.tile; 3],
+            MeldSlotKind::Kong | MeldSlotKind::ConcealedKong => vec![self.tile; 4],
         }
     }
 
     pub fn is_pung(self) -> bool {
-        matches!(
-            self.kind,
-            MeldKind::Pung | MeldKind::Kong | MeldKind::ConcealedKong
-        )
+        self.kind.is_pung()
     }
 
     pub fn is_kong(self) -> bool {
-        matches!(self.kind, MeldKind::Kong | MeldKind::ConcealedKong)
+        self.kind.is_kong()
     }
 
     pub fn is_chow(self) -> bool {
-        self.kind == MeldKind::Chow
+        self.kind.is_chow()
+    }
+
+    pub fn is_knitted_chow(self) -> bool {
+        self.kind.is_knitted_chow()
+    }
+
+    /// 是否为顺子面子（普通顺子或组合龙顺子）。
+    pub fn is_sequence(self) -> bool {
+        self.kind.is_sequence()
     }
 }
 
 /// 和牌分解。
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub enum Decomposition {
-    Standard { melds: Vec<MeldSlot>, pair: Tile },
-    SevenPairs { pairs: Vec<Tile> },
-    ThirteenOrphans { pair: Tile },
+    Standard {
+        melds: Vec<MeldSlot>,
+        pair: Tile,
+    },
+    SevenPairs {
+        pairs: Vec<Tile>,
+    },
+    ThirteenOrphans {
+        pair: Tile,
+    },
+    /// 无将：14 张互不重复的单张（全不靠 / 七星不靠），无雀头无面子。
+    NoPair {
+        tiles: Vec<Tile>,
+    },
 }
 
 impl Decomposition {
-    /// 雀头；七对形返回第一对。
-    ///
-    /// # Panics
-    ///
-    /// `SevenPairs` 分解必须至少含一对。空 `pairs` 只能由手工构造产生，
-    /// 正常的 `winning_shapes` 输出不会为空。
-    pub fn pair(&self) -> Tile {
+    /// 雀头；七对形返回第一对，无将形返回 `None`。
+    pub fn pair(&self) -> Option<Tile> {
         match self {
-            Decomposition::Standard { pair, .. } => *pair,
+            Decomposition::Standard { pair, .. } => Some(*pair),
             Decomposition::SevenPairs { pairs } => {
                 debug_assert!(!pairs.is_empty(), "七对分解必须至少含一对");
-                pairs[0]
+                pairs.first().copied()
             }
-            Decomposition::ThirteenOrphans { pair } => *pair,
+            Decomposition::ThirteenOrphans { pair } => Some(*pair),
+            Decomposition::NoPair { .. } => None,
         }
     }
 
@@ -110,6 +195,10 @@ impl Decomposition {
     pub fn is_standard(&self) -> bool {
         matches!(self, Decomposition::Standard { .. })
     }
+
+    pub fn is_no_pair(&self) -> bool {
+        matches!(self, Decomposition::NoPair { .. })
+    }
 }
 
 /// 听牌形。
@@ -120,6 +209,77 @@ pub enum Wait {
     TwoSided,
     Inside,
     Edge,
+    /// 无待牌：无将形态，或和牌张落在组合龙 9 张内。
+    NoWait,
+}
+
+/// 组合龙（`147` / `258` / `369` 三花色不错位）的花色映射检测器。
+///
+/// `starts` 按花色索引（万/筒/索）存放各花色的起始数字（1/2/3）。
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct KnittedStraight {
+    pub starts: [Option<u8>; 3],
+}
+
+impl KnittedStraight {
+    /// 检测一组牌是否能落在「三花色分别对应 147/258/369 之一」的唯一映射上。
+    ///
+    /// 字牌与花牌忽略；每张序数牌必须落在所属花色的 `start / start+3 / start+6` 上，
+    /// 且三个花色都必须出现。14 张互不重复时映射唯一。
+    pub fn detect(tiles: &[Tile]) -> Option<KnittedStraight> {
+        let mut ranks = [Vec::new(), Vec::new(), Vec::new()];
+        for tile in tiles {
+            let kind = tile.kind();
+            if !kind.suit().is_suited() {
+                continue;
+            }
+            ranks[kind.suit().index() as usize].push(kind.rank());
+        }
+        if ranks.iter().any(|list| list.is_empty()) {
+            return None;
+        }
+        for perm in [
+            [1u8, 2, 3],
+            [1, 3, 2],
+            [2, 1, 3],
+            [2, 3, 1],
+            [3, 1, 2],
+            [3, 2, 1],
+        ] {
+            let fits = ranks.iter().enumerate().all(|(suit, list)| {
+                list.iter()
+                    .all(|rank| rank >= &perm[suit] && (*rank - perm[suit]) % 3 == 0)
+            });
+            if fits {
+                return Some(KnittedStraight {
+                    starts: [Some(perm[0]), Some(perm[1]), Some(perm[2])],
+                });
+            }
+        }
+        None
+    }
+
+    /// 某花色在该映射下的起始数字（1/2/3）。
+    pub fn start_of(&self, suit: Suit) -> Option<u8> {
+        self.starts[suit.index() as usize]
+    }
+
+    /// 三组九张是否全部集齐（此时无将形态同时满足组合龙）。
+    pub fn is_complete(tiles: &[Tile]) -> bool {
+        let Some(detected) = KnittedStraight::detect(tiles) else {
+            return false;
+        };
+        Suit::SUITED.iter().all(|suit| {
+            let start = detected
+                .start_of(*suit)
+                .expect("detect 成功时三花色都有起始数字");
+            [start, start + 3, start + 6].iter().all(|rank| {
+                tiles
+                    .iter()
+                    .any(|tile| tile.kind() == TileKind::from_parts(*suit, *rank).unwrap())
+            })
+        })
+    }
 }
 
 /// 一个和牌形状：分解 + 和牌张的解释。
@@ -134,12 +294,8 @@ pub struct WinningShape {
 }
 
 impl WinningShape {
-    /// 雀头，委托 [`Decomposition::pair`]。
-    ///
-    /// # Panics
-    ///
-    /// 手工构造的空七对分解会 panic；`winning_shapes` 的输出不会为空。
-    pub fn pair(&self) -> Tile {
+    /// 雀头，委托 [`Decomposition::pair`]；无将形态返回 `None`。
+    pub fn pair(&self) -> Option<Tile> {
         self.decomposition.pair()
     }
 
@@ -147,10 +303,10 @@ impl WinningShape {
         self.decomposition.melds()
     }
 
-    /// 门清：所有副露都是暗杠。
+    /// 门清：所有副露都是暗杠；无将形态没有副露，视为门清。
     pub fn is_concealed(&self) -> bool {
         self.melds().iter().all(|meld| {
-            meld.source == MeldSource::Concealed || meld.kind == MeldKind::ConcealedKong
+            meld.source == MeldSource::Concealed || meld.kind == MeldSlotKind::ConcealedKong
         })
     }
 
@@ -161,7 +317,7 @@ impl WinningShape {
     /// `index` 必须小于 `self.melds().len()`。
     pub fn is_open_meld(&self, index: usize) -> bool {
         let meld = self.melds()[index];
-        if meld.source == MeldSource::Melded && meld.kind != MeldKind::ConcealedKong {
+        if meld.source == MeldSource::Melded && meld.kind != MeldSlotKind::ConcealedKong {
             return true;
         }
         !self.self_draw && self.wait == Wait::DoublePair && self.winning_meld == Some(index)
@@ -237,14 +393,16 @@ pub fn winning_shapes(
             Form::Standard => {
                 let concealed_melds = variant.max_melds.saturating_sub(hand.melds().len());
                 let mut decompositions = Vec::new();
-                enumerate_standard(&concealed, catalog, concealed_melds, &mut decompositions);
+                enumerate_standard(
+                    &concealed,
+                    catalog,
+                    concealed_melds,
+                    variant.supports_knitted_straight,
+                    &mut decompositions,
+                );
                 for (mut melds, pair) in decompositions {
                     for meld in hand.melds() {
-                        melds.push(MeldSlot {
-                            kind: meld.kind(),
-                            tile: meld.tile(),
-                            source: MeldSource::Melded,
-                        });
+                        melds.push(MeldSlot::from_meld(meld, MeldSource::Melded));
                     }
                     for (wait, winning_meld) in wait_interpretations(&melds, pair, winning_tile) {
                         shapes.push(WinningShape {
@@ -288,6 +446,19 @@ pub fn winning_shapes(
                     }
                 }
             }
+            Form::NoPair => {
+                if hand.melds().is_empty() {
+                    if let Some(tiles) = enumerate_no_pair(&concealed, catalog) {
+                        shapes.push(WinningShape {
+                            decomposition: Decomposition::NoPair { tiles },
+                            winning_tile,
+                            self_draw,
+                            wait: Wait::NoWait,
+                            winning_meld: None,
+                        });
+                    }
+                }
+            }
         }
     }
 
@@ -298,6 +469,7 @@ fn enumerate_standard(
     counts: &[u8],
     catalog: &Catalog,
     melds_needed: usize,
+    allow_knitted: bool,
     out: &mut Vec<(Vec<MeldSlot>, Tile)>,
 ) {
     let len = counts.len();
@@ -309,6 +481,65 @@ fn enumerate_standard(
         counts[pair_index] -= 2;
         let pair = Tile::new(catalog.kind(pair_index));
         let mut picked = Vec::new();
+        // 组合龙分支：6 种花色 → 起始数字排列，扣掉 9 张后压入 3 个 KnittedChow 槽。
+        if allow_knitted && melds_needed >= 3 {
+            for perm in [
+                [1u8, 2, 3],
+                [1, 3, 2],
+                [2, 1, 3],
+                [2, 3, 1],
+                [3, 1, 2],
+                [3, 2, 1],
+            ] {
+                let mut knitted_tiles = Vec::with_capacity(9);
+                for (suit_index, start) in perm.iter().enumerate() {
+                    let Some((range_start, len)) =
+                        catalog.suit_range(Suit::from_index(suit_index as u8).expect("三门数牌"))
+                    else {
+                        continue;
+                    };
+                    let _ = len;
+                    for offset in [0u8, 3, 6] {
+                        let dense = range_start + (start - 1 + offset) as usize;
+                        if counts[dense] >= 1 {
+                            knitted_tiles.push(dense);
+                        }
+                    }
+                }
+                if knitted_tiles.len() != 9 {
+                    continue;
+                }
+                for dense in &knitted_tiles {
+                    counts[*dense] -= 1;
+                }
+                for (suit_index, start) in perm.iter().enumerate() {
+                    let suit = Suit::from_index(suit_index as u8).expect("三门数牌");
+                    let Some(kind) = TileKind::from_parts(suit, *start) else {
+                        continue;
+                    };
+                    picked.push(MeldSlot {
+                        kind: MeldSlotKind::KnittedChow,
+                        tile: Tile::new(kind),
+                        source: MeldSource::Concealed,
+                    });
+                }
+                collect_melds(
+                    &mut counts,
+                    catalog,
+                    0,
+                    melds_needed - 3,
+                    &mut picked,
+                    out,
+                    pair,
+                );
+                for _ in 0..3 {
+                    picked.pop();
+                }
+                for dense in &knitted_tiles {
+                    counts[*dense] += 1;
+                }
+            }
+        }
         collect_melds(
             &mut counts,
             catalog,
@@ -319,6 +550,21 @@ fn enumerate_standard(
             pair,
         );
     }
+}
+
+/// 无将分解：14 张互不重复且能落在组合龙映射上的单张。
+fn enumerate_no_pair(counts: &[u8], catalog: &Catalog) -> Option<Vec<Tile>> {
+    if counts.iter().any(|count| *count > 1) {
+        return None;
+    }
+    let tiles: Vec<Tile> = counts
+        .iter()
+        .enumerate()
+        .filter(|(_, count)| **count > 0)
+        .map(|(dense, _)| Tile::new(catalog.kind(dense)))
+        .collect();
+    KnittedStraight::detect(&tiles)?;
+    Some(tiles)
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -342,7 +588,7 @@ fn collect_melds(
         if counts[i] >= 3 {
             counts[i] -= 3;
             picked.push(MeldSlot {
-                kind: MeldKind::Pung,
+                kind: MeldSlotKind::Pung,
                 tile: Tile::new(catalog.kind(i)),
                 source: MeldSource::Concealed,
             });
@@ -362,7 +608,7 @@ fn collect_melds(
             counts[i + 1] -= 1;
             counts[i + 2] -= 1;
             picked.push(MeldSlot {
-                kind: MeldKind::Chow,
+                kind: MeldSlotKind::Chow,
                 tile: Tile::new(catalog.kind(i)),
                 source: MeldSource::Concealed,
             });
@@ -381,6 +627,19 @@ fn wait_interpretations(
     winning_tile: Tile,
 ) -> Vec<(Wait, Option<usize>)> {
     let mut waits = Vec::new();
+
+    // 和牌张落在任一组合龙顺子内：该形状只产出 NoWait，
+    // 不计边张/坎张/单钓将，也不再解释为将牌或普通面子。
+    for (index, meld) in melds.iter().enumerate() {
+        if meld.is_knitted_chow()
+            && meld
+                .tiles()
+                .iter()
+                .any(|tile| tile.kind() == winning_tile.kind())
+        {
+            return vec![(Wait::NoWait, Some(index))];
+        }
+    }
 
     if pair.kind() == winning_tile.kind() {
         waits.push((Wait::Pair, None));
@@ -407,7 +666,7 @@ fn wait_interpretations(
                 continue;
             };
             waits.push((wait, Some(index)));
-        } else if meld.kind == MeldKind::Pung && meld.tile.kind() == winning_tile.kind() {
+        } else if meld.kind == MeldSlotKind::Pung && meld.tile.kind() == winning_tile.kind() {
             waits.push((Wait::DoublePair, Some(index)));
         }
     }

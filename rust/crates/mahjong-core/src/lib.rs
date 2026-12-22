@@ -16,7 +16,10 @@ pub mod variant;
 pub mod view;
 
 pub use catalog::{Catalog, CatalogBuilder};
-pub use decompose::{winning_shapes, Decomposition, MeldSlot, MeldSource, Wait, WinningShape};
+pub use decompose::{
+    winning_shapes, Decomposition, KnittedStraight, MeldSlot, MeldSlotKind, MeldSource, Wait,
+    WinningShape,
+};
 pub use efficiency::{
     hand_efficiency, hand_efficiency_with_options, regular_distance, regular_distance_with_options,
     seven_pairs_distance, seven_pairs_distance_with_options, thirteen_orphans_distance,

@@ -212,7 +212,9 @@ fn collect(shape: &WinningShape, rules: &SichuanRules) -> Vec<PatternHit> {
                 .iter()
                 .any(|tile| matches!(tile.kind().rank(), 1 | 9))
         })
-        && matches!(shape.pair_kind().rank(), 1 | 9);
+        && shape
+            .pair_kind()
+            .is_some_and(|pair| matches!(pair.rank(), 1 | 9));
     let jiang_dui = is_dui_dui
         && tiles
             .iter()
