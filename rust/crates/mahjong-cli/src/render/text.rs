@@ -185,12 +185,26 @@ pub fn lack_suit_line(choice: &LackSuitChoice, msg: &Messages) -> String {
         return String::new();
     };
     match choice.source {
-        Some(LackSuitSource::Enumerated) => format!(
-            "{}: {}（{}）\n",
-            msg.lack_suit,
-            suit.to_char(),
-            msg.lack_suit_enumerated
-        ),
+        Some(LackSuitSource::Enumerated) => {
+            let candidates = if choice.candidates.len() > 1 {
+                let list = choice
+                    .candidates
+                    .iter()
+                    .map(|candidate| candidate.to_char().to_string())
+                    .collect::<Vec<_>>()
+                    .join("/");
+                format!("，{} {list}", msg.lack_suit_candidates)
+            } else {
+                String::new()
+            };
+            format!(
+                "{}: {}（{}{}）\n",
+                msg.lack_suit,
+                suit.to_char(),
+                msg.lack_suit_enumerated,
+                candidates
+            )
+        }
         _ => format!("{}: {}\n", msg.lack_suit, suit.to_char()),
     }
 }

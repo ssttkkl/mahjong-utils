@@ -136,10 +136,11 @@ pub fn hand_efficiency_with_lack_enumeration(
                 lack_suit: Some(suit),
             },
         )?;
-        if best
-            .as_ref()
-            .is_none_or(|(current, _)| hand_rank(&info) < hand_rank(current))
-        {
+        let better = match best.as_ref() {
+            Some((current, _)) => hand_rank(&info) < hand_rank(current),
+            None => true,
+        };
+        if better {
             best = Some((info, suit));
         }
     }
@@ -187,10 +188,11 @@ pub fn meld_efficiency_with_lack_enumeration(
             },
             options,
         )?;
-        if best
-            .as_ref()
-            .is_none_or(|(current, _)| meld_rank(&info) < meld_rank(current))
-        {
+        let better = match best.as_ref() {
+            Some((current, _)) => meld_rank(&info) < meld_rank(current),
+            None => true,
+        };
+        if better {
             best = Some((info, suit));
         }
     }

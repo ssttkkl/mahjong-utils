@@ -66,33 +66,87 @@
 
 ## 7. 构建：元数据化与既有测试迁移
 
-- [ ] 7.1.1 `Variant::requires_lack_suit` 文档改为牌局层元数据
-- [ ] 7.1.2 既有「缺定缺报错」测试改为枚举断言，记录旧值/新值
-- [ ] 7.1.3 `requires_lack_suit = true/false` 不再影响分析，补对照测试
-- [ ] 7.1.4 `Error::LackSuitRequired` 保留并标注分析路径不再产生
-- [ ] 7.1.5 跑全工作区回归
+- [x] 7.1.1 `Variant::requires_lack_suit` 文档改为牌局层元数据
+- [x] 7.1.2 既有「缺定缺报错」测试改为枚举断言，记录旧值/新值
+- [x] 7.1.3 `requires_lack_suit = true/false` 不再影响分析，补对照测试
+- [x] 7.1.4 `Error::LackSuitRequired` 保留并标注分析路径不再产生
+- [x] 7.1.5 跑全工作区回归
 
 ## 8. 规格与文档
 
-- [ ] 8.1 更新 `sichuan-config` delta：`requires_lack_suit` 元数据化
-- [ ] 8.2 更新 `sichuan-scoring` delta：三门枚举、候选、无解错误
-- [ ] 8.3 更新 `cli` delta：`--lack-suit` 可选、来源回显、无解退出码
-- [ ] 8.4 更新 `rust/README.md` 状态与已知限制
-- [ ] 8.5 更新根 `README.md` / `README-zh.md` 的川麻命令说明
-- [ ] 8.6 不修改 `docs/README.md`、`docs/riichi.md`、`docs/sichuan.md`、`docs/mcr.md`
-- [ ] 8.7 记录三倍牌效工作量的 release 实测数字
+- [x] 8.1 更新 `sichuan-config` delta：`requires_lack_suit` 元数据化
+- [x] 8.2 更新 `sichuan-scoring` delta：三门枚举、候选、无解错误
+- [x] 8.3 更新 `cli` delta：`--lack-suit` 可选、来源回显、无解退出码
+- [x] 8.4 更新 `rust/README.md` 状态与已知限制
+- [x] 8.5 更新根 `README.md` / `README-zh.md` 的川麻命令说明
+- [x] 8.6 不修改 `docs/README.md`、`docs/riichi.md`、`docs/sichuan.md`、`docs/mcr.md`
+- [x] 8.7 记录三倍牌效工作量的 release 实测数字
 
 ## 9. 审查、测试与归档
 
-- [ ] 9.1 规则复核：候选筛选、去重前提、排序、无解文案
-- [ ] 9.2 工程复核：公共 API、JSON additive、错误信息、配置键
-- [ ] 9.3 契约复核：显式牌例、旧退出码、非川麻 `--lack-suit` 拒绝
-- [ ] 9.4 `cargo test --workspace`
-- [ ] 9.5 `cargo fmt --all --check`
-- [ ] 9.6 `cargo clippy --all-targets -- -D warnings`
-- [ ] 9.7 `openspec validate --all --strict`
-- [ ] 9.8 `openspec doctor`
-- [ ] 9.9 `git diff --check`
-- [ ] 9.10 记录 `HEAD`、命令、结果、残余风险
+- [x] 9.1 规则复核：候选筛选、去重前提、排序、无解文案
+- [x] 9.2 工程复核：公共 API、JSON additive、错误信息、配置键
+- [x] 9.3 契约复核：显式牌例、旧退出码、非川麻 `--lack-suit` 拒绝
+- [x] 9.4 `cargo test --workspace`
+- [x] 9.5 `cargo fmt --all --check`
+- [x] 9.6 `cargo clippy --all-targets -- -D warnings`
+- [x] 9.7 `openspec validate --all --strict`
+- [x] 9.8 `openspec doctor`
+- [x] 9.9 `git diff --check`
+- [x] 9.10 记录 `HEAD`、命令、结果、残余风险
 - [ ] 9.11 全部完成后 `openspec archive sichuan-lack-suit-enumeration --yes`
 - [ ] 9.12 归档后提交并推送
+
+## 10. 实施记录
+
+### 测试迁移（7.1.2）
+
+- `sichuan_fans.rs` 幺九牌例改为不含字牌的两门手牌，避免川麻牌集外的牌；
+- `sichuan_hora.rs`、`winning_hand_boundary.rs` 从「缺定缺报错」改为「枚举得到来源与候选」。
+- 旧值：`--lack-suit` 缺省 → `Error::LackSuitRequired` / 退出码 2；
+  新值：缺省 → 枚举，和牌返回 `lack_suit_source = "enumerated"`，向听取三门最优。
+
+### 性能实测（8.7）
+
+release、`aarch64-apple-darwin`、库内 500 次/项、三轮：
+
+| 定缺 | 单次耗时 |
+| --- | --- |
+| `m` | 0.002 ms |
+| `p` | 0.005 ms |
+| `s` | 0.038–0.039 ms |
+| 省略（枚举） | 0.046–0.047 ms |
+
+枚举 ≈ 三次单门之和（1.00–1.02），相对最重单门约 1.19–1.21 倍。不作为门禁。
+
+### QA 证据（9.10）
+
+- 基线 `HEAD`：`4eb338f`（本记录提交前）。
+- `cargo test --workspace`：474 passed，0 failed。
+- `cargo fmt --all --check`：通过。
+- `cargo clippy --all-targets -- -D warnings`：通过（把 `Option::is_none_or` 改成 `match`，满足 MSRV 1.75）。
+- `openspec validate --all --strict`：12 passed。
+- `openspec doctor`：正常。
+- `git diff --check`：干净。
+
+验收命令（debug 二进制）：
+
+```text
+winning-hand 123m456m789m123p11p --winning-tile 1p --variant sichuan --self-draw --lang zh
+→ 定缺: s（枚举三门）；平胡 + 自摸；2 番；exit 0
+winning-hand 123m234m456m789m11m --winning-tile 1m --variant sichuan --lang zh
+→ 定缺: p（枚举三门，候选 p/s）；清一色；4 番；exit 0
+winning-hand 123m456m456p789s55p --winning-tile 5p --variant sichuan --lang zh
+→ exit 2；缺一门无解：m 6 张、p 5 张、s 3 张，逐门列出不成立原因
+hand-efficiency 123m456m789p11s22p --variant sichuan --lang zh
+→ 定缺: s（枚举三门）；2 向听；进张 1 种 2 张；与显式 --lack-suit s 逐字段一致
+```
+
+逐字段一致性：`explicit_hand_efficiency_matches_single_run` 比对 `EfficiencyInfo` 全字段与选择；
+`enumerated_winning_matches_explicit` 比对番数、符数、点数、番型与输入回显。
+
+残余风险：
+
+- `NoLackSuitSolution` 使 `Error` 新增变体；`Error` 未 `#[non_exhaustive]`，下游穷举 `match` 需补分支（proposal 已声明）。
+- 和牌只算一次并取 `m` < `p` < `s` 的第一个候选；候选都不在手牌里，当前规则下同值，若未来定缺影响番型需改为逐候选计算。
+- 枚举把川麻向听最坏工作量提高到三次；相对最重单门约 1.2 倍，但相对最轻单门可高一个数量级，性能仍不作为门禁。

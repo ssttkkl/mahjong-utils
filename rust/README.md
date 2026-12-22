@@ -36,8 +36,9 @@ cd rust
 
 `--variant riichi|sichuan|mcr` 缺省 `riichi`；`--json` 输出单个 JSON 对象。
 `hand-efficiency` / `meld-efficiency` / `winning-hand` 支持三种模式，`score` 只支持日麻。
-川麻是否必须给 `--lack-suit m|p|s` 由最终配置的 `structural.requires_lack_suit` 决定
-（默认 preset 为必填，`--rules` 覆盖为 `false` 时可省略）。国标花牌直接写在手牌中，如 `1f2f`，
+川麻 `--lack-suit m|p|s` 可省略：省略时枚举三门定缺并回显来源 `enumerated` 与候选，
+显式给出时来源 `explicit`。`structural.requires_lack_suit` 只是牌局层元数据，分析侧不读取。
+国标花牌直接写在手牌中，如 `1f2f`，
 低于起和番时退出码仍为 0 但 `minimum_fan_met=false`；川麻结果只含番型与总番，
 `minipoints` / `points` 为 `null`。
 
@@ -77,7 +78,8 @@ cd rust
 - 只有和牌形里实际出现风牌、且对应风未给出时才列出风局限；无风手牌没有局限项。
 - 不适用不等于缺失：`SichuanEngine` 拒绝宝牌与风，`McrEngine` 拒绝宝牌；
   川麻的风在高层入口与 CLI 同样拒绝（`--seat-wind` / `--round-wind` 在 `sichuan` 下不可用）。
-  川麻定缺仍由 `structural.requires_lack_suit` 决定，必填时缺失仍是错误。
+  川麻定缺不属于缺失项：省略时枚举 `m` / `p` / `s`，显式值优先；
+  `structural.requires_lack_suit` 保留为牌局层元数据，分析侧不读取。
 
 日麻默认按标准口径：七对只接受不同牌种的对子，四张同顺子计二杯口，切上满贯覆盖
 4 番 30 符与 3 番 60 符，无役和牌返回 `NoYaku`；需要保留 0 番分析时显式加
@@ -120,10 +122,15 @@ cd rust
   入口上限 `MAX_BONUS_TILES = 64`，超过时返回 `TooManyBonusTiles`；这不是规则上限。
 - `score` 默认把 13 番按累计役满处理；显式加 `--true-yakuman` 才按真实役满计，且要求番数不小于 13。
 - 库层没有序列化；JSON 输出只在 `mahjong-cli` 中实现。`winning-hand` 回显 `inputs`
-  （含 `bonus_tiles` / `extra_patterns` / `mcr_context` / `lack_suit` / 风），
+  （含 `bonus_tiles` / `extra_patterns` / `mcr_context` / `lack_suit` /
+  `lack_suit_source` / `lack_suit_candidates` / 风），
   并给出 `limitations`；规则配置仍在给出 `--rule-preset` / `--rules` 时回显 `rule_config`。
 - 向听改为枚举全部手牌形后，示例基准（5 组手牌、200 轮）平均 5.78 ms/次；优化按后续性能 change 推进。
 - 国标 `推不倒` 的牌张集合按常见口径实现（全部筒子、索子 2/4/5/6/8/9、白板），需与权威版本核对。
 - 川麻按成都血战常见配置实现单局计分；查花猪、查大叫、多家和牌等桌面级结算未实现。
-- 性能：进张仍用暴力重算；性能不作为当前门禁。
+- 性能：进张仍用暴力重算；性能不作为当前门禁。川麻省略 `--lack-suit` 时向听按三门各算一遍，
+  实测耗时约为三次单门之和（`123m456m789p11s22p`：m 0.002 / p 0.005 / s 0.039 /
+  枚举 0.046 ms，release，见 `openspec/changes/sichuan-lack-suit-enumeration/design.md` §9）。
+- 川麻三门齐全的手牌在 `winning-hand` 下没有合法定缺，返回 `NoLackSuitSolution` 并列出三门张数；
+  这是规则结论，不是缺参错误。
 - 仅在 `aarch64-apple-darwin` 上验证；其他目标需要安装对应 `rustup` target 后补跑。

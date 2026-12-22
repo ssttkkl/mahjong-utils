@@ -8,8 +8,9 @@ use mahjong_core::{
 };
 use mahjong_variants::{
     hand_efficiency_with_config, hand_efficiency_with_lack_enumeration,
-    meld_efficiency_with_config, meld_efficiency_with_lack_enumeration, winning_hand_with_variant,
-    LackSuitSource, RuleConfig, WinningHand, WinningHandArgs,
+    meld_efficiency_with_config, meld_efficiency_with_lack_enumeration, winning_hand_with_config,
+    winning_hand_with_variant, ConfigValue, LackSuitSource, RuleConfig, RuleConfigPatch,
+    WinningHand, WinningHandArgs,
 };
 
 fn config() -> RuleConfig {
@@ -249,4 +250,48 @@ fn explicit_meld_efficiency_matches_single_run() {
     )
     .unwrap();
     assert_eq!(explicit, single);
+}
+
+#[test]
+fn requires_lack_suit_metadata_does_not_change_enumeration() {
+    let tiles: &'static [Tile] = Box::leak(
+        parse_tiles("123m456m789p11s22p")
+            .unwrap()
+            .into_boxed_slice(),
+    );
+    let hand = Hand::new(tiles.to_vec(), Vec::new(), Vec::new());
+    let on = config();
+    let mut off = config();
+    off.apply(&RuleConfigPatch::overrides(&[(
+        "structural.requires_lack_suit",
+        ConfigValue::Bool(false),
+    )]))
+    .unwrap();
+    assert!(on.variant().requires_lack_suit);
+    assert!(!off.variant().requires_lack_suit);
+
+    let (info_on, choice_on) = hand_efficiency_with_lack_enumeration(&hand, &on, None).unwrap();
+    let (info_off, choice_off) = hand_efficiency_with_lack_enumeration(&hand, &off, None).unwrap();
+    assert_eq!(info_on, info_off);
+    assert_eq!(choice_on, choice_off);
+}
+
+#[test]
+fn requires_lack_suit_metadata_does_not_disable_winning_enumeration() {
+    let tiles: &'static [Tile] = Box::leak(
+        parse_tiles("123m456m456p789s55p")
+            .unwrap()
+            .into_boxed_slice(),
+    );
+    let mut off = config();
+    off.apply(&RuleConfigPatch::overrides(&[(
+        "structural.requires_lack_suit",
+        ConfigValue::Bool(false),
+    )]))
+    .unwrap();
+    let error = winning_hand_with_config(&winning_args(tiles, "5p"), &off).unwrap_err();
+    assert!(
+        matches!(error, Error::NoLackSuitSolution { .. }),
+        "{error:?}"
+    );
 }

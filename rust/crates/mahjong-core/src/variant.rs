@@ -39,7 +39,8 @@ pub struct Variant {
     pub allows_chi: bool,
     /// 是否允许声明定缺（川麻）。
     pub supports_lack_suit: bool,
-    /// 开局是否必须声明定缺（川麻）。分析 API 不强制传入，供牌局层与展示使用。
+    /// 开局是否必须声明定缺（川麻）。只是牌局层元数据：分析侧不读取，
+    /// 缺省时枚举 `m` / `p` / `s` 三种定缺。
     pub requires_lack_suit: bool,
 }
 
@@ -114,9 +115,8 @@ impl Variant {
 
     /// 校验定缺声明是否被当前规则支持，且该花色在牌集中。
     ///
-    /// 本方法只校验“给了定缺时是否合法”；“规则要求定缺但未给”由调用方判定：
-    /// 和牌高层入口在 `requires_lack_suit = true` 时返回 [`crate::Error::LackSuitRequired`]，
-    /// 向听分析入口允许缺省，以便处理任意手牌（如对手手牌）。
+    /// 本方法只校验“给了定缺时是否合法”。缺省由分析入口枚举 `m` / `p` / `s` 三种定缺，
+    /// `requires_lack_suit` 只是牌局层元数据，不参与本校验。
     pub fn validate_lack_suit(&self, lack: Option<Suit>) -> Result<(), Error> {
         let Some(suit) = lack else {
             return Ok(());

@@ -97,8 +97,9 @@
 | **国标** | 中国竞技麻将，144 张含花牌，81 番种，8 番起和。 | `Variant::mcr()` | 国标麻将、MCR、竞技麻将 |
 | **川麻** | 四川麻将，108 张只用万筒索，必须缺一门方可和牌，血战到底。 | `Variant::sichuan()` | 四川麻将、血战 |
 | **川麻高层入口** | 与日麻/国标同层的川麻和牌分析入口：返回番型、总番与封顶结果，`minipoints` / `points` 为空，不返回支付或结算。 | `winning_hand_with_config`（`sichuan` 分支）、`SichuanEngine` | 川麻和牌 API、结算入口 |
-| **定缺** | 川麻开局必须声明、并优先打出的一门花色。 | `Variant::supports_lack_suit`、`HandContext::lack_suit` | 缺门、缺一门 |
-| **缺一门** | 川麻和牌时手牌只含两门花色的约束。 | `validate_lack_suit` | 定缺 |
+| **定缺** | 川麻开局声明、并优先打出的一门花色；分析入口可省略，省略时枚举三门。 | `Variant::supports_lack_suit`、`HandContext::lack_suit`、`LackSuitChoice` | 缺门、缺一门 |
+| **定缺枚举** | 省略 `--lack-suit` 时把 `m` / `p` / `s` 各算一遍：和牌只保留手牌不含该门的候选，向听取最优；显式值优先，不参与枚举。 | `LackSuitSource::{Explicit, Enumerated}`、`lack_suit_candidates` | 推断、默认定缺 |
+| **缺一门** | 川麻和牌时手牌只含两门花色的约束；三门齐全时没有合法定缺，返回规则错误并列出三门张数。 | `validate_lack_suit`、`Error::NoLackSuitSolution` | 定缺 |
 | **血战到底** | 川麻中一家和牌后其余玩家继续、直到三家和牌或牌墙耗尽的赛制。 | 未建模（后续川麻结算 change） | 血战 |
 | **血流成河** | 川麻中和牌后玩家不退出、可多次和牌，直到牌墙耗尽的赛制。 | 未建模（后续川麻结算 change） | 血流、血流成河 |
 | **花猪** | 川麻终局仍持有三门花色的玩家，需向非花猪玩家支付约定倍数。 | 未建模（后续川麻结算 change） | 查花猪、花猪赔 |
@@ -109,7 +110,7 @@
 | **规则配置** | 在变体结构之外，用稳定点分 key 表达的变种内可调规则差异（番值、封顶、杠分、计分开关）。 | `RuleConfig`、`EngineConfig` | 规则包、规则文件 |
 | **预设** | 内置的一份完整规则配置，按规范名引用。 | `RuleConfig::by_preset`、`PRESET_NAMES` | 模板、默认配置包 |
 | **配置项** | 规则配置中一个可寻址的选项：key、类型、默认值、范围、说明与是否可用。 | `RuleOptionSpec`、`ConfigValue` | 配置键、规则开关 |
-| **结构选项** | 只覆盖 `Variant` 中声明的四个结构字段（起和番、是否可吃、是否必定缺、七对四张同牌），不改牌集与和牌形态。 | `structural.*` | 结构开关 |
+| **结构选项** | 只覆盖 `Variant` 中声明的四个结构字段（起和番、是否可吃、是否必定缺、七对四张同牌），不改牌集与和牌形态；`requires_lack_suit` 仅是牌局层元数据，分析侧不读取。 | `structural.*` | 结构开关 |
 | **川麻结算** | 由终局手牌、和牌事件和杠事件计算四人支付矩阵的纯函数。 | 未建模（后续川麻结算 change） | 血战结算、终局结算 |
 | **庄家** | 结算基准座位。 | `Points::dealer_discard_win`、`Points::dealer_self_draw_each` | 亲家 |
 | **闲家** | 庄家以外的座位。 | `Points::child_discard_win`、`Points::child_self_draw_*` | 子家 |

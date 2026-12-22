@@ -1999,6 +1999,23 @@ fn sichuan_single_suit_hand_lists_two_candidates() {
     // 同值去重：结果只输出一份，番型不因定缺重复。
     assert!(value["data"]["patterns"].is_array());
     assert!(value["data"]["fan"].is_number());
+
+    let text = run(&[
+        "winning-hand",
+        "123m234m456m789m11m",
+        "--winning-tile",
+        "1m",
+        "--variant",
+        "sichuan",
+        "--lang",
+        "zh",
+    ]);
+    assert!(text.status.success(), "{}", stderr(&text));
+    assert!(
+        stdout(&text).contains("定缺: p（枚举三门，候选 p/s）"),
+        "{}",
+        stdout(&text)
+    );
 }
 
 #[test]
