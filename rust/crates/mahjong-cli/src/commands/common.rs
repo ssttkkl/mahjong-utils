@@ -190,11 +190,10 @@ pub fn resolve_command(cli: &Cli, command: &'static str) -> Result<Variant, CliE
     Ok(cli.variant.variant())
 }
 
-/// 第二步：按最终生效的 `RuleConfig` 解析定缺。
+/// 第二步：按最终生效的 `RuleConfig` 解析显式定缺。
 ///
-/// 是否必填由 `config.variant().requires_lack_suit` 决定，而不是基础
-/// `Variant::sichuan()`，因此 `structural.requires_lack_suit = false` 时
-/// 允许省略 `--lack-suit`。非川麻模式给出 `--lack-suit` 一律拒绝。
+/// `--lack-suit` 在川麻下可选：省略时由库枚举三门。`structural.requires_lack_suit`
+/// 只是牌局层元数据，不参与判断。非川麻模式给出 `--lack-suit` 一律拒绝。
 pub fn resolve_lack(
     cli: &Cli,
     config: &RuleConfig,
@@ -211,11 +210,6 @@ pub fn resolve_lack(
     match cli.variant {
         VariantName::Sichuan => {
             let Some(suit) = lack else {
-                if config.variant().requires_lack_suit {
-                    return Err(CliError::usage(
-                        "川麻模式必须用 --lack-suit m|p|s 指定定缺花色（当前配置要求定缺；可用 structural.requires_lack_suit = false 关闭）",
-                    ));
-                }
                 return Ok(None);
             };
             config.variant().validate_lack_suit(Some(suit.suit()))?;

@@ -48,19 +48,22 @@ fn hand_efficiency_json_has_stable_fields() {
 }
 
 #[test]
-fn sichuan_requires_lack_suit() {
+fn sichuan_hand_efficiency_enumerates_missing_lack_suit() {
     let output = run(&[
         "hand-efficiency",
         "123m456m789p11s22p",
         "--variant",
         "sichuan",
+        "--json",
     ]);
-    assert_eq!(output.status.code(), Some(2));
-    assert!(
-        stderr(&output).contains("--lack-suit"),
-        "{}",
-        stderr(&output)
-    );
+    assert!(output.status.success(), "{}", stderr(&output));
+    let value = json(&output);
+    assert_eq!(value["data"]["lack_suit_source"], "enumerated");
+    let suit = value["data"]["lack_suit"]
+        .as_str()
+        .expect("lack_suit 应为字符串")
+        .to_owned();
+    assert!(matches!(suit.as_str(), "m" | "p" | "s"), "{suit}");
 }
 
 #[test]
@@ -116,16 +119,21 @@ fn winning_hand_text_reports_patterns_and_points() {
 }
 
 #[test]
-fn winning_hand_sichuan_reports_missing_lack_suit() {
-    // 川麻改变支持矩阵：winning-hand 不再拒绝 sichuan；默认配置缺定缺时报 usage 错误。
-    let output = run(&["winning-hand", "123m456p789s1122z", "--variant", "sichuan"]);
-    assert_eq!(output.status.code(), Some(2));
-    assert!(
-        stderr(&output).contains("--lack-suit"),
-        "{}",
-        stderr(&output)
-    );
-    assert!(stdout(&output).trim().is_empty());
+fn winning_hand_sichuan_accepts_missing_lack_suit() {
+    // 定缺可省略：缺省时枚举三门。
+    let output = run(&[
+        "winning-hand",
+        "123m456m789m123p11p",
+        "--winning-tile",
+        "1p",
+        "--variant",
+        "sichuan",
+        "--json",
+    ]);
+    assert!(output.status.success(), "{}", stderr(&output));
+    let value = json(&output);
+    assert_eq!(value["data"]["inputs"]["lack_suit"], "s");
+    assert_eq!(value["data"]["inputs"]["lack_suit_source"], "enumerated");
 }
 
 #[test]
@@ -1521,7 +1529,7 @@ fn sichuan_winning_hand_reports_patterns_and_null_points() {
 }
 
 #[test]
-fn sichuan_winning_hand_requires_lack_suit_by_default() {
+fn sichuan_winning_hand_enumerates_missing_lack_suit() {
     let output = run(&[
         "winning-hand",
         "123m456m789m123p11p",
@@ -1529,12 +1537,16 @@ fn sichuan_winning_hand_requires_lack_suit_by_default() {
         "1p",
         "--variant",
         "sichuan",
+        "--self-draw",
+        "--json",
     ]);
-    assert_eq!(output.status.code(), Some(2));
-    assert!(
-        stderr(&output).contains("--lack-suit"),
-        "{}",
-        stderr(&output)
+    assert!(output.status.success(), "{}", stderr(&output));
+    let value = json(&output);
+    assert_eq!(value["data"]["inputs"]["lack_suit"], "s");
+    assert_eq!(value["data"]["inputs"]["lack_suit_source"], "enumerated");
+    assert_eq!(
+        value["data"]["inputs"]["lack_suit_candidates"],
+        serde_json::json!(["s"])
     );
 }
 
@@ -1944,4 +1956,159 @@ fn winning_hand_sichuan_rejects_winds() {
     let text = stderr(&output);
     assert!(text.contains("川麻"), "{text}");
     assert!(text.contains("--seat-wind"), "{text}");
+}
+
+// ===== 川麻定缺枚举 =====
+
+#[test]
+fn sichuan_winning_text_shows_enumerated_lack_suit() {
+    let output = run(&[
+        "winning-hand",
+        "123m456m789m123p11p",
+        "--winning-tile",
+        "1p",
+        "--variant",
+        "sichuan",
+        "--self-draw",
+        "--lang",
+        "zh",
+    ]);
+    assert!(output.status.success(), "{}", stderr(&output));
+    let text = stdout(&output);
+    assert!(text.contains("定缺: s（枚举三门）"), "{text}");
+}
+
+#[test]
+fn sichuan_single_suit_hand_lists_two_candidates() {
+    let output = run(&[
+        "winning-hand",
+        "123m234m456m789m11m",
+        "--winning-tile",
+        "1m",
+        "--variant",
+        "sichuan",
+        "--json",
+    ]);
+    assert!(output.status.success(), "{}", stderr(&output));
+    let value = json(&output);
+    assert_eq!(value["data"]["inputs"]["lack_suit"], "p");
+    assert_eq!(
+        value["data"]["inputs"]["lack_suit_candidates"],
+        serde_json::json!(["p", "s"])
+    );
+    // 同值去重：结果只输出一份，番型不因定缺重复。
+    assert!(value["data"]["patterns"].is_array());
+    assert!(value["data"]["fan"].is_number());
+}
+
+#[test]
+fn sichuan_three_suit_hand_has_no_lack_suit_solution() {
+    let output = run(&[
+        "winning-hand",
+        "123m456m456p789s55p",
+        "--winning-tile",
+        "5p",
+        "--variant",
+        "sichuan",
+        "--lang",
+        "zh",
+    ]);
+    assert_eq!(output.status.code(), Some(2));
+    let text = stderr(&output);
+    for needle in ["缺一门无解", "m 6 张", "p 5 张", "s 3 张"] {
+        assert!(text.contains(needle), "{text}");
+    }
+}
+
+#[test]
+fn sichuan_hand_efficiency_matches_best_explicit_suit() {
+    let base = [
+        "hand-efficiency",
+        "123m456m789p11s22p",
+        "--variant",
+        "sichuan",
+    ];
+    let mut evaluated = Vec::new();
+    for suit in ["m", "p", "s"] {
+        let mut args = base.to_vec();
+        args.extend(["--lack-suit", suit, "--json"]);
+        let output = run(&args);
+        assert!(output.status.success(), "{}", stderr(&output));
+        let value = json(&output);
+        let key = (
+            value["data"]["distance"].as_i64().unwrap(),
+            value["data"]["advance_count"].as_u64().unwrap() as i64,
+            value["data"]["structural_distance"].as_i64().unwrap(),
+            suit,
+        );
+        evaluated.push((key, value));
+    }
+    evaluated.sort_by_key(|(key, _)| (key.0, std::cmp::Reverse(key.1), key.2));
+
+    let mut args = base.to_vec();
+    args.push("--json");
+    let output = run(&args);
+    assert!(output.status.success(), "{}", stderr(&output));
+    let value = json(&output);
+    let (best_key, best_value) = &evaluated[0];
+    assert_eq!(value["data"]["lack_suit_source"], "enumerated");
+    assert_eq!(value["data"]["lack_suit"], best_key.3);
+    assert_eq!(value["data"]["distance"], best_value["data"]["distance"]);
+    assert_eq!(
+        value["data"]["advance_count"],
+        best_value["data"]["advance_count"]
+    );
+    assert_eq!(
+        value["data"]["structural_distance"],
+        best_value["data"]["structural_distance"]
+    );
+}
+
+#[test]
+fn sichuan_meld_efficiency_enumerates_missing_lack_suit() {
+    let output = run(&[
+        "meld-efficiency",
+        "3467m119p",
+        "5m",
+        "--variant",
+        "sichuan",
+        "--json",
+    ]);
+    assert!(output.status.success(), "{}", stderr(&output));
+    let value = json(&output);
+    assert_eq!(value["data"]["lack_suit_source"], "enumerated");
+    assert!(matches!(
+        value["data"]["lack_suit"].as_str(),
+        Some("m") | Some("p") | Some("s")
+    ));
+}
+
+#[test]
+fn sichuan_explicit_lack_suit_is_used_verbatim() {
+    let output = run(&[
+        "hand-efficiency",
+        "123m456m789p11s22p",
+        "--variant",
+        "sichuan",
+        "--lack-suit",
+        "m",
+        "--json",
+    ]);
+    assert!(output.status.success(), "{}", stderr(&output));
+    let value = json(&output);
+    assert_eq!(value["data"]["lack_suit"], "m");
+    assert_eq!(value["data"]["lack_suit_source"], "explicit");
+
+    let explicit = value["data"].clone();
+    let output = run(&[
+        "hand-efficiency",
+        "123m456m789p11s22p",
+        "--variant",
+        "sichuan",
+        "--lack-suit",
+        "m",
+        "--json",
+    ]);
+    let again = json(&output)["data"].clone();
+    assert_eq!(explicit, again);
 }

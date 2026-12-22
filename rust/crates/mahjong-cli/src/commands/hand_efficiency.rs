@@ -1,5 +1,5 @@
 use mahjong_core::{Hand, HandContext};
-use mahjong_variants::hand_efficiency_with_config;
+use mahjong_variants::hand_efficiency_with_lack_enumeration;
 
 use super::common;
 use super::Output;
@@ -23,12 +23,14 @@ pub fn run(
     let variant = config.variant().clone();
     let melds = common::parse_melds(melds)?;
     let hand = Hand::parse(tiles, &variant.catalog)?.with_melds(melds);
-    let ctx = HandContext { lack_suit: lack };
-    let info = hand_efficiency_with_config(&hand, &config, &ctx)?;
+    let (info, choice) = hand_efficiency_with_lack_enumeration(&hand, &config, lack)?;
+    let ctx = HandContext {
+        lack_suit: choice.suit,
+    };
 
     Ok(Output {
-        text: text::hand_efficiency(&info, &hand, &variant, &ctx, messages)?,
-        data: json::efficiency_info(&info),
+        text: text::hand_efficiency(&info, &hand, &variant, &ctx, &choice, messages)?,
+        data: json::with_lack_suit(json::efficiency_info(&info), &choice),
         rule_config: echo.map(|echo| echo.to_json()),
     })
 }

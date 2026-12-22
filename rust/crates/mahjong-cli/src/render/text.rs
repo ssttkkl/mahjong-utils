@@ -2,7 +2,7 @@ use mahjong_core::{
     hand_efficiency as calc_hand_efficiency, EfficiencyInfo, Hand, HandContext, Improvement, Meld,
     PartialSet, Tile, Variant,
 };
-use mahjong_variants::WinningHand;
+use mahjong_variants::{LackSuitChoice, LackSuitSource, WinningHand};
 
 use super::messages::Messages;
 use crate::error::CliError;
@@ -13,10 +13,12 @@ pub fn hand_efficiency(
     hand: &Hand,
     variant: &Variant,
     ctx: &HandContext,
+    choice: &LackSuitChoice,
     msg: &Messages,
 ) -> Result<String, CliError> {
     let mut out = String::new();
     out.push_str(&format!("{}: {}\n", msg.variant, variant.name));
+    out.push_str(&lack_suit_line(choice, msg));
     out.push_str(&status(info.distance, msg));
     out.push_str("\n\n");
 
@@ -116,9 +118,12 @@ pub fn hand_efficiency(
 pub fn meld_efficiency(
     info: &mahjong_core::MeldEfficiency,
     chance: Tile,
+    choice: &LackSuitChoice,
     msg: &Messages,
 ) -> String {
-    let mut out = format!("{}: {}\n\n", msg.chance, chance);
+    let mut out = String::new();
+    out.push_str(&lack_suit_line(choice, msg));
+    out.push_str(&format!("{}: {}\n\n", msg.chance, chance));
     if info.can_discard_win {
         out.push_str(msg.agari);
         out.push('\n');
@@ -174,6 +179,22 @@ pub fn meld_efficiency(
     out
 }
 
+/// 定缺回显行：显式只写花色，枚举附「枚举三门」。非川麻返回空串。
+pub fn lack_suit_line(choice: &LackSuitChoice, msg: &Messages) -> String {
+    let Some(suit) = choice.suit else {
+        return String::new();
+    };
+    match choice.source {
+        Some(LackSuitSource::Enumerated) => format!(
+            "{}: {}（{}）\n",
+            msg.lack_suit,
+            suit.to_char(),
+            msg.lack_suit_enumerated
+        ),
+        _ => format!("{}: {}\n", msg.lack_suit, suit.to_char()),
+    }
+}
+
 /// 和牌结果的人类可读文本。
 pub fn winning_hand(
     hand: &WinningHand,
@@ -185,6 +206,12 @@ pub fn winning_hand(
 ) -> String {
     let mut out = String::new();
     out.push_str(&format!("{}: {}\n", msg.variant, hand.engine));
+    let choice = LackSuitChoice {
+        suit: hand.inputs.lack_suit,
+        source: hand.inputs.lack_suit_source,
+        candidates: hand.inputs.lack_suit_candidates.clone(),
+    };
+    out.push_str(&lack_suit_line(&choice, msg));
     out.push_str(&format_hand(tiles, melds));
     out.push_str("\n\n");
     out.push_str(&format!("{}: {}\n", msg.winning_tile, agari));

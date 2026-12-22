@@ -1,5 +1,5 @@
 use mahjong_core::{EfficiencyInfo, Improvement, MeldEfficiency, Points, Tile, Wait};
-use mahjong_variants::{AnalysisLimitation, WinningHand, WinningHandInputs};
+use mahjong_variants::{AnalysisLimitation, LackSuitChoice, WinningHand, WinningHandInputs};
 use serde_json::{json, Value};
 
 use super::text::partial_set_text;
@@ -110,7 +110,20 @@ pub fn winning_hand_inputs(inputs: &WinningHandInputs) -> Value {
             "last_copy": mcr.last_copy,
         },
         "lack_suit": inputs.lack_suit.map(|suit| suit.to_char().to_string()),
+        "lack_suit_source": inputs.lack_suit_source.map(|source| source.as_str()),
+        "lack_suit_candidates": inputs
+            .lack_suit_candidates
+            .iter()
+            .map(|suit| suit.to_char().to_string())
+            .collect::<Vec<_>>(),
     })
+}
+
+/// 向听结果顶层追加定缺与来源。
+pub fn with_lack_suit(mut value: Value, choice: &LackSuitChoice) -> Value {
+    value["lack_suit"] = json!(choice.suit.map(|suit| suit.to_char().to_string()));
+    value["lack_suit_source"] = json!(choice.source.map(|source| source.as_str()));
+    value
 }
 
 /// 缺失输入与影响 → JSON。
